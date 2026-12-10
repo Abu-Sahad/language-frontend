@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  /* Warm paper, deep indigo ink, one saffron highlight. */
+  --color-ink: #1d1b2e;
+  --color-muted: #615e72;
+  --color-line: #e7e3ec;
+  --color-paper: #f7f5f1;
+  --color-night: #1c1a45;
+  --color-sun: #fbbf24;
+  --color-brand: #4f46e5;
+  --color-brand-dark: #3730a3;
+  --color-brand-soft: #eef0ff;
+  --color-accent: #ea6c0a;
+  --color-accent-soft: #fff1e4;
+  --color-violet: #7c3aed;
+  --color-violet-soft: #f3edff;
+  --color-good: #15803d;
+  --color-good-soft: #e5f5eb;
+  --color-warn: #a15c07;
+  --color-warn-soft: #fdf3d6;
+  --color-bad: #c2362b;
+  --color-bad-soft: #fcebe8;
+
+  --animate-pop: pop 0.35s ease-out;
+  --animate-rise: rise 0.5s ease-out both;
+
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0.4; }
+    60% { transform: scale(1.04); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes rise {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+}
+
+body {
+  background:
+    radial-gradient(1200px 400px at 50% -200px, rgba(79, 70, 229, 0.07), transparent 70%),
+    var(--color-paper);
+  color: var(--color-ink);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: #fde68a;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Bangla script needs a little more line height to stay readable. */
+:lang(bn),
+.bn {
+  line-height: 1.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-white p-5 sm:p-6;
+    box-shadow: 0 1px 0 rgba(29, 27, 46, 0.03), 0 10px 30px -22px rgba(29, 27, 46, 0.25);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 font-semibold text-white shadow-sm shadow-brand/30 transition hover:-translate-y-px hover:bg-brand-dark disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 font-semibold text-ink transition hover:border-brand/40 hover:bg-brand-soft hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-good {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-good px-5 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-bad {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-bad px-5 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold;
+  }
+
+  /* Small label above a heading, with a saffron dot. */
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-brand;
+  }
+  .eyebrow::before {
+    content: "";
+    @apply inline-block h-2 w-2 shrink-0 rounded-full bg-sun;
+  }
+
+  /* The big dark panel at the top of key pages. */
+  .hero {
+    @apply relative isolate overflow-hidden rounded-[2rem] p-6 text-white sm:p-10;
+    background:
+      radial-gradient(520px 320px at 92% -10%, rgba(129, 140, 248, 0.55), transparent 70%),
+      radial-gradient(480px 300px at -5% 110%, rgba(234, 108, 10, 0.35), transparent 70%),
+      var(--color-night);
+    box-shadow: 0 24px 60px -30px rgba(28, 26, 69, 0.7);
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 18px 18px;
+    mask-image: linear-gradient(to bottom, black, transparent 85%);
+  }
+  .hero .eyebrow {
+    @apply text-white/80;
+  }
+
+  /* Page heading block used by hub and list pages. */
+  .page-title {
+    @apply text-3xl leading-tight font-bold sm:text-[2.6rem];
+  }
+
+  .tab {
+    @apply rounded-full px-4 py-2 text-sm font-semibold text-muted transition hover:bg-white hover:text-ink sm:text-base;
+  }
+
+  .tab-active {
+    @apply rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm sm:text-base;
+  }
+
+  .table-plain {
+    @apply w-full border-collapse text-left text-sm sm:text-base;
+  }
+
+  .table-plain th {
+    @apply border-b border-line bg-paper px-3 py-2 font-semibold;
+  }
+
+  .table-plain td {
+    @apply border-b border-line px-3 py-2 align-top;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Printing (the certificate, the speaking report): only the page content, no navigation. */
+@media print {
+  body > :not(main),
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .certificate {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  /* The speaking report prints as an A4 document. */
+  @page report {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  .print-report {
+    page: report;
+  }
+  .print-report .card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}
