@@ -233,7 +233,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
         <div className="card">
           <p>
             আজ পুরো ৪৫ দিনের শব্দ রিভিশন করুন:{" "}
-            <Link href="/practice?mode=words" className="font-semibold text-brand underline">
+            <Link href="/practice/words" className="font-semibold text-brand underline">
               শব্দ অনুশীলন পাতায় যান
             </Link>
           </p>
@@ -254,10 +254,10 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/practice?mode=sentence" className="btn-ghost">
+          <Link href="/practice/sentence" className="btn-ghost">
             🧩 বাক্য সাজাও
           </Link>
-          <Link href="/practice?mode=listen" className="btn-ghost">
+          <Link href="/practice/listen" className="btn-ghost">
             🎧 শুনে লেখো
           </Link>
           <Link href="/review" className="btn-ghost">
@@ -273,7 +273,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
 
       {related.length > 0 ? (
         <section className="card border-violet/30 bg-violet-soft" aria-label="আজকের সাথে মিলিয়ে">
-          <h2 className="font-semibold">আজকের পাঠের সাথে মিলিয়ে (লাইব্রেরি থেকে)</h2>
+          <h2 className="font-semibold">আজকের পাঠের সাথে মিলিয়ে (দক্ষতার পাতা থেকে)</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {related.map((x) => (
               <Link key={x.href} href={x.href} className="btn-ghost">

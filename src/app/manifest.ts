@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "৪৫ দিনে শূন্য থেকে কাজ চালানোর মতো ইংরেজি — বাংলায় বুঝিয়ে।",
     start_url: "/",
     display: "standalone",
-    background_color: "#f5f7fc",
-    theme_color: "#2456d6",
+    background_color: "#f5f7fb",
+    theme_color: "#2563eb",
     lang: "bn",
     icons: [{ src: "/icon", sizes: "512x512", type: "image/png", purpose: "any" }],
   };

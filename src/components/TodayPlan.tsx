@@ -37,7 +37,7 @@ function GoalRing({ xp, goal }: { xp: number; goal: number }) {
         cy="40"
         r={r}
         fill="none"
-        stroke={pct >= 1 ? "#ffd66b" : "white"}
+        stroke={pct >= 1 ? "#fbbf24" : "white"}
         strokeWidth="8"
         strokeLinecap="round"
         strokeDasharray={c}
@@ -73,7 +73,6 @@ export function TodayPlan({ user }: { user: User }) {
 
   return (
     <section className="hero" aria-label="আজকের প্ল্যান">
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-white/10" />
       <div className="relative grid gap-6 lg:grid-cols-[1fr_1.3fr] lg:items-center">
         <div className="min-w-0 animate-rise">
           <p className="text-white/80">{hello},</p>
@@ -106,7 +105,7 @@ export function TodayPlan({ user }: { user: User }) {
                     type="button"
                     onClick={() => setGoal(g)}
                     aria-pressed={goal === g}
-                    className={`rounded-md px-2 py-1 font-semibold ${goal === g ? "bg-white text-brand" : "text-white/85 hover:text-white"}`}
+                    className={`rounded-md px-2 py-1 font-semibold ${goal === g ? "bg-white text-brand-dark" : "text-white/85 hover:text-white"}`}
                   >
                     {bn(g)}
                   </button>
@@ -117,7 +116,7 @@ export function TodayPlan({ user }: { user: User }) {
 
           <Link
             href="/session"
-            className="mt-6 inline-flex items-center gap-3 rounded-2xl bg-white px-5 py-3 font-bold text-brand shadow-lg transition hover:-translate-y-0.5"
+            className="mt-6 inline-flex items-center gap-3 rounded-xl bg-white px-5 py-3 font-bold text-brand shadow-lg transition hover:-translate-y-0.5"
           >
             <span className="text-2xl" aria-hidden>
               {allDone ? "🏆" : "▶"}
@@ -286,7 +285,7 @@ const isNewLearner = (u: User) => u.placement == null && u.testLevel == null && 
 export function HomeTop({ hero }: { hero: React.ReactNode }) {
   const { user, loading } = useLearner();
   const [welcomed, setWelcomed] = useStoredState<boolean>("welcomed", false, isTrue);
-  if (loading) return <div className="h-[420px] animate-pulse rounded-3xl bg-brand-soft" aria-busy="true" />;
+  if (loading) return <div className="h-[420px] animate-pulse rounded-2xl bg-brand-soft" aria-busy="true" />;
   if (!user) return <>{hero}</>;
   return (
     <div className="space-y-6">

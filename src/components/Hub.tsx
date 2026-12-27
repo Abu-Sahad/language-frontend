@@ -1,131 +1,149 @@
 import Link from "next/link";
-import { SECTIONS, type SiteGroup, type SiteLink, type SiteSection } from "@/lib/siteMap";
-import type { DoneKind } from "@/lib/types";
+import { areaById, linksOf, SKILLS, TONE, type Area, type AreaId, type SiteLink } from "@/lib/siteMap";
+import type { DoneKind, Overview } from "@/lib/types";
 import { DoneCount } from "./LessonQuiz";
 
-// Shared pieces of the three hub pages (কোর্স, অনুশীলন, লাইব্রেরি), so they
-// look and read the same way.
+// Shared pieces of the hub pages (কোর্স পথ, the six skill pages and the
+// skill index), so they look and read the same way.
 
-/** A soft colour per group, so groups are easy to tell apart at a glance. */
-const TONES = [
-  { tile: "bg-brand-soft", ring: "hover:border-brand/50", dot: "bg-brand" },
-  { tile: "bg-accent-soft", ring: "hover:border-accent/50", dot: "bg-accent" },
-  { tile: "bg-good-soft", ring: "hover:border-good/50", dot: "bg-good" },
-  { tile: "bg-violet-soft", ring: "hover:border-violet/50", dot: "bg-violet" },
-];
+export type HubExtra = Record<string, { count?: string; done?: { kind: DoneKind; total: number } }>;
 
-/** Page title for a hub: what this part of the site is for, in one breath. */
-export function HubHeader({ section, title, intro }: { section: SiteSection["id"]; title: string; intro: string }) {
-  const here = SECTIONS.find((s) => s.id === section)!;
+/** Counts and done-badges for each page, from the API overview. */
+export function hubExtra(o: Overview | null): HubExtra {
+  if (!o) return {};
+  return {
+    "/grammar": { count: `${o.grammar}টা টপিক`, done: { kind: "grammar", total: o.grammar } },
+    "/learn": { count: `${o.mistakes}টা সাধারণ ভুল` },
+    "/starter": { count: `${o.verbs}টা verb` },
+    "/vocab": { count: `${o.wordPacks}টা প্যাক · ${o.packWords} শব্দ`, done: { kind: "words", total: o.wordPacks } },
+    "/phrases": { count: `${o.phrasebook}টা বাক্য` },
+    "/words": { count: `${o.words + o.packWords}+ শব্দ` },
+    "/listening": { count: `${o.listening ?? 15}টা অংশ` },
+    "/conversations": { count: `${o.conversations}টা`, done: { kind: "conversation", total: o.conversations } },
+    "/reading": { count: `${o.reading}টা গল্প`, done: { kind: "reading", total: o.reading } },
+    "/sounds": { count: `${o.sounds}টা পাঠ`, done: { kind: "sounds", total: o.sounds } },
+    "/chat": { count: `${o.chatTopics}টা বিষয়` },
+  };
+}
+
+/** Page title for the course hub. */
+export function HubHeader({ area, title, intro }: { area: AreaId; title: string; intro: string }) {
+  const here = areaById(area);
   return (
-    <header className="max-w-3xl">
-      <p className="eyebrow">
-        {here.icon} {here.label}
-      </p>
-      <h1 className="page-title mt-2">{title}</h1>
-      <p className="bn mt-3 text-lg text-muted">{intro}</p>
+    <header className="hero">
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+        <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-4xl ring-1 ring-white/20">
+          {here.icon}
+        </span>
+        <div className="max-w-3xl">
+          <p className="eyebrow">{here.label}</p>
+          <h1 className="page-title mt-1">{title}</h1>
+          <p className="bn mt-2 text-lg text-white/85">{intro}</p>
+        </div>
+      </div>
     </header>
   );
 }
 
-/** The whole site in three cards (home page): each section, what it's for and its main pages. */
-export function SectionMap({ groups }: { groups: Record<"course" | "practice" | "library", SiteLink[]> }) {
-  const sections = SECTIONS.filter((s) => s.id !== "me");
+/** The six skills as cards, each with its pages (home page and the skill index). */
+export function SkillGrid({ compact = false }: { compact?: boolean }) {
   return (
-    <section aria-labelledby="site-map">
-      <p className="eyebrow">সাইটের ৩টা অংশ</p>
-      <h2 id="site-map" className="mt-2 text-3xl font-bold">
-        কোথায় কী আছে
-      </h2>
-      <p className="bn mt-1 text-muted">উপরের মেনুতে ঠিক এই তিনটা। সহজ নিয়ম: কোর্স = কী পড়বেন, অনুশীলন = যা পড়লেন তা ব্যবহার, লাইব্রেরি = আবার দেখা বা খোঁজা।</p>
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
-        {sections.map((s, i) => {
-          const tone = TONES[i % TONES.length];
-          return (
-            <div key={s.id} className={`card flex flex-col transition ${tone.ring}`}>
-              <Link href={s.href} className="group flex items-start gap-3">
-                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl ${tone.tile}`} aria-hidden>
-                  {s.icon}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {SKILLS.map((s) => {
+        const tone = TONE[s.tone];
+        return (
+          <div key={s.id} className="card group flex flex-col transition hover:border-brand/40 hover:shadow-md">
+            <Link href={s.href} className="flex items-start gap-3">
+              <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl ${tone.soft}`}>
+                {s.icon}
+              </span>
+              <span className="min-w-0">
+                <span className="flex items-center gap-1 text-xl font-bold">
+                  {s.label}
+                  <span className={`transition group-hover:translate-x-1 ${tone.text}`} aria-hidden>
+                    →
+                  </span>
                 </span>
-                <span>
-                  <span className="block text-xl font-bold group-hover:text-brand">{s.label} →</span>
-                  <span className="bn block text-sm text-muted">{s.tagline}</span>
-                </span>
-              </Link>
-              <ul className="mt-4 flex-1 divide-y divide-line border-t border-line">
-                {groups[s.id as keyof typeof groups].map((l) => (
+                <span className="bn block text-sm text-muted">{s.tagline}</span>
+              </span>
+            </Link>
+            {compact ? null : (
+              <ul className="mt-4 flex flex-1 flex-wrap content-start gap-1.5 border-t border-line pt-4">
+                {linksOf(s).map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href} className="group flex items-center gap-2 py-2 text-sm">
+                    <Link href={l.href} className="inline-flex items-center gap-1 rounded-lg bg-paper px-2.5 py-1 text-sm font-medium hover:bg-brand-soft hover:text-brand-dark">
                       <span aria-hidden>{l.icon}</span>
-                      <span className="flex-1 font-medium group-hover:text-brand">{l.title}</span>
-                      <span className="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden>
-                        →
-                      </span>
+                      {l.title}
                     </Link>
                   </li>
                 ))}
               </ul>
-            </div>
-          );
-        })}
-      </div>
-      <Link href="/guide" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-dashed border-brand/40 bg-brand-soft/50 p-5 transition hover:bg-brand-soft">
-        <span className="bn">
-          <b>❓ গাইড:</b> শুরু কীভাবে করবেন, রোজ কী করবেন, কোন টুল কখন — সব এক পাতায়।
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One page of the site as a card: what it is, when to use it, and counts. */
+export function LinkCard({ link, area, extra }: { link: SiteLink; area: Area; extra?: HubExtra[string] }) {
+  const tone = TONE[area.tone];
+  return (
+    <Link href={link.href} className="card group flex flex-col transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+      <div className="flex items-start justify-between gap-2">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${tone.soft}`} aria-hidden>
+          {link.icon}
         </span>
-        <span className="font-semibold text-brand">গাইড পড়ুন →</span>
-      </Link>
+        {extra?.done ? <DoneCount kind={extra.done.kind} total={extra.done.total} /> : null}
+      </div>
+      <h3 className="mt-3 text-lg font-bold group-hover:text-brand">{link.title}</h3>
+      <p className="bn mt-1 flex-1 text-muted">{link.body}</p>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        {link.when ? (
+          <span className="bn rounded-lg bg-paper px-2.5 py-1 text-muted">
+            <b className="text-ink">কখন:</b> {link.when}
+          </span>
+        ) : null}
+        {extra?.count ? <span className={`rounded-lg px-2.5 py-1 font-semibold ${tone.soft} ${tone.text}`}>{extra.count}</span> : null}
+      </div>
+    </Link>
+  );
+}
+
+/** A titled group of link cards. */
+export function LinkSection({ title, sub, links, area, extra = {} }: { title: string; sub?: string; links: SiteLink[]; area: Area; extra?: HubExtra }) {
+  if (!links.length) return null;
+  return (
+    <section aria-label={title}>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h2 className="text-xl font-bold">{title}</h2>
+        {sub ? <p className="bn text-sm text-muted">{sub}</p> : null}
+      </div>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {links.map((l) => (
+          <LinkCard key={l.href} link={l} area={area} extra={extra[l.href]} />
+        ))}
+      </div>
     </section>
   );
 }
 
-export type HubExtra = Record<string, { count?: string; done?: { kind: DoneKind; total: number } }>;
-
-/** Groups of link cards, each with what it is and when to use it. */
-export function HubGroups({ groups, extra = {} }: { groups: SiteGroup[]; extra?: HubExtra }) {
+/** The other skills, as a row of small links at the bottom of a skill page. */
+export function OtherSkills({ current }: { current: AreaId }) {
   return (
-    <>
-      {groups.map((g, gi) => {
-        const tone = TONES[gi % TONES.length];
-        return (
-          <section key={g.title} aria-label={g.title}>
-            <div className="flex items-baseline gap-3 border-b border-line pb-2">
-              <h2 className="text-2xl font-bold">{g.title}</h2>
-              {g.sub ? <p className="bn text-muted">{g.sub}</p> : null}
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {g.links.map((it) => {
-                const x = extra[it.href];
-                return (
-                  <Link
-                    key={it.href}
-                    href={it.href}
-                    className={`card group flex flex-col transition hover:-translate-y-0.5 ${tone.ring}`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${tone.tile}`} aria-hidden>
-                        {it.icon}
-                      </span>
-                      {x?.done ? <DoneCount kind={x.done.kind} total={x.done.total} /> : null}
-                    </div>
-                    <h3 className="mt-3 text-lg font-bold group-hover:text-brand">{it.title}</h3>
-                    <p className="bn mt-1 flex-1 text-muted">{it.body}</p>
-                    {it.when ? (
-                      <p className="bn mt-4 flex items-start gap-2 border-t border-line pt-3 text-sm">
-                        <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden />
-                        <span>
-                          <b>কখন:</b> {it.when}
-                        </span>
-                      </p>
-                    ) : null}
-                    {x?.count ? <p className="mt-3 text-sm font-semibold text-brand">{x.count}</p> : null}
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
-    </>
+    <nav aria-label="অন্য দক্ষতা" className="rounded-2xl border border-line bg-white p-4">
+      <p className="text-sm font-semibold text-muted">অন্য দক্ষতা</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {SKILLS.filter((s) => s.id !== current).map((s) => (
+          <li key={s.id}>
+            <Link href={s.href} className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold ${TONE[s.tone].soft} ${TONE[s.tone].text} hover:brightness-95`}>
+              <span aria-hidden>{s.icon}</span>
+              {s.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

@@ -997,7 +997,7 @@ function InClass(props: {
         <div className="m-3 min-h-28 rounded-xl border-4 border-[#8b5e34] bg-[#1f3b2d] p-4 font-mono text-[#f4f1de] shadow-inner sm:m-4">
           {cls.board ? (
             cls.board.split("\n").filter(Boolean).map((line, i) => (
-              <p key={i} className={i === 0 ? "text-lg font-bold text-[#ffd66b]" : "mt-1"}>
+              <p key={i} className={i === 0 ? "text-lg font-bold text-sun" : "mt-1"}>
                 {line}
               </p>
             ))
@@ -1244,7 +1244,7 @@ function Summary({ cls, info, onAgain, onNext }: { cls: Class; info: TeacherInfo
         <div className="rounded-xl border-4 border-[#8b5e34] bg-[#1f3b2d] p-4 font-mono text-[#f4f1de]">
           <p className="bn mb-1 text-xs text-[#f4f1de]/60">আজকের বোর্ড</p>
           {lastBoard.split("\n").filter(Boolean).map((line, i) => (
-            <p key={i} className={i === 0 ? "font-bold text-[#ffd66b]" : ""}>
+            <p key={i} className={i === 0 ? "font-bold text-sun" : ""}>
               {line}
             </p>
           ))}

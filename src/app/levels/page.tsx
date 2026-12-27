@@ -48,7 +48,7 @@ export default async function LevelsPage() {
   return (
     <div className="space-y-8">
       <HubHeader
-        section="course"
+        area="course"
         title="কোর্স: শূন্য থেকে C1, ধাপে ধাপে"
         intro="কী পড়বেন আর কোন ক্রমে, সব এখানে। পুরো কোর্স ৭টা লেভেলে ভাগ করা; প্রথম তিনটা লেভেলই হলো ৪৫ দিনের পাঠ। প্রতিটা লেভেল শেষে একটা ছোট লেভেল-আপ টেস্ট।"
       />

@@ -13,14 +13,14 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #2456d6 0%, #7048e8 100%)",
+          background: "linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%)",
           color: "white",
-          fontSize: 74,
+          fontSize: 82,
           fontWeight: 800,
           letterSpacing: -3,
         }}
       >
-        E45
+        45
       </div>
     ),
     size

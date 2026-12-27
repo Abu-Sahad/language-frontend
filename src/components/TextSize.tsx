@@ -51,7 +51,7 @@ export function TextSizeButton() {
         aria-expanded={open}
         aria-label="লেখার আকার"
         title="লেখার আকার বড়-ছোট করুন"
-        className={`flex h-8 items-center rounded-full border px-2.5 text-sm font-bold transition ${
+        className={`flex h-9 items-center rounded-xl border px-2.5 text-sm font-bold transition ${
           open || size !== "md" ? "border-brand text-brand" : "border-line bg-white text-muted hover:border-brand hover:text-brand"
         }`}
       >

@@ -53,7 +53,7 @@ export function AskButton() {
         // Keep the page's text selection: read it before the click moves focus.
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => show()}
-        className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-2 text-sm text-muted transition hover:border-brand hover:text-brand"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-2 text-sm text-muted transition hover:border-brand hover:text-brand"
         aria-label="শিক্ষককে প্রশ্ন করুন"
         title="শিক্ষককে প্রশ্ন করুন (বাংলায়ও)"
       >

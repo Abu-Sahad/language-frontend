@@ -77,7 +77,7 @@ export function AssessmentView({ a, audioUrl }: { a: SpeechAssessment; audioUrl?
         <div
           className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
           // Theme colours (good / brand / warn / line); the theme is inline, so no CSS variables.
-          style={{ background: `conic-gradient(${a.scores.overall >= 85 ? "#17804a" : a.scores.overall >= 65 ? "#2456d6" : "#b26a00"} ${a.scores.overall * 3.6}deg, #e3e7ee 0deg)` }}
+          style={{ background: `conic-gradient(${a.scores.overall >= 85 ? "#15803d" : a.scores.overall >= 65 ? "#2563eb" : "#b26a00"} ${a.scores.overall * 3.6}deg, #e3e8f0 0deg)` }}
           role="img"
           aria-label={`মোট স্কোর ${a.scores.overall}`}
         >

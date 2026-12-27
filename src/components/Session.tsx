@@ -91,7 +91,7 @@ export function SessionPage() {
             : `রিভিশন, শিক্ষকের ক্লাস, দিনের পাঠ, তারপর কথা বলা। বাকি আছে প্রায় ${bn(minutesLeft)} মিনিট। প্রতিটা ধাপ শেষ হলে নিচে ✓ পড়বে, আর উপরের বার থেকে পরের ধাপে যাবেন।`}
         </p>
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-[#ffd66b] transition-all duration-700" style={{ width: `${(done / Math.max(1, needed.length)) * 100}%` }} />
+          <div className="h-full rounded-full bg-sun transition-all duration-700" style={{ width: `${(done / Math.max(1, needed.length)) * 100}%` }} />
         </div>
         <p className="mt-1 text-sm text-white/80">
           {bn(done)}/{bn(needed.length)} ধাপ হয়েছে

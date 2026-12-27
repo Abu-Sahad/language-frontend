@@ -274,7 +274,7 @@ function ResultView({
               <div className="h-3 min-w-0 flex-1 rounded-full bg-line/60">
                 <div
                   className="h-3 rounded-full"
-                  style={{ width: `${Math.max(c.chance ? 2 : 0, c.chance)}%`, background: c.id === result.level ? "#2456d6" : "#a9b4c8" }}
+                  style={{ width: `${Math.max(c.chance ? 2 : 0, c.chance)}%`, background: c.id === result.level ? "#2563eb" : "#b8c2d3" }}
                 />
               </div>
               <span className="w-10 shrink-0 text-right tabular-nums">{c.chance}%</span>

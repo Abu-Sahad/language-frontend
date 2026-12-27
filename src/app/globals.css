@@ -1,30 +1,45 @@
 @import "tailwindcss";
 
+/*
+ * English45 design system — clean white and blue.
+ *
+ * White surfaces on a cool light-grey page, one confident blue for actions,
+ * and a small colour per skill (কথা বলা orange, শোনা violet, পড়া green,
+ * লেখা pink, শব্দ teal, Grammar blue) so each part of the site is easy to
+ * recognise. One typeface, Noto Sans Bengali, for Bangla and English alike.
+ * Every page builds on these tokens and the component classes below, so
+ * restyling here restyles the whole site.
+ */
 @theme inline {
-  --font-sans: var(--font-hind), ui-sans-serif, system-ui, sans-serif;
-  /* Warm paper, deep indigo ink, one saffron highlight. */
-  --color-ink: #1d1b2e;
-  --color-muted: #615e72;
-  --color-line: #e7e3ec;
-  --color-paper: #f7f5f1;
-  --color-night: #1c1a45;
+  --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #0f172a;
+  --color-muted: #5b6475;
+  --color-line: #e3e8f0;
+  --color-paper: #f5f7fb;
+  --color-night: #0f1d3d;
   --color-sun: #fbbf24;
-  --color-brand: #4f46e5;
-  --color-brand-dark: #3730a3;
-  --color-brand-soft: #eef0ff;
-  --color-accent: #ea6c0a;
-  --color-accent-soft: #fff1e4;
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-soft: #eaf1ff;
+  --color-accent: #ea580c;
+  --color-accent-soft: #fff1e7;
   --color-violet: #7c3aed;
-  --color-violet-soft: #f3edff;
+  --color-violet-soft: #f3eeff;
+  --color-pink: #db2777;
+  --color-pink-soft: #fdeef6;
+  --color-teal: #0f8f83;
+  --color-teal-soft: #e5f6f4;
   --color-good: #15803d;
-  --color-good-soft: #e5f5eb;
+  --color-good-soft: #e7f7ec;
   --color-warn: #a15c07;
-  --color-warn-soft: #fdf3d6;
-  --color-bad: #c2362b;
-  --color-bad-soft: #fcebe8;
+  --color-warn-soft: #fef5d9;
+  --color-bad: #dc2626;
+  --color-bad-soft: #fdecec;
 
   --animate-pop: pop 0.35s ease-out;
-  --animate-rise: rise 0.5s ease-out both;
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @keyframes pop {
     0% { transform: scale(0.9); opacity: 0.4; }
@@ -37,22 +52,25 @@
   }
 }
 
+html {
+  scroll-padding-top: 5rem;
+}
+
 body {
-  background:
-    radial-gradient(1200px 400px at 50% -200px, rgba(79, 70, 229, 0.07), transparent 70%),
-    var(--color-paper);
+  background: var(--color-paper);
   color: var(--color-ink);
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4 {
   text-wrap: balance;
   letter-spacing: -0.01em;
 }
 
 ::selection {
-  background: #fde68a;
+  background: #bfdbfe;
   color: var(--color-ink);
 }
 
@@ -61,10 +79,20 @@ h3 {
   outline-offset: 2px;
 }
 
-/* Bangla script needs a little more line height to stay readable. */
-:lang(bn),
+/* Bangla script needs a little more line height to stay readable — but not
+   headings, which set their own (a loose heading reads as separate lines). */
+:lang(bn):not(:is(h1, h2, h3, h4), :is(h1, h2, h3, h4) *),
 .bn {
   line-height: 1.75;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: 1.3;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -78,72 +106,78 @@ h3 {
 
 @layer components {
   .card {
-    @apply rounded-3xl border border-line bg-white p-5 sm:p-6;
-    box-shadow: 0 1px 0 rgba(29, 27, 46, 0.03), 0 10px 30px -22px rgba(29, 27, 46, 0.25);
+    @apply rounded-2xl border border-line bg-white p-5 sm:p-6;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 font-semibold text-white shadow-sm shadow-brand/30 transition hover:-translate-y-px hover:bg-brand-dark disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
-  .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-5 py-2.5 font-semibold text-ink transition hover:border-brand/40 hover:bg-brand-soft hover:text-brand-dark disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
-  .btn-good {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-good px-5 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
-  }
-
+  .btn-primary,
+  .btn-ghost,
+  .btn-good,
   .btn-bad {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-bad px-5 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-white shadow-sm shadow-brand/25 hover:bg-brand-dark;
+  }
+  .btn-ghost {
+    @apply border border-line bg-white text-ink hover:border-brand/40 hover:bg-brand-soft hover:text-brand-dark;
+  }
+  .btn-good {
+    @apply bg-good text-white shadow-sm hover:brightness-110;
+  }
+  .btn-bad {
+    @apply bg-bad text-white shadow-sm hover:brightness-110;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-semibold;
+    @apply inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-sm font-semibold;
   }
 
-  /* Small label above a heading, with a saffron dot. */
+  /* Small label above a heading. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-brand;
-  }
-  .eyebrow::before {
-    content: "";
-    @apply inline-block h-2 w-2 shrink-0 rounded-full bg-sun;
+    @apply inline-flex items-center gap-2 text-sm font-semibold text-brand;
   }
 
-  /* The big dark panel at the top of key pages. */
+  /* The blue panel at the top of key pages. */
   .hero {
-    @apply relative isolate overflow-hidden rounded-[2rem] p-6 text-white sm:p-10;
-    background:
-      radial-gradient(520px 320px at 92% -10%, rgba(129, 140, 248, 0.55), transparent 70%),
-      radial-gradient(480px 300px at -5% 110%, rgba(234, 108, 10, 0.35), transparent 70%),
-      var(--color-night);
-    box-shadow: 0 24px 60px -30px rgba(28, 26, 69, 0.7);
+    @apply relative isolate overflow-hidden rounded-2xl p-6 text-white sm:p-10;
+    background: linear-gradient(135deg, #1e40af 0%, var(--color-brand) 55%, #3b82f6 100%);
+    box-shadow: 0 20px 40px -28px rgba(29, 78, 216, 0.7);
   }
   .hero::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
-    background-size: 18px 18px;
-    mask-image: linear-gradient(to bottom, black, transparent 85%);
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(115deg, transparent 35%, black 100%);
   }
   .hero .eyebrow {
-    @apply text-white/80;
+    @apply text-white/85;
   }
 
   /* Page heading block used by hub and list pages. */
   .page-title {
-    @apply text-3xl leading-tight font-bold sm:text-[2.6rem];
+    @apply text-3xl leading-tight font-bold sm:text-4xl;
+  }
+
+  /* Highlighted word in a heading. */
+  .mark {
+    @apply text-brand;
+  }
+  .hero .mark {
+    @apply text-sun;
   }
 
   .tab {
-    @apply rounded-full px-4 py-2 text-sm font-semibold text-muted transition hover:bg-white hover:text-ink sm:text-base;
+    @apply rounded-lg px-4 py-2 text-sm font-semibold text-muted transition hover:bg-white hover:text-ink sm:text-base;
   }
 
   .tab-active {
-    @apply rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm sm:text-base;
+    @apply rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm sm:text-base;
   }
 
   .table-plain {
@@ -164,6 +198,11 @@ h3 {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
+  }
 }
 
 /* Printing (the certificate, the speaking report): only the page content, no navigation. */
@@ -174,6 +213,7 @@ h3 {
   }
   body {
     background: white;
+    padding: 0 !important;
   }
   main {
     padding: 0 !important;

@@ -45,7 +45,7 @@ export function SearchButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-white px-2.5 py-1.5 text-sm text-muted transition hover:border-brand hover:text-brand"
+        className="flex shrink-0 items-center gap-2 h-9 rounded-xl border border-line bg-white px-2.5 text-sm text-muted transition hover:border-brand hover:text-brand"
         aria-label="সাইটে খুঁজুন"
         title="সাইটে খুঁজুন (Ctrl+K)"
       >

@@ -8,12 +8,12 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
-export const SERIES = "#2456d6"; // slot 1 (brand blue)
-export const SERIES_2 = "#f08a24"; // slot 2 (accent orange, < 3:1 on white: always labelled)
-const GRID = "#e7e7e7";
-const BASE = "#c2c2c2";
-const INK = "#172033";
-const INK_2 = "#5b6578";
+export const SERIES = "#2563eb"; // slot 1 (brand blue)
+export const SERIES_2 = "#ea580c"; // slot 2 (orange: distinct from blue for colour-blind readers; always labelled)
+const GRID = "#e8ecf3";
+const BASE = "#c3cad6";
+const INK = "#0f172a";
+const INK_2 = "#5b6475";
 
 const MONTHS = ["জানু", "ফেব্রু", "মার্চ", "এপ্রি", "মে", "জুন", "জুলা", "আগ", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
 /** "2026-12-07" → "7 ডিসে" */

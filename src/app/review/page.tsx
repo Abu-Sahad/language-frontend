@@ -208,7 +208,7 @@ function Review({ user }: { user: User }) {
                   আরও {user.stats.wordsDue}টা শব্দ বাকি — চালিয়ে যান
                 </button>
               ) : null}
-              <Link href="/practice?mode=sentence" className={user.stats.wordsDue > 0 ? "btn-ghost" : "btn-primary"}>
+              <Link href="/practice/sentence" className={user.stats.wordsDue > 0 ? "btn-ghost" : "btn-primary"}>
                 বাক্য সাজাও খেলুন
               </Link>
               <Link href={`/day/${nextDayFor(user)}`} className="btn-ghost">

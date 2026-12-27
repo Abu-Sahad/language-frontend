@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 
-/** App icon: "E45" on the brand gradient (also used by the install manifest). */
+/** App icon: "45" on the brand blue (also used by the install manifest). */
 export default function Icon() {
   return new ImageResponse(
     (
@@ -14,15 +14,15 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #2456d6 0%, #7048e8 100%)",
+          background: "linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%)",
           color: "white",
-          fontSize: 210,
+          fontSize: 230,
           fontWeight: 800,
           letterSpacing: -8,
           borderRadius: 112,
         }}
       >
-        E45
+        45
       </div>
     ),
     size

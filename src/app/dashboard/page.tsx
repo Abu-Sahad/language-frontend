@@ -76,7 +76,7 @@ function Board({ user }: { user: User }) {
               </span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={s.levelXp} aria-valuemin={0} aria-valuemax={s.levelSize} aria-label="পরের লেভেলের অগ্রগতি">
-              <div className="h-full rounded-full bg-[#ffd66b]" style={{ width: `${(s.levelXp / s.levelSize) * 100}%` }} />
+              <div className="h-full rounded-full bg-sun" style={{ width: `${(s.levelXp / s.levelSize) * 100}%` }} />
             </div>
           </div>
         </div>
@@ -125,7 +125,7 @@ function Board({ user }: { user: User }) {
                 {(s.today?.talk ?? 0) < 5 ? (
                   <NextStep href={`/partner?day=${next}`} icon="📞" text="AI পার্টনারের সাথে ৫ মিনিট কথা" />
                 ) : null}
-                <NextStep href="/practice?mode=listen" icon="🎧" text="১০ মিনিট শুনে লেখো" />
+                <NextStep href="/practice/listen" icon="🎧" text="১০ মিনিট শুনে লেখো" />
               </ul>
             </div>
           </div>
@@ -135,7 +135,7 @@ function Board({ user }: { user: User }) {
           <ReminderCard />
 
           <section className="card">
-            <h2 className="text-lg font-semibold">লাইব্রেরিতে অগ্রগতি</h2>
+            <h2 className="text-lg font-semibold">দক্ষতা অনুযায়ী অগ্রগতি</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 { href: "/grammar", icon: "🧠", label: "Grammar টপিক", n: user.done.grammar.length, total: data.libraryTotals.grammar },

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getGuide } from "@/lib/api";
-import { DAILY_SESSION, SECTIONS, SESSION_MINUTES } from "@/lib/siteMap";
+import { areaById, DAILY_SESSION, SESSION_MINUTES, SKILLS, TONE } from "@/lib/siteMap";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = { title: "গাইড — সাইট কীভাবে ব্যবহার করবেন" };
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
+const course = areaById("course");
 
 const toc = [
-  { id: "map", label: "সাইটের ৩টা অংশ" },
+  { id: "map", label: "সাইট কীভাবে সাজানো" },
   { id: "start", label: "প্রথম দিন" },
   { id: "daily", label: "প্রতিদিন" },
   { id: "time", label: "কত সময় দেবেন" },
@@ -46,7 +47,7 @@ const paces = [
   {
     icon: "🚀",
     title: "সময় বেশি · ২–৩ ঘণ্টা",
-    items: ["পুরো সেশন", "লাইব্রেরি থেকে শুনে বোঝা বা একটা গল্প (৩০ মিনিট)", "Shadowing (২০ মিনিট)", "ডায়েরি + স্মার্ট অনুশীলন (২০ মিনিট)"],
+    items: ["পুরো সেশন", "শোনা বা পড়া দক্ষতা থেকে একটা অংশ (৩০ মিনিট)", "Shadowing (২০ মিনিট)", "ডায়েরি + স্মার্ট অনুশীলন (২০ মিনিট)"],
     note: "দিনে একটার বেশি Day করবেন না। বাড়তি সময় শোনা আর বলায় দিন — তাতেই সবচেয়ে বেশি উন্নতি হয়।",
   },
 ];
@@ -55,10 +56,10 @@ const which: { need: string; go: { href: string; label: string }[] }[] = [
   { need: "নতুন grammar বুঝতে পারছি না", go: [{ href: "/teacher", label: "👩‍🏫 শিক্ষকের ক্লাস" }, { href: "/grammar", label: "🧠 Grammar লাইব্রেরি" }] },
   { need: "বলতে গেলে আটকে যাই, ভয় লাগে", go: [{ href: "/partner", label: "📞 স্পিকিং পার্টনার" }] },
   { need: "মাইক ছাড়া, লিখে অনুশীলন করতে চাই", go: [{ href: "/chat", label: "💬 চ্যাটবট" }, { href: "/journal", label: "✍️ ডায়েরি" }] },
-  { need: "শব্দ শিখি কিন্তু ভুলে যাই", go: [{ href: "/review", label: "🔁 রিভিশন" }, { href: "/practice?mode=words", label: "🃏 শব্দ কার্ড" }] },
-  { need: "কেউ ইংরেজি বললে বুঝি না", go: [{ href: "/listening", label: "🎧 শুনে বোঝা" }, { href: "/practice?mode=listen", label: "🎧 শুনে লেখো" }] },
+  { need: "শব্দ শিখি কিন্তু ভুলে যাই", go: [{ href: "/review", label: "🔁 রিভিশন" }, { href: "/practice/words", label: "🃏 শব্দ কার্ড" }] },
+  { need: "কেউ ইংরেজি বললে বুঝি না", go: [{ href: "/listening", label: "🎧 শুনে বোঝা" }, { href: "/practice/listen", label: "🎧 শুনে লেখো" }] },
   { need: "উচ্চারণ ঠিক হয় না", go: [{ href: "/sounds", label: "🎙️ উচ্চারণ" }] },
-  { need: "বাক্য সাজাতে পারি না", go: [{ href: "/practice?mode=sentence", label: "🧱 বাক্য সাজাও" }, { href: "/smart-practice", label: "🎯 স্মার্ট অনুশীলন" }] },
+  { need: "বাক্য সাজাতে পারি না", go: [{ href: "/practice/sentence", label: "🧱 বাক্য সাজাও" }, { href: "/smart-practice", label: "🎯 স্মার্ট অনুশীলন" }] },
   { need: "একই ভুল বারবার করি", go: [{ href: "/mistakes", label: "📕 ভুলের খাতা" }, { href: "/learn", label: "⚠️ সাধারণ ভুল" }] },
   { need: "দোকান/অফিস/ডাক্তারের জন্য তৈরি বাক্য চাই", go: [{ href: "/phrases", label: "🗣️ দরকারি বাক্য" }, { href: "/conversations", label: "🎭 কথোপকথন" }] },
   { need: "কোন শব্দের মানে খুঁজছি", go: [{ href: "/words", label: "📖 শব্দভান্ডার" }] },
@@ -105,11 +106,17 @@ export default async function GuidePage() {
       </PageHeader>
 
       <section id="map" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">১. সাইটের ৩টা অংশ</h2>
-        <p className="bn mt-1 text-muted">উপরের মেনু (ফোনে নিচের মেনু) সব পাতায় একই। প্রতিটা পাতা এই তিনটার একটার ভেতরে।</p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {SECTIONS.map((s) => (
-            <Link key={s.id} href={s.href} className="card group flex gap-4 transition hover:border-brand">
+        <h2 className="text-2xl font-bold">১. সাইট কীভাবে সাজানো</h2>
+        <p className="bn mt-1 text-muted">
+          বাঁ দিকের মেনু (ফোনে ☰ আর নিচের মেনু) সব পাতায় একই। প্রতিটা পাতা নিচের কোনো একটা জায়গার ভেতরে।
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
+          {[
+            { href: "/", icon: "🏠", label: "আজ", tagline: "হোম: আজকের সেশন, আজকের প্ল্যান আর streak।" },
+            { href: course.href, icon: course.icon, label: course.label, tagline: course.tagline },
+            { href: "/dashboard", icon: "👤", label: "আমার অগ্রগতি", tagline: "Streak, XP, টেস্টের ফল আর অগ্রগতি।" },
+          ].map((s) => (
+            <Link key={s.href} href={s.href} className="card group flex gap-4 transition hover:border-brand">
               <span className="text-3xl" aria-hidden>
                 {s.icon}
               </span>
@@ -120,9 +127,23 @@ export default async function GuidePage() {
             </Link>
           ))}
         </div>
+        <h3 className="mt-6 text-lg font-bold">আর ৬টা দক্ষতা — প্রতিটার পাঠ আর অনুশীলন এক পাতায়</h3>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {SKILLS.map((s) => (
+            <Link key={s.id} href={s.href} className={`group flex gap-3 rounded-xl border border-line bg-white p-4 transition hover:border-brand`}>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xl ${TONE[s.tone].soft}`} aria-hidden>
+                {s.icon}
+              </span>
+              <span>
+                <span className="block font-bold group-hover:text-brand">{s.label}</span>
+                <span className="bn block text-sm text-muted">{s.tagline}</span>
+              </span>
+            </Link>
+          ))}
+        </div>
         <p className="bn mt-3 text-sm text-muted">
-          মনে রাখার সহজ নিয়ম: <b>কোর্স</b> = কী পড়বেন, <b>অনুশীলন</b> = যা পড়লেন তা ব্যবহার, <b>লাইব্রেরি</b> = কিছু আবার দেখতে বা খুঁজতে। যেকোনো জায়গা
-          থেকে 🔍 (বা Ctrl+K) চাপলে পুরো সাইটে খোঁজা যায়, আর 🙋 দিয়ে শিক্ষককে প্রশ্ন করা যায়।
+          মনে রাখার সহজ নিয়ম: <b>কোর্স পথ</b> = কী পড়বেন, কোন ক্রমে; <b>দক্ষতা</b> = কোনো একটা দিক (কথা বলা, শোনা…) আলাদা করে বাড়ানো। যেকোনো
+          জায়গা থেকে 🔍 (বা Ctrl+K) চাপলে পুরো সাইটে খোঁজা যায়, আর 🙋 দিয়ে শিক্ষককে প্রশ্ন করা যায়।
         </p>
       </section>
 

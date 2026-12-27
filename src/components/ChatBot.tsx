@@ -916,7 +916,7 @@ function UserBubble({
   const allGood = reply?.role === "bot" && checkedByAi && reply.source === "ai" && !fixes.length && !corrected;
   return (
     <div className="flex animate-rise flex-col items-end gap-1.5">
-      <p className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-brand to-[#3a5fe0] px-4 py-2.5 text-lg text-white shadow-sm">
+      <p className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-brand to-brand-dark px-4 py-2.5 text-lg text-white shadow-sm">
         {message.text}
       </p>
       {allGood ? <span className="bn chip animate-pop bg-good-soft text-xs text-good">✓ একদম ঠিক</span> : null}
