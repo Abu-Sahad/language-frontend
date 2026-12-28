@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     return [
       // The progress tracker became the dashboard.
       { source: "/tracker", destination: "/dashboard", permanent: true },
+      // The course is arranged by chapters: a "day" is now a lesson, and the
+      // day-by-day plan became the contents page.
+      { source: "/day/:n", destination: "/lesson/:n", permanent: true },
+      { source: "/plan", destination: "/levels", permanent: true },
       // Practice modes became pages of their own (old links and bookmarks still work).
       {
         source: "/practice",

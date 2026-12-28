@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import type { CefrCode, SpeakingML } from "@/lib/types";
 
 const LEVELS: CefrCode[] = ["Pre-A1", "A1", "A2", "B1", "B2", "C1"];
@@ -26,13 +27,13 @@ export function SpeakingMLCard({ data }: { data: SpeakingML | null }) {
           </h2>
         </div>
         <span className="text-xs text-muted">
-          শেষ ৪ সপ্তাহ · {data.window.turns}টা উত্তর{data.window.minutes ? ` · মাইকে ${data.window.minutes} মি.` : ""}
+          শেষ ৪ সপ্তাহ · {bnNum(data.window.turns)}টা উত্তর{data.window.minutes ? ` · মাইকে ${bnNum(data.window.minutes)} মি.` : ""}
         </span>
       </div>
 
       {!data.ready ? (
         <div className="rounded-2xl bg-paper p-4">
-          <p className="bn font-semibold">আরও {data.need}টা ইংরেজি উত্তর দিলে ML বিশ্লেষণ শুরু হবে।</p>
+          <p className="bn font-semibold">আরও {bnNum(data.need ?? 1)}টা ইংরেজি উত্তর দিলে ML বিশ্লেষণ শুরু হবে।</p>
           <p className="bn mt-1 text-sm text-muted">শেষ ৪ সপ্তাহে অন্তত ৫টা উত্তর লাগে — শিক্ষকের ক্লাসে বা পার্টনারের সাথে কয়েক মিনিট কথা বলুন।</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link href="/teacher" className="btn-primary text-sm">
@@ -264,7 +265,7 @@ function Style({ style }: { style: NonNullable<SpeakingML["style"]> }) {
         {peers && peers.acts.length ? (
           <>
             <p className="bn mt-1 text-sm">
-              {peers.group === "style" ? `“${style.nameBn}” ধরনের` : "সব"} {peers.n} জন শিক্ষার্থীর মধ্যে যে {peers.gainers} জন ৮ সপ্তাহে সবচেয়ে বেশি এগিয়েছেন, তাঁরা
+              {peers.group === "style" ? `“${style.nameBn}” ধরনের` : "সব"} {bnNum(peers.n)} জন শিক্ষার্থীর মধ্যে যে {bnNum(peers.gainers)} জন ৮ সপ্তাহে সবচেয়ে বেশি এগিয়েছেন, তাঁরা
               অন্যদের চেয়ে বেশি করেছেন:
             </p>
             <table className="mt-2 w-full text-sm">
@@ -316,12 +317,12 @@ function Method({ data }: { data: SpeakingML }) {
         <p>
           <b className="text-ink">যাচাই:</b> প্রতি ৫ জনে ১ জন শিক্ষার্থীকে শেখানোর বাইরে রেখে তাঁদের লেভেল আগে থেকে অনুমান করে মেলানো হয়।
           {q
-            ? ` এখন: ${q.n}টা পরীক্ষায় মডেল ঠিক লেভেল বলেছে ${Math.round(q.model.exact * 100)}% (এক লেভেলের মধ্যে ${Math.round(q.model.within1 * 100)}%), পুরনো নিয়ম ${Math.round(q.rule.exact * 100)}%।`
+            ? ` এখন: ${bnNum(q.n)}টা পরীক্ষায় মডেল ঠিক লেভেল বলেছে ${bnNum(Math.round(q.model.exact * 100))}% (এক লেভেলের মধ্যে ${bnNum(Math.round(q.model.within1 * 100))}%), পুরনো নিয়ম ${bnNum(Math.round(q.rule.exact * 100))}%।`
             : " যাচাইয়ের জন্য এখনো যথেষ্ট লেভেল পরীক্ষা জমেনি।"}
         </p>
         <p className="text-xs">
-          {data.model.trained ? `${data.model.labels.rows}টা লেভেল-পরীক্ষার তথ্য (${data.model.labels.learners} জন) থেকে শেখা` : "এখনো শুরুর (prior) ওজনে চলছে"} · কথার ধরনের
-          মডেলে {data.model.learners} জন শিক্ষার্থী
+          {data.model.trained ? `${bnNum(data.model.labels.rows)}টা লেভেল-পরীক্ষার তথ্য (${bnNum(data.model.labels.learners)} জন) থেকে শেখা` : "এখনো শুরুর (prior) ওজনে চলছে"} · কথার ধরনের
+          মডেলে {bnNum(data.model.learners)} জন শিক্ষার্থী
           {data.model.at ? ` · হালনাগাদ ${new Date(data.model.at).toLocaleString("bn-BD", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""}
           {data.model.computing ? " · এখন নতুন করে শিখছে…" : ""} · প্রতি ৬ ঘণ্টায় বা ১০টা নতুন লেভেল পরীক্ষার পর নিজে থেকে আবার শেখে।
         </p>

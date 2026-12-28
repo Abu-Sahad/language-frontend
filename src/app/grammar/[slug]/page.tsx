@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LessonQuiz } from "@/components/LessonQuiz";
 import { SpeakButton } from "@/components/SpeakButton";
+import { bnNum } from "@/lib/bn";
 import { ApiError, getGrammar } from "@/lib/api";
 import type { GrammarTopic } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
@@ -79,25 +80,23 @@ export default async function GrammarTopicPage({ params }: PageProps<"/grammar/[
         <span className="font-semibold text-brand">১০টা প্রশ্ন →</span>
       </Link>
 
-      {t.day ? (
+      {t.chapter ? (
         <div className="card flex flex-wrap items-center justify-between gap-3 bg-paper">
           <p className="bn">
-            ৪৫ দিনের প্ল্যানে এটা অনুশীলন হয় <strong>Day {t.day}</strong>-এ।
+            এটা <strong>অধ্যায় {bnNum(t.chapter)}</strong>-এর পাঠ ({t.level})।{t.day ? ` পাঠ ${bnNum(t.day)}-এ এটা দিয়ে কথা বলার অনুশীলন আছে।` : ""}
           </p>
-          <Link href={`/day/${t.day}`} className="btn-ghost">
-            Day {t.day} খুলুন →
-          </Link>
+          <span className="flex flex-wrap gap-2">
+            {t.day ? (
+              <Link href={`/lesson/${t.day}`} className="btn-ghost">
+                পাঠ {bnNum(t.day)}
+              </Link>
+            ) : null}
+            <Link href={`/chapter/${t.chapter}`} className="btn-ghost">
+              অধ্যায় {bnNum(t.chapter)} খুলুন →
+            </Link>
+          </span>
         </div>
-      ) : (
-        <div className="card flex flex-wrap items-center justify-between gap-3 bg-paper">
-          <p className="bn">
-            এটা <strong>লেভেল {t.level ?? "B1"}</strong>-এর পাঠ, ৪৫ দিনের প্ল্যান শেষ করার পরের ধাপ। চ্যাটবটে এই নিয়ম দিয়ে ৫টা বাক্য বলে অনুশীলন করুন।
-          </p>
-          <Link href="/levels" className="btn-ghost">
-            লেভেল রোডম্যাপ →
-          </Link>
-        </div>
-      )}
+      ) : null}
 
       <nav className="flex justify-between gap-3" aria-label="অন্য টপিক">
         {t.prev ? (

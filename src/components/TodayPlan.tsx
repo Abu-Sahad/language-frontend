@@ -1,22 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { getPlan } from "@/lib/api";
-import type { DaySummary, User } from "@/lib/types";
+import { useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import { bnNum as bn } from "@/lib/bn";
+import { currentStep, sessionSteps } from "@/lib/session";
+import type { User } from "@/lib/types";
+import { useLevels } from "@/lib/useLevels";
 import { useStoredState } from "@/lib/useStoredState";
-import { sessionDay, sessionSteps } from "@/lib/session";
 import { useLearner } from "./LearnerProvider";
 
 // The home page for a returning learner: a greeting, today's XP goal and a
 // short plan for the day, each item ticked off as it gets done.
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const GOALS = [30, 50, 100] as const;
 const isGoal = (v: unknown): v is number => GOALS.includes(v as (typeof GOALS)[number]);
 
-let planDays: Promise<DaySummary[]> | null = null;
-const loadDays = () => (planDays ??= getPlan().then((p) => p.days).catch(() => ((planDays = null), [])));
+/** Steps shown here at a time; the session page has them all. */
+const SHOWN = 6;
 
 const noop = () => () => {};
 function greeting() {
@@ -49,23 +50,17 @@ function GoalRing({ xp, goal }: { xp: number; goal: number }) {
 }
 
 export function TodayPlan({ user }: { user: User }) {
-  const [days, setDays] = useState<DaySummary[] | null>(null);
   const [goal, setGoal] = useStoredState<number>("dailyGoal", 50, isGoal);
   const hello = useSyncExternalStore(noop, greeting, () => "স্বাগতম");
 
-  useEffect(() => {
-    let alive = true;
-    void loadDays().then((d) => alive && setDays(d));
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const { day: next } = sessionDay(user);
-  const tasks = sessionSteps(user, days?.find((d) => d.day === next)?.titleBn);
+  const tasks = sessionSteps(user);
   const needed = tasks.filter((t) => !t.bonus);
   const doneCount = needed.filter((t) => t.done).length;
-  const allDone = doneCount === needed.length;
+  const current = currentStep(tasks);
+  const allDone = !current;
+  // From the step to do now on; near the end of the list, its last ones.
+  const from = Math.max(0, Math.min(current ? tasks.indexOf(current) : tasks.length, tasks.length - SHOWN));
+  const shown = tasks.slice(from, from + SHOWN);
   const minutesLeft = needed.filter((t) => !t.done).reduce((m, t) => m + t.minutes, 0);
   const { streak, activeToday } = user.stats;
   const xpToday = user.stats.today?.xp ?? 0;
@@ -132,13 +127,16 @@ export function TodayPlan({ user }: { user: User }) {
 
         <div className="min-w-0 rounded-2xl bg-white p-3 text-ink shadow-sm sm:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">📋 আজকের প্ল্যান</h2>
+            <h2 className="text-lg font-bold">
+              📋 আজকের প্ল্যান
+              {user.path.chapter ? <span className="ml-1.5 text-base font-normal text-muted">অধ্যায় {bn(user.path.chapter)}</span> : null}
+            </h2>
             <span className={`chip ${allDone ? "bg-good-soft text-good" : "bg-brand-soft text-brand"}`}>
               {bn(doneCount)}/{bn(needed.length)} হয়েছে
             </span>
           </div>
           <ul className="mt-3 space-y-2">
-            {tasks.map((t) => (
+            {shown.map((t) => (
               <li key={t.id}>
                 <Link
                   href={t.href}
@@ -171,6 +169,11 @@ export function TodayPlan({ user }: { user: User }) {
               </li>
             ))}
           </ul>
+          {shown.length < tasks.length ? (
+            <Link href="/session" className="mt-3 block text-center text-sm font-semibold text-brand hover:underline">
+              সব ধাপ দেখুন ({bn(tasks.length)}) →
+            </Link>
+          ) : null}
           {allDone ? (
             <p className="bn mt-3 rounded-xl bg-good-soft p-3 text-center font-semibold text-good">
               🏆 আজকের সব কাজ শেষ! কাল আবার দেখা হবে।
@@ -184,39 +187,38 @@ export function TodayPlan({ user }: { user: User }) {
 
 const isTrue = (v: unknown): v is boolean => v === true;
 
-const STARTS = [
-  {
-    icon: "🌱",
-    title: "একদম নতুন",
-    sub: "বর্ণমালা, উচ্চারণ, সংখ্যা: একেবারে গোড়া থেকে",
-    href: "/basics",
-    cta: "শুরুর পাঠে যান",
-  },
-  {
-    icon: "📘",
-    title: "একটু-আধটু পারি",
-    sub: "সহজ বাক্য বুঝি, বলতে আটকে যাই",
-    href: "/day/1",
-    cta: "Day ১ শুরু করুন",
-  },
-  {
-    icon: "🧭",
-    title: "নিশ্চিত না",
-    sub: "৫–৮ মিনিটের টেস্ট বলে দেবে কোন লেভেল আর কোন Day থেকে শুরু",
-    href: "/level-test",
-    cta: "লেভেল টেস্ট দিন",
-  },
-];
-
 const HOW = [
   ["▶", "রোজ “আজকের সেশন”", "হোমের একটা বোতাম, প্রায় ১ ঘণ্টা"],
-  ["📖", "একটা করে Day", "১০টা শব্দ, ১টা grammar, শোনা ও বলা"],
+  ["📖", "একটার পর একটা অধ্যায়", "grammar, শব্দ, উচ্চারণ, গল্প ও কথোপকথন, শেষে টেস্ট"],
   ["🔁", "রিভিশন + কথা বলা", "পুরনো শব্দ, আর AI-এর সাথে মুখে অনুশীলন"],
   ["🏁", "লেভেল-আপ টেস্ট", "প্রতি লেভেল শেষে, তারপর পরের লেভেল"],
 ];
 
 /** First steps for a brand-new learner: where to start and how the course works. */
 function Welcome({ user, onClose }: { user: User; onClose: () => void }) {
+  const { goToChapter } = useLearner();
+  const router = useRouter();
+  const levels = useLevels();
+  const [problem, setProblem] = useState<string | null>(null);
+  // A1 begins here; the learner's daily lessons go on from the chapter they pick.
+  const a1 = levels?.[1]?.chapters[0].n;
+  const startAt = (n: number) => {
+    goToChapter(n).then(
+      () => router.push(`/chapter/${n}`),
+      (e: unknown) => setProblem(e instanceof Error ? e.message : "হয়নি, আবার চেষ্টা করুন")
+    );
+  };
+  const starts = [
+    { icon: "🌱", title: "একদম নতুন", sub: "বর্ণমালা, উচ্চারণ, সংখ্যা: একেবারে গোড়া থেকে", cta: "অধ্যায় ১ থেকে শুরু", go: () => startAt(1) },
+    {
+      icon: "📘",
+      title: "একটু-আধটু পারি",
+      sub: "পড়তে পারি, সহজ বাক্য বুঝি, বলতে আটকে যাই",
+      cta: a1 ? `অধ্যায় ${bn(a1)} (A1) থেকে শুরু` : "A1 থেকে শুরু",
+      go: () => (a1 ? startAt(a1) : router.push("/levels#level-1")),
+    },
+    { icon: "🧭", title: "নিশ্চিত না", sub: "৫–৮ মিনিটের টেস্ট বলে দেবে কোন অধ্যায় থেকে শুরু", cta: "লেভেল টেস্ট দিন", go: () => router.push("/level-test") },
+  ];
   return (
     <section className="card animate-rise border-brand/30" aria-label="কোথা থেকে শুরু করবেন">
       <div className="flex items-start gap-3">
@@ -230,11 +232,12 @@ function Welcome({ user, onClose }: { user: User; onClose: () => void }) {
         </button>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {STARTS.map((s) => (
-          <Link
-            key={s.href}
-            href={s.href}
-            className="group flex flex-col rounded-2xl border border-line p-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
+        {starts.map((s) => (
+          <button
+            key={s.title}
+            type="button"
+            onClick={s.go}
+            className="group flex flex-col rounded-2xl border border-line p-4 text-left transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
           >
             <span className="text-3xl" aria-hidden>
               {s.icon}
@@ -242,9 +245,10 @@ function Welcome({ user, onClose }: { user: User; onClose: () => void }) {
             <span className="mt-2 text-lg font-bold">{s.title}</span>
             <span className="bn mt-0.5 flex-1 text-sm text-muted">{s.sub}</span>
             <span className="mt-3 font-semibold text-brand group-hover:underline">{s.cta} →</span>
-          </Link>
+          </button>
         ))}
       </div>
+      {problem ? <p className="mt-3 text-bad">{problem}</p> : null}
       <div className="mt-5 rounded-2xl bg-paper p-4">
         <p className="font-semibold">কীভাবে চলবে</p>
         <ol className="mt-2 grid gap-3 sm:grid-cols-4">
@@ -275,7 +279,7 @@ function Welcome({ user, onClose }: { user: User; onClose: () => void }) {
 }
 
 /** A learner who hasn't started anything yet. */
-const isNewLearner = (u: User) => u.placement == null && u.testLevel == null && u.stats.daysDone === 0 && Object.keys(u.progress).length === 0 && u.stats.xp < 30;
+const isNewLearner = (u: User) => u.placement == null && u.testLevel == null && u.startChapter === 1 && Object.keys(u.progress).length === 0 && u.stats.xp < 30;
 
 /**
  * The top of the home page: today's plan for a learner with a profile (with
@@ -293,12 +297,6 @@ export function HomeTop({ hero }: { hero: React.ReactNode }) {
       <TodayPlan user={user} />
     </div>
   );
-}
-
-/** Shows its content only to learners with a profile. */
-export function UserOnly({ children }: { children: React.ReactNode }) {
-  const { user } = useLearner();
-  return user ? <>{children}</> : null;
 }
 
 /** Shows its content only to visitors without a profile (the sales pitch). */

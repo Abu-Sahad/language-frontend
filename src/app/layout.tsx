@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · English45",
   },
   description:
-    "চাকরিজীবী beginner-দের জন্য ইংরেজি কোর্স: রোজ এক ঘণ্টায় একটা Day — ১০টা শব্দ, ১টা grammar, বলা ও শোনা। ৪৫ দিনে A1 থেকে B1−, তারপর C1 পর্যন্ত।",
+    "চাকরিজীবী beginner-দের জন্য ইংরেজি কোর্স: অধ্যায় ধরে শূন্য থেকে C1। প্রতিটা অধ্যায়ে grammar, শব্দ, উচ্চারণ, শোনা, পড়া আর বলা, সব বাংলায় বোঝানো।",
 };
 
 export const viewport: Viewport = {
@@ -54,13 +54,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
               <div>
                 <Logo />
-                <p className="bn mt-3 max-w-xs text-muted">রোজ এক ঘণ্টা, একটা করে Day। একদম শুরু থেকে, বাংলায় বুঝিয়ে — সম্পূর্ণ ফ্রি।</p>
+                <p className="bn mt-3 max-w-xs text-muted">একটার পর একটা অধ্যায়, একদম শুরু থেকে, বাংলায় বুঝিয়ে। সম্পূর্ণ ফ্রি।</p>
               </div>
-              <nav aria-label="কোর্স পথ" className="grid content-start gap-2">
+              <nav aria-label="কোর্স" className="grid content-start gap-2">
                 <Link href="/levels" className="mb-1 font-bold text-ink hover:text-brand">
-                  🗺️ কোর্স পথ
+                  📖 কোর্স
                 </Link>
-                {COURSE.filter((l) => l.href !== "/levels").map((l) => (
+                {COURSE.map((l) => (
                   <Link key={l.href} href={l.href} className="text-muted hover:text-brand">
                     {l.title}
                   </Link>

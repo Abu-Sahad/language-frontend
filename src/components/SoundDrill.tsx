@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { markDone } from "@/lib/api";
 import type { SoundLesson } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
@@ -83,7 +84,7 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
     if (n < rounds.length) speak(rounds[n].say, 0.8);
   }
 
-  const question = isPairs ? "কোন শব্দটা শুনলেন?" : lesson.id === "word-stress" ? "জোর কোন অংশে?" : lesson.id === "silent-letters" ? "কোন অক্ষরটা উচ্চারণ হয় না?" : "শেষের শব্দটা কেমন?";
+  const question = lesson.askBn ?? (isPairs ? "কোন শব্দটা শুনলেন?" : lesson.id === "word-stress" ? "জোর কোন অংশে?" : lesson.id === "silent-letters" ? "কোন অক্ষরটা উচ্চারণ হয় না?" : "শেষের শব্দটা কেমন?");
 
   return (
     <section className="card" aria-labelledby={`drill-${lesson.id}`}>
@@ -93,7 +94,7 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
         </h2>
         {round ? (
           <span className="chip bg-paper text-muted">
-            {at + 1}/{rounds!.length} · সঠিক {score}
+            {bnNum(at + 1)}/{bnNum(rounds!.length)} · সঠিক {bnNum(score)}
           </span>
         ) : null}
       </div>
@@ -122,7 +123,7 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
             </button>
             <p className="bn font-semibold">{question}</p>
           </div>
-          {!isPairs ? <p className="mt-3 text-3xl font-bold tracking-wide">{round.say}</p> : null}
+          {!isPairs ? <p className={`mt-3 font-bold ${round.say.length > 24 ? "text-xl" : "text-3xl tracking-wide"}`}>{round.say}</p> : null}
           <div className={`mt-3 grid gap-2 ${round.options.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
             {round.options.map((o, i) => {
               const state = chosen === null ? "idle" : i === round.answer ? "right" : i === chosen ? "wrong" : "muted";
@@ -169,9 +170,9 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
       {finished ? (
         <div className="animate-pop mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-paper p-4">
           <p className={`text-lg font-bold ${score >= rounds.length * 0.8 ? "text-good" : "text-warn"}`}>
-            {score}/{rounds.length} সঠিক {score === rounds.length ? "🎉" : ""}
+            {bnNum(score)}/{bnNum(rounds.length)} সঠিক {score === rounds.length ? "🎉" : ""}
           </p>
-          {xp ? <span className="chip bg-violet-soft text-violet">+{xp} XP</span> : null}
+          {xp ? <span className="chip bg-violet-soft text-violet">+{bnNum(xp)} XP</span> : null}
           <p className="bn text-sm text-muted">
             {score >= rounds.length * 0.8 ? "দারুণ কান! এবার নিচের বাক্যগুলো জোরে বলুন।" : "আরেকবার খেলুন — প্রতিবার কান একটু বেশি চিনবে।"}
           </p>

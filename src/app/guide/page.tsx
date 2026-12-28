@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getGuide } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
+import { getGuide, getLevels } from "@/lib/api";
+import type { Level } from "@/lib/types";
 import { areaById, DAILY_SESSION, SESSION_MINUTES, SKILLS, TONE } from "@/lib/siteMap";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = { title: "গাইড — সাইট কীভাবে ব্যবহার করবেন" };
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const course = areaById("course");
 
 const toc = [
@@ -14,19 +15,24 @@ const toc = [
   { id: "start", label: "প্রথম দিন" },
   { id: "daily", label: "প্রতিদিন" },
   { id: "time", label: "কত সময় দেবেন" },
-  { id: "week", label: "সপ্তাহ ও টেস্ট" },
+  { id: "chapters", label: "অধ্যায় ও টেস্ট" },
   { id: "which", label: "কোন টুল কখন" },
   { id: "habits", label: "অভ্যাস ও নিয়ম" },
 ];
 
 const firstDay = [
   { title: "হোমে নাম দিয়ে প্রোফাইল খুলুন", body: "পাসওয়ার্ড লাগে না। প্রোফাইল কোড সেভ করে রাখলে অন্য ফোন/কম্পিউটারেও চালিয়ে যেতে পারবেন।", href: "/", cta: "হোম" },
-  { title: "লেভেল টেস্ট দিন (৫–৮ মিনিট)", body: "না জানলে আন্দাজ করবেন না, “জানি না” চাপুন — তাহলে ফল ঠিক আসবে।", href: "/level-test", cta: "লেভেল টেস্ট" },
   {
-    title: "টেস্ট যেখান থেকে বলে, সেখান থেকে শুরু",
-    body: "একদম নতুন হলে শুরুর পাঠ (২–৩ দিন), তারপর Day 1। একটু পারলে Day 1 বা টেস্টের বলা Day। B1 বা তার উপরে হলে কোর্সের সেই লেভেল।",
-    href: "/levels",
-    cta: "কোর্স",
+    title: "কোথা থেকে শুরু, ঠিক করুন",
+    body: "একদম নতুন হলে অধ্যায় ১ বেছে নিন, টেস্ট লাগবে না। একটু পারলে লেভেল টেস্ট দিন (৫–৮ মিনিট): না জানলে আন্দাজ না করে “জানি না” চাপুন, তাহলে আপনার অধ্যায় ঠিক আসবে।",
+    href: "/level-test",
+    cta: "লেভেল টেস্ট",
+  },
+  {
+    title: "“আজকের সেশন” চাপুন",
+    body: "আপনার অধ্যায় থেকে আজকের পাঠগুলো সাইট নিজেই সাজিয়ে দেয়। অধ্যায় বদলাতে চাইলে সূচিপত্র থেকে যেকোনো অধ্যায় খুলে “এই অধ্যায় থেকে এগোব” চাপুন।",
+    href: "/session",
+    cta: "আজকের সেশন",
   },
 ];
 
@@ -34,21 +40,21 @@ const paces = [
   {
     icon: "🌙",
     title: "ব্যস্ত দিন · ৩০ মিনিট",
-    items: ["রিভিশন (৫ মিনিট)", "আজকের শব্দ (১০ মিনিট)", "পার্টনারের সাথে কথা (১০ মিনিট)"],
-    note: "Day-এর বাকিটা পরের দিন শেষ করুন। একদিনও পুরো শূন্য রাখবেন না — streak ধরে রাখাই আসল।",
+    items: ["রিভিশন (৫ মিনিট)", "আজকের পাঠ থেকে একটা বা দুটো (১৫ মিনিট)", "পার্টনারের সাথে কথা (৭–১০ মিনিট)"],
+    note: "যেটা বাকি থাকল, সেটা পরের দিন সবার আগে আসবে। একদিনও পুরো শূন্য রাখবেন না, অল্প হলেও রোজ করাই আসল।",
   },
   {
     icon: "☀️",
     title: "স্বাভাবিক · ১ ঘণ্টা",
-    items: [`পুরো “আজকের সেশন” (প্রায় ${bn(SESSION_MINUTES)} মিনিট)`, "মানে রোজ একটা Day"],
-    note: "এই গতিতে ৪৫ দিনে লেভেল ৩ (B1−), আর প্রায় ৩ মাসে B1।",
+    items: [`পুরো “আজকের সেশন” (প্রায় ${bn(SESSION_MINUTES)} মিনিট)`, "মানে অধ্যায়ের কয়েকটা নতুন পাঠ, একটা ক্লাস আর একটা কল"],
+    note: "কতদিনে শেষ হলো সেটা বড় কথা না; অধ্যায়টা আয়ত্তে এলে পরেরটায় যান।",
     main: true,
   },
   {
     icon: "🚀",
     title: "সময় বেশি · ২–৩ ঘণ্টা",
-    items: ["পুরো সেশন", "শোনা বা পড়া দক্ষতা থেকে একটা অংশ (৩০ মিনিট)", "Shadowing (২০ মিনিট)", "ডায়েরি + স্মার্ট অনুশীলন (২০ মিনিট)"],
-    note: "দিনে একটার বেশি Day করবেন না। বাড়তি সময় শোনা আর বলায় দিন — তাতেই সবচেয়ে বেশি উন্নতি হয়।",
+    items: ["পুরো সেশন", "সূচিপত্র থেকে অধ্যায়ের আরও একটা পাঠ, বা শোনা/পড়ার একটা অংশ (৩০ মিনিট)", "Shadowing (২০ মিনিট)", "ডায়েরি + স্মার্ট অনুশীলন (২০ মিনিট)"],
+    note: "একসাথে অনেক নতুন পাঠ নেবেন না। বাড়তি সময় শোনা আর বলায় দিন — তাতেই সবচেয়ে বেশি উন্নতি হয়।",
   },
 ];
 
@@ -62,11 +68,12 @@ const which: { need: string; go: { href: string; label: string }[] }[] = [
   { need: "বাক্য সাজাতে পারি না", go: [{ href: "/practice/sentence", label: "🧱 বাক্য সাজাও" }, { href: "/smart-practice", label: "🎯 স্মার্ট অনুশীলন" }] },
   { need: "একই ভুল বারবার করি", go: [{ href: "/mistakes", label: "📕 ভুলের খাতা" }, { href: "/learn", label: "⚠️ সাধারণ ভুল" }] },
   { need: "দোকান/অফিস/ডাক্তারের জন্য তৈরি বাক্য চাই", go: [{ href: "/phrases", label: "🗣️ দরকারি বাক্য" }, { href: "/conversations", label: "🎭 কথোপকথন" }] },
+  { need: "Essential Grammar in Use-এর মতো বই ধরে পড়ছি", go: [{ href: "/books", label: "📗 বই ধরে পড়ুন" }] },
   { need: "কোন শব্দের মানে খুঁজছি", go: [{ href: "/words", label: "📖 শব্দভান্ডার" }] },
 ];
 
 const shadowing = [
-  "Day-এর কথোপকথন বা “শুনে বোঝা” থেকে ১–২ মিনিটের একটা অংশ নিন।",
+  "পাঠের কথোপকথন বা “শুনে বোঝা” থেকে ১–২ মিনিটের একটা অংশ নিন।",
   "প্রথমে শুধু শুনুন, তারপর লেখা পড়ে অচেনা শব্দের অর্থ জেনে নিন।",
   "একটা লাইন শুনুন → থামান → ঠিক একই সুরে, একই গতিতে জোরে বলুন।",
   "শেষে না থামিয়ে স্পিকারের সাথে সাথে বলুন — আধা সেকেন্ড পেছনে থেকে।",
@@ -76,12 +83,12 @@ const shadowing = [
 const rules = [
   { title: "রোজ অল্প > মাঝে মাঝে বেশি", body: "একদিনে ৬ ঘণ্টার চেয়ে রোজ ১ ঘণ্টা অনেক ভালো। মিস হলে পরের দিন ডাবল না — যেখানে থেমেছিলেন সেখান থেকে।" },
   { title: "৭০% বলা-শোনা, ৩০% পড়া-লেখা", body: "Grammar মুখস্থ করা লক্ষ্য না; মুখে বলতে পারা লক্ষ্য। তাই প্রতিটা সেশন শেষ হয় কথা বলে।" },
-  { title: "ভুল করা স্বাভাবিক", body: "ভুল বলেই শিখবেন। Day 1 থেকেই ভাঙা ইংরেজিতে বলা শুরু করুন; ভুলগুলো নিজে থেকেই ভুলের খাতায় জমা হবে।" },
+  { title: "ভুল করা স্বাভাবিক", body: "ভুল বলেই শিখবেন। প্রথম অধ্যায় থেকেই ভাঙা ইংরেজিতে বলা শুরু করুন; ভুলগুলো নিজে থেকেই ভুলের খাতায় জমা হবে।" },
   { title: "সারাদিন self-talk", body: "যা করছেন মনে মনে ইংরেজিতে বলুন: “Now I am drinking tea.” শব্দ না জানলে থামবেন না — অন্যভাবে বলুন, পরে খুঁজে নিন।" },
 ];
 
 export default async function GuidePage() {
-  const g = await getGuide();
+  const [g, levels] = await Promise.all([getGuide(), getLevels().catch((): Level[] => [])]);
 
   return (
     <div className="space-y-12">
@@ -91,8 +98,8 @@ export default async function GuidePage() {
         title="সাইটটা কীভাবে ব্যবহার করবেন"
         intro={
           <>
-            সংক্ষেপে: <b className="text-ink">প্রথম দিন লেভেল টেস্ট দিন, তারপর রোজ হোম থেকে “আজকের সেশন” চাপুন।</b> বাকি সব (কোন Day, কোন শব্দ
-            রিভিশন, কার সাথে কথা) সাইট নিজেই ক্রম ধরে দেখাবে। নিচে বিস্তারিত।
+            সংক্ষেপে: <b className="text-ink">প্রথমে আপনার শুরুর অধ্যায় ঠিক করুন, তারপর রোজ হোম থেকে “আজকের সেশন” চাপুন।</b> বাকি সব (কোন পাঠ, কোন
+            শব্দ রিভিশন, কার সাথে কথা) সাইট নিজেই অধ্যায়ের ক্রম ধরে দেখাবে। নিচে বিস্তারিত।
           </>
         }
       >
@@ -112,7 +119,7 @@ export default async function GuidePage() {
         </p>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {[
-            { href: "/", icon: "🏠", label: "আজ", tagline: "হোম: আজকের সেশন, আজকের প্ল্যান আর streak।" },
+            { href: "/", icon: "🏠", label: "আজ", tagline: "হোম: আজকের সেশন, আপনার অধ্যায় আর streak।" },
             { href: course.href, icon: course.icon, label: course.label, tagline: course.tagline },
             { href: "/dashboard", icon: "👤", label: "আমার অগ্রগতি", tagline: "Streak, XP, টেস্টের ফল আর অগ্রগতি।" },
           ].map((s) => (
@@ -142,7 +149,7 @@ export default async function GuidePage() {
           ))}
         </div>
         <p className="bn mt-3 text-sm text-muted">
-          মনে রাখার সহজ নিয়ম: <b>কোর্স পথ</b> = কী পড়বেন, কোন ক্রমে; <b>দক্ষতা</b> = কোনো একটা দিক (কথা বলা, শোনা…) আলাদা করে বাড়ানো। যেকোনো
+          মনে রাখার সহজ নিয়ম: <b>কোর্স</b> = কী পড়বেন, কোন ক্রমে; <b>দক্ষতা</b> = কোনো একটা দিক (কথা বলা, শোনা…) আলাদা করে বাড়ানো। যেকোনো
           জায়গা থেকে 🔍 (বা Ctrl+K) চাপলে পুরো সাইটে খোঁজা যায়, আর 🙋 দিয়ে শিক্ষককে প্রশ্ন করা যায়।
         </p>
       </section>
@@ -173,7 +180,7 @@ export default async function GuidePage() {
             {DAILY_SESSION.map((s, i) => (
               <li key={s.title} className="flex items-center gap-3 p-4">
                 <span className="w-6 shrink-0 text-center font-bold text-muted">{bn(i + 1)}</span>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-lg" aria-hidden>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-paper text-lg max-sm:hidden" aria-hidden>
                   {s.icon}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -190,8 +197,8 @@ export default async function GuidePage() {
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
           <div className="card">
-            <h3 className="font-semibold">Day-এর পাতার চেকলিস্ট</h3>
-            <p className="bn mt-1 text-sm text-muted">প্রতিটা Day-এর পাতার নিচে এই {bn(g.dailyChecklist.length)}টা টিক। সবগুলো দিলে Day “Done”, কিছু দিলে “অর্ধেক”।</p>
+            <h3 className="font-semibold">পুরো পাঠের চেকলিস্ট</h3>
+            <p className="bn mt-1 text-sm text-muted">নম্বর দেওয়া বড় পাঠগুলোর (পাঠ ১–৪৫) পাতার নিচে এই {bn(g.dailyChecklist.length)}টা টিক। সবগুলো দিলে পাঠ “সম্পূর্ণ”, কিছু দিলে “অর্ধেক”।</p>
             <ol className="bn mt-3 list-decimal space-y-1 pl-5">
               {g.dailyChecklist.map((c) => (
                 <li key={c}>{c}</li>
@@ -225,17 +232,17 @@ export default async function GuidePage() {
         </div>
       </section>
 
-      <section id="week" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">৫. সপ্তাহ, লেভেল ও টেস্ট</h2>
+      <section id="chapters" className="scroll-mt-20">
+        <h2 className="text-2xl font-bold">৫. অধ্যায়, লেভেল ও টেস্ট</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="card">
-            <h3 className="font-semibold">📅 সপ্তাহের ছন্দ</h3>
+            <h3 className="font-semibold">📖 অধ্যায়ের ভেতরে</h3>
             <ul className="bn mt-2 list-disc space-y-1 pl-5">
-              <li>৬ দিন নতুন পাঠ, ৭ম দিন (Day 7, 14, 21, 28, 35, 42) নতুন কিছু নেই: রিভিশন + সাপ্তাহিক টেস্ট।</li>
-              <li>টেস্টে ৮০% বা বেশি পেলে পরের সপ্তাহে যান; কম হলে দুর্বল Day-গুলো আবার দেখুন।</li>
-              <li>Day 45-এ Final Test; ৮০% হলে আপনার নামে সার্টিফিকেট।</li>
+              <li>শুরুতে আগের অধ্যায়ের ২–৩ মিনিটের ঝালাই আর বাক্যের ছাঁচ, তারপর grammar, শব্দ, উচ্চারণ, গল্প, শোনা আর কথোপকথন; শেষে অধ্যায়ের টেস্ট।</li>
+              <li>টেস্টে পাস করলে অধ্যায় শেষ; না হলে ভুলগুলোর পাঠ দেখে আবার দিন।</li>
+              <li>কয়েকটা পাঠ পরপর একটা রিভিশন টেস্ট, আর পাঠ ৪৫-এ Final Test; ৮০% হলে আপনার নামে সার্টিফিকেট।</li>
             </ul>
-            <h4 className="mt-4 text-sm font-semibold">রিভিশন দিনের চেকলিস্ট</h4>
+            <h4 className="mt-4 text-sm font-semibold">রিভিশন পাঠের চেকলিস্ট</h4>
             <ol className="bn mt-1 list-decimal space-y-1 pl-5 text-sm">
               {g.reviewChecklist.map((c) => (
                 <li key={c}>{c}</li>
@@ -245,13 +252,15 @@ export default async function GuidePage() {
           <div className="card">
             <h3 className="font-semibold">🪜 লেভেল</h3>
             <ul className="bn mt-2 list-disc space-y-1 pl-5">
-              <li>লেভেল ০ (Starter) = শুরুর পাঠ।</li>
-              <li>লেভেল ১, ২, ৩ (A1, A2, B1−) = Day 1–15, 16–30, 31–45।</li>
-              <li>লেভেল ৪, ৫, ৬ (B1, B2, C1) = Day 45-এর পরে, কোর্সের তালিকা ধরে।</li>
-              <li>প্রতিটা লেভেল শেষে কোর্স পাতায় একটা ছোট লেভেল-আপ টেস্ট। আগে থেকেই জানলে পাঠ বাদ দিয়ে সরাসরি টেস্ট দিতে পারেন।</li>
+              {levels.map((l) => (
+                <li key={l.id}>
+                  {l.code} = অধ্যায় {bn(l.chapters[0].n)}–{bn(l.chapters.at(-1)!.n)}
+                </li>
+              ))}
+              <li>প্রতিটা লেভেল শেষে একটা ছোট লেভেল-আপ টেস্ট। আগে থেকেই জানলে পাঠ বাদ দিয়ে সরাসরি টেস্ট দিতে পারেন।</li>
             </ul>
             <Link href="/levels" className="mt-4 inline-block font-semibold text-brand underline">
-              কোর্স দেখুন →
+              সূচিপত্র দেখুন →
             </Link>
           </div>
         </div>
@@ -323,7 +332,7 @@ export default async function GuidePage() {
                 <tr>
                   <th>Resource</th>
                   <th>কী জন্য</th>
-                  <th>কখন থেকে</th>
+                  <th>কোন পাঠ থেকে</th>
                 </tr>
               </thead>
               <tbody>
@@ -331,7 +340,7 @@ export default async function GuidePage() {
                   <tr key={r.name}>
                     <td>{r.name}</td>
                     <td className="bn">{r.useBn}</td>
-                    <td className="whitespace-nowrap">Day {r.startDay}</td>
+                    <td className="whitespace-nowrap">পাঠ {bn(r.startDay)}</td>
                   </tr>
                 ))}
               </tbody>

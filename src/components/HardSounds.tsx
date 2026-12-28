@@ -84,7 +84,7 @@ export function HardSoundsCard({ userId }: { userId?: string }) {
 
       {!data.attempts ? (
         <p className="bn rounded-xl bg-paper p-3 text-sm text-muted">
-          এখনো হিসাব নেই। দিনের পাঠ বা{" "}
+          এখনো হিসাব নেই। পাঠ বা{" "}
           <Link href="/sounds" className="font-semibold text-brand underline">
             উচ্চারণের পাঠে
           </Link>{" "}

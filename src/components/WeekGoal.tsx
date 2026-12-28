@@ -19,12 +19,12 @@ export function WeekGoal({ week }: { week: WeekUnit }) {
   return (
     <section className="card border-violet/30" aria-labelledby={`week-goal-${week.n}`}>
       <p className="text-sm font-semibold text-violet">
-        সপ্তাহ {bn(week.n)} · Day {bn(week.days[0])}–{bn(week.days[1])} · {week.level}
+        পাঠ {bn(week.days[0])}–{bn(week.days[1])} · {week.level}
       </p>
       <h2 id={`week-goal-${week.n}`} className="mt-1 text-xl font-semibold">
-        এই সপ্তাহে কী কী পারছেন? ({week.titleBn})
+        এ পর্যন্ত কী কী পারছেন? ({week.titleBn})
       </h2>
-      <p className="bn mt-1 text-sm text-muted">সত্যিই পারলে টিক দিন। যেটায় টিক দিতে পারছেন না, টেস্টের আগে সেই দিনের পাঠ আর একবার দেখুন।</p>
+      <p className="bn mt-1 text-sm text-muted">সত্যিই পারলে টিক দিন। যেটায় টিক দিতে পারছেন না, টেস্টের আগে সেই পাঠটা আর একবার দেখুন।</p>
       <ul className="mt-4 space-y-2">
         {week.canDo.map((c, i) => (
           <li key={c}>
@@ -44,7 +44,7 @@ export function WeekGoal({ week }: { week: WeekUnit }) {
         ))}
       </ul>
       <p className={`bn mt-3 font-semibold ${all ? "text-good" : "text-muted"}`}>
-        {all ? "🎉 এই সপ্তাহের সব লক্ষ্য পূরণ! এবার টেস্ট দিন।" : `${bn(done)}/${bn(week.canDo.length)} পারছি`}
+        {all ? "🎉 এই অংশের সব লক্ষ্য পূরণ! এবার টেস্ট দিন।" : `${bn(done)}/${bn(week.canDo.length)} পারছি`}
       </p>
     </section>
   );

@@ -14,7 +14,7 @@ export default function SkillsIndexPage() {
         <p className="bn mt-3 max-w-3xl text-lg text-muted">
           প্রতিটা দক্ষতার পাতায় তার সব পাঠ আর অনুশীলন একসাথে। কোন ক্রমে পড়বেন সেটা ঠিক করা আছে{" "}
           <Link href="/levels" className="font-semibold text-brand underline underline-offset-4">
-            কোর্স পথে
+            সূচিপত্রে
           </Link>
           ; এখানে আসুন কোনো একটা দক্ষতা আলাদা করে বাড়াতে।
         </p>

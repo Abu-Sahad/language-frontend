@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { clearPartnerMemory, forgetPartnerFact, getLevels, getPartners, partnerEnd, partnerTalk, saveWords, scenarioReport, transcribeSpeech } from "@/lib/api";
+import { clearPartnerMemory, forgetPartnerFact, getPartners, partnerEnd, partnerTalk, saveWords, scenarioReport, transcribeSpeech, type TalkAbout } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import { talkLevel } from "@/lib/levelProgress";
-import type { Level, Partner, PartnerFact, PartnerInfo, PartnerLine, Scenario, ScenarioReport } from "@/lib/types";
+import type { Partner, PartnerFact, PartnerInfo, PartnerLine, PartnerTheme, Scenario, ScenarioReport, User } from "@/lib/types";
 import { useRecorder } from "@/lib/recorder";
 import { useStoredState } from "@/lib/useStoredState";
 import { pickVoice, speakLine, useVoices, voiceGender } from "@/lib/voices";
-import { nextDayFor } from "./ContinueCard";
 import { useLearner } from "./LearnerProvider";
 import { MicLevel, useWhisper } from "./AiPronounce";
 import { getRecognition, type Recognition } from "./SpeechCheck";
@@ -26,7 +26,9 @@ type Phase = "idle" | "connecting" | "speaking" | "listening" | "thinking" | "en
 
 type Call = {
   partner: string;
+  /** What it is about: a full lesson or a chapter (missing in calls saved by older versions). */
   day: number | null;
+  chapter?: number | null;
   startedAt: number;
   endedAt: number | null;
   lines: PartnerLine[];
@@ -47,6 +49,7 @@ type Settings = {
   captions: boolean;
   handsFree: boolean;
   voices: Record<string, string>;
+  /** "day": what the learner is studying today. */
   topic: "day" | "free" | "scenario";
   scenario?: string;
   /** Who listens: the browser recognizer, the AI (Whisper), or AI only where the browser cannot. */
@@ -78,7 +81,6 @@ const PAUSES = [
   [1800, "স্বাভাবিক"],
   [2800, "ধীরে (ভেবে ভেবে বলি)"],
 ] as const;
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const countWords = (s: string) => (s.match(/[A-Za-z']+/g) ?? []).length;
 const noop = () => () => {};
 
@@ -89,6 +91,16 @@ function usedWord(word: string, said: string) {
   return new RegExp(`\\b${w.replace(/\s+/g, "\\s+")}(s|es|ed|d|ing)?\\b`, "i").test(said);
 }
 
+const FREE: TalkAbout = { day: null, chapter: null };
+/** Today's topic: today's full lesson, else the learner's chapter; a visitor starts with Lesson 1. */
+function todaysTopic(user: User | null): TalkAbout {
+  if (!user) return { day: 1, chapter: null };
+  const { today, chapter } = user.path;
+  const day = today.find((u) => u.lesson)?.lesson ?? null;
+  return { day, chapter: day ? null : (chapter ?? today[0]?.chapter ?? null) };
+}
+const topicName = (t: Pick<PartnerTheme, "day" | "chapter">) => (t.day ? `পাঠ ${bn(t.day)}` : t.chapter ? `অধ্যায় ${bn(t.chapter)}` : null);
+
 function formatTime(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -98,6 +110,7 @@ export function SpeakingPartner() {
   const { user, refresh } = useLearner();
   const params = useSearchParams();
   const askedDay = Number(params.get("day")) || null;
+  const askedChapter = Number(params.get("chapter")) || null;
   // ?scenario=interview opens that role-play, until another topic is picked.
   const [ignoreUrl, setIgnoreUrl] = useState(false);
   const urlScenario = ignoreUrl ? null : params.get("scenario");
@@ -107,7 +120,6 @@ export function SpeakingPartner() {
   const [guestFacts, setGuestFacts] = useStoredState<PartnerFact[]>("partner.memory", NO_FACTS, isFacts);
   const [info, setInfo] = useState<PartnerInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [levels, setLevels] = useState<Level[] | null>(null);
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [heard, setHeard] = useState("");
   const [interim, setInterim] = useState("");
@@ -139,7 +151,7 @@ export function SpeakingPartner() {
   const [muted, setMuted] = useState(false);
 
   const topic = urlScenario ? "scenario" : settings.topic;
-  const day = topic !== "day" ? null : askedDay ?? (user ? nextDayFor(user) : 1);
+  const { day, chapter } = topic !== "day" ? FREE : askedDay ? { day: askedDay, chapter: null } : askedChapter ? { day: null, chapter: askedChapter } : todaysTopic(user);
   const scenario: Scenario | null =
     topic === "scenario" && info ? (info.scenarios.find((x) => x.id === (urlScenario ?? settings.scenario)) ?? info.scenarios[0] ?? null) : null;
   const callScenario = call?.scenario ? (info?.scenarios.find((x) => x.id === call.scenario) ?? null) : null;
@@ -148,14 +160,14 @@ export function SpeakingPartner() {
     setSettings((x) => ({ ...x, topic: t, ...(id ? { scenario: id } : {}) }));
   };
   const partner: Partner | null = info?.partners.find((p) => p.id === (call && phase !== "idle" ? call.partner : settings.partner)) ?? info?.partners[0] ?? null;
-  const autoLevel = talkLevel(user, levels);
+  const autoLevel = talkLevel(user);
   const level = settings.level >= 0 ? settings.level : autoLevel;
   const memory = info?.memory ?? guestFacts;
   const partnerVoice = partner ? pickVoice(voices, partner.voice, settings.voices[partner.id]) : null;
 
   useEffect(() => {
     let alive = true;
-    getPartners(user?.id, day)
+    getPartners(user?.id, { day, chapter })
       .then((r) => {
         if (!alive) return;
         setInfo(r);
@@ -167,11 +179,7 @@ export function SpeakingPartner() {
     return () => {
       alive = false;
     };
-  }, [user?.id, day, infoVersion]);
-
-  useEffect(() => {
-    getLevels().then(setLevels).catch(() => {});
-  }, []);
+  }, [user?.id, day, chapter, infoVersion]);
 
   // Call timer.
   const live = phase !== "idle" && phase !== "ended";
@@ -372,6 +380,7 @@ export function SpeakingPartner() {
     const res = await partnerTalk({
       partner: c.partner,
       day: c.day,
+      chapter: c.chapter ?? null,
       level,
       turn,
       history: history(c),
@@ -426,7 +435,7 @@ export function SpeakingPartner() {
   async function startCall() {
     if (!partner) return;
     setError(null);
-    const c: Call = { partner: partner.id, day, startedAt: Date.now(), endedAt: null, lines: [], remembered: [], xp: 0, done: false, scenario: scenario?.id ?? null };
+    const c: Call = { partner: partner.id, day, chapter, startedAt: Date.now(), endedAt: null, lines: [], remembered: [], xp: 0, done: false, scenario: scenario?.id ?? null };
     callRef.current = c;
     setCall(c);
     setNow(Date.now());
@@ -469,7 +478,7 @@ export function SpeakingPartner() {
     updateCall((x) => ({ ...x, endedAt: Date.now() }));
     if (c.scenario) return; // the role-play report gives its own XP
     try {
-      const r = await partnerEnd({ userId: user?.id, day: c.day, turns });
+      const r = await partnerEnd({ userId: user?.id, day: c.day, chapter: c.chapter ?? null, turns });
       updateCall((x) => ({ ...x, done: r.done, xp: x.xp + r.xp }));
       if (r.xp) refresh();
     } catch {
@@ -621,7 +630,7 @@ export function SpeakingPartner() {
               className={`rounded-md px-3 py-1 ${topic === "day" ? "bg-emerald-600 text-white" : "text-muted"}`}
               onClick={() => pickTopic("day")}
             >
-              আজকের পাঠ
+              আজকের বিষয়
             </button>
             <button
               className={`rounded-md px-3 py-1 ${topic === "free" ? "bg-emerald-600 text-white" : "text-muted"}`}
@@ -674,10 +683,10 @@ export function SpeakingPartner() {
               </div>
             ) : null}
           </div>
-        ) : info.theme.day ? (
+        ) : topicName(info.theme) ? (
           <div className="mt-3 space-y-2">
             <p className="text-ink">
-              <span className="font-semibold">Day {bn(info.theme.day)}:</span> {info.theme.title} — {info.theme.titleBn}
+              <span className="font-semibold">{topicName(info.theme)}:</span> {info.theme.title} — {info.theme.titleBn}
             </p>
             {info.theme.focus && <p className="text-sm text-muted">গ্রামার: <code className="rounded bg-paper px-1">{info.theme.focus}</code></p>}
             {info.theme.words.length > 0 && (
@@ -686,6 +695,18 @@ export function SpeakingPartner() {
                 {info.theme.words.map((w) => (
                   <span key={w} className="rounded-full bg-emerald-50 px-2 py-0.5 text-sm text-emerald-800">{w}</span>
                 ))}
+              </div>
+            )}
+            {info.theme.questions.length > 0 && (
+              <div className="rounded-xl bg-paper p-3 text-sm">
+                <p className="text-muted">পার্টনার এসব জিজ্ঞেস করতে পারে, উত্তর ভেবে রাখুন:</p>
+                <ul className="mt-1 space-y-1">
+                  {info.theme.questions.map((q) => (
+                    <li key={q.en}>
+                      <span className="font-medium text-ink">{q.en}</span> <span className="bn text-muted">{q.bn}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>
@@ -879,7 +900,7 @@ function InCall(props: {
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="card overflow-hidden">
         <div className="flex items-center justify-between bg-night px-4 py-2 text-sm text-white/80">
-          <span>{props.scenario ? `🎭 ${props.scenario.titleBn}` : `📞 ${partner.name} · ${info.theme.day ? `Day ${bn(info.theme.day)}` : "আড্ডা"}`}</span>
+          <span>{props.scenario ? `🎭 ${props.scenario.titleBn}` : `📞 ${partner.name} · ${topicName(info.theme) ?? "আড্ডা"}`}</span>
           <span className="tabular-nums">{formatTime(props.elapsed)}</span>
           <span>{bn(turns)}/{bn(info.turns)} উত্তর</span>
         </div>
@@ -957,7 +978,7 @@ function InCall(props: {
           </ul>
           {props.scenario ? (
             <p className="mt-2 text-sm text-muted">কাজে লাগবে: {props.scenario.starters.join(" · ")}</p>
-          ) : info.theme.words.length > 0 && call.day ? (
+          ) : info.theme.words.length > 0 ? (
             <p className="mt-2 text-sm text-muted">আজকের শব্দ: {info.theme.words.join(", ")}</p>
           ) : null}
         </div>
@@ -1037,7 +1058,9 @@ function Summary({
   const mine = call.lines.filter((l) => l.role === "user");
   const said = mine.map((l) => l.text).join(" ");
   const words = countWords(said);
-  const used = info.theme.day === call.day ? info.theme.words.filter((w) => usedWord(w, said)) : [];
+  // The page may have moved on to another topic since the call began.
+  const theme = info.theme.day === call.day && info.theme.chapter === (call.chapter ?? null) ? info.theme : null;
+  const used = theme?.words.filter((w) => usedWord(w, said)) ?? [];
   const fixes = mine.filter((l) => l.corrected || l.feedback?.length);
   const minutes = Math.max(1, Math.round(((call.endedAt ?? call.startedAt) - call.startedAt) / 60000));
   const need = Math.max(0, info.doneTurns - mine.length);
@@ -1061,17 +1084,17 @@ function Summary({
 
       {scenario ? <ScenarioResult call={call} scenario={scenario} onReport={onReport} /> : null}
 
-      {info.theme.day === call.day && info.theme.words.length > 0 && (
+      {theme && theme.words.length > 0 && (
         <div className="card p-5">
-          <h2 className="font-bold text-ink">আজকের শব্দ ব্যবহার: {bn(used.length)}/{bn(info.theme.words.length)}</h2>
+          <h2 className="font-bold text-ink">আজকের শব্দ ব্যবহার: {bn(used.length)}/{bn(theme.words.length)}</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {info.theme.words.map((w) => (
+            {theme.words.map((w) => (
               <span key={w} className={`rounded-full px-2 py-0.5 text-sm ${used.includes(w) ? "bg-emerald-100 text-emerald-800" : "bg-paper text-muted"}`}>
                 {used.includes(w) ? "✓ " : ""}{w}
               </span>
             ))}
           </div>
-          {used.length < info.theme.words.length && <p className="mt-2 text-sm text-muted">পরের কলে ধূসর শব্দগুলো ব্যবহার করার চেষ্টা করুন।</p>}
+          {used.length < theme.words.length && <p className="mt-2 text-sm text-muted">পরের কলে ধূসর শব্দগুলো ব্যবহার করার চেষ্টা করুন।</p>}
         </div>
       )}
 
@@ -1113,7 +1136,11 @@ function Summary({
 
       <div className="flex flex-wrap justify-center gap-3">
         <button className="btn-primary" onClick={onAgain}>📞 আবার কল / অন্য পার্টনার</button>
-        {call.day && <Link className="btn-ghost" href={`/day/${call.day}`}>Day {bn(call.day)}-এর পাঠে ফিরুন</Link>}
+        {call.day ? (
+          <Link className="btn-ghost" href={`/lesson/${call.day}`}>পাঠ {bn(call.day)}-এ ফিরুন</Link>
+        ) : call.chapter ? (
+          <Link className="btn-ghost" href={`/chapter/${call.chapter}`}>অধ্যায় {bn(call.chapter)}-এ ফিরুন</Link>
+        ) : null}
         <Link className="btn-ghost" href="/dashboard">ড্যাশবোর্ড</Link>
       </div>
     </div>

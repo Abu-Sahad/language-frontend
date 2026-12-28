@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { checkTense, logPractice } from "@/lib/api";
 import { celebrate } from "@/lib/celebrate";
 import { useListen } from "@/lib/listen";
@@ -149,8 +150,8 @@ function TenseMap({ known, upcoming, focus }: { known: TenseInfo[]; upcoming: Te
           </li>
         ))}
         {upcoming.map((t) => (
-          <li key={t.id} title={`Day ${t.day}-এ আসবে`} className="chip border border-dashed border-line bg-white text-muted">
-            {t.name} · Day {bn(t.day)}
+          <li key={t.id} title={`পাঠ ${bnNum(t.day)}-এ আসবে`} className="chip border border-dashed border-line bg-white text-muted">
+            {t.name} · পাঠ {bn(t.day)}
           </li>
         ))}
       </ul>

@@ -9,13 +9,14 @@ import { useEffect, useState } from "react";
 import { useLearner } from "@/components/LearnerProvider";
 import { SpeakButton } from "@/components/SpeakButton";
 import { getSpeakingReport, makeSpeakingAi } from "@/lib/api";
+import { bnNum } from "@/lib/bn";
 import type { SpeakingAi, SpeakingReport, SpeakingScores } from "@/lib/types";
 
 const MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const longDate = (d: string) => {
   const t = new Date(`${d}T00:00:00Z`);
-  return `${t.getUTCDate()} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear()}, ${DAYS[t.getUTCDay()]}`;
+  return `${bnNum(t.getUTCDate())} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear().toLocaleString("bn-BD", { useGrouping: false })}, ${DAYS[t.getUTCDay()]}`;
 };
 const PARTS: { id: keyof SpeakingScores; label: string }[] = [
   { id: "grammar", label: "ব্যাকরণ" },
@@ -109,6 +110,8 @@ function Report({ userId, date }: { userId: string; date?: string }) {
 
 type Full = Extract<SpeakingReport, { empty: false }>;
 
+const dash = (n: number | null | undefined) => (n == null ? "—" : bnNum(n));
+
 function Delta({ now, then, unit = "", better = "up" }: { now: number | null; then: number | null | undefined; unit?: string; better?: "up" | "down" }) {
   if (now == null || then == null) return null;
   const d = Math.round((now - then) * 10) / 10;
@@ -116,7 +119,7 @@ function Delta({ now, then, unit = "", better = "up" }: { now: number | null; th
   const good = better === "up" ? d > 0 : d < 0;
   return (
     <span className={`text-xs font-medium ${good ? "text-good" : "text-bad"}`}>
-      {d > 0 ? "▲" : "▼"} {Math.abs(d)}
+      {d > 0 ? "▲" : "▼"} {bnNum(Math.abs(d))}
       {unit} {good ? "ভালো" : "কম"}
     </span>
   );
@@ -126,7 +129,7 @@ function Num({ label, value, children }: { label: string; value: string | number
   return (
     <div className="rounded-xl bg-paper p-3">
       <p className="text-xs text-muted">{label}</p>
-      <p className="text-xl font-bold text-ink">{value}</p>
+      <p className="text-xl font-bold text-ink">{typeof value === "number" ? bnNum(value) : value}</p>
       {children}
     </div>
   );
@@ -146,21 +149,21 @@ function Full({ r, userId }: { r: Full; userId: string }) {
           </Num>
           <Num label="আনুমানিক লেভেল" value={r.level?.level ?? "—"} />
           <Num label="ইংরেজিতে উত্তর" value={m.turns}>
-            <span className="text-xs text-muted">{m.spoken} মুখে · {m.words} শব্দ</span>
+            <span className="text-xs text-muted">{bnNum(m.spoken)} মুখে · {bnNum(m.words)} শব্দ</span>
           </Num>
-          <Num label="নির্ভুল উত্তর" value={m.accuracy != null ? `${m.accuracy}%` : "—"}>
+          <Num label="নির্ভুল উত্তর" value={m.accuracy != null ? `${bnNum(m.accuracy)}%` : "—"}>
             <Delta now={m.accuracy} then={prev?.m.accuracy} unit="%" />
           </Num>
-          <Num label="গড় উত্তর" value={m.mlu != null ? `${m.mlu} শব্দ` : "—"}>
+          <Num label="গড় উত্তর" value={m.mlu != null ? `${bnNum(m.mlu)} শব্দ` : "—"}>
             <Delta now={m.mlu} then={prev?.m.mlu} />
           </Num>
           <Num label="ভুল / ১০০ শব্দ" value={m.errPer100 ?? "—"}>
             <Delta now={m.errPer100} then={prev?.m.errPer100} better="down" />
           </Num>
-          <Num label="কথার গতি" value={m.voice.wpm != null ? `${m.voice.wpm}/মি.` : "—"}>
+          <Num label="কথার গতি" value={m.voice.wpm != null ? `${bnNum(m.voice.wpm)}/মি.` : "—"}>
             <Delta now={m.voice.wpm} then={prev?.m.voice.wpm} />
           </Num>
-          <Num label="মুখে বলেছেন" value={`${m.voice.minutes} মি.`} />
+          <Num label="মুখে বলেছেন" value={`${bnNum(m.voice.minutes)} মি.`} />
         </div>
         <div>
           <p className="text-sm font-semibold">স্কোরের ভাগ</p>
@@ -169,7 +172,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
               <li key={p.id} className="text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted">{p.label}</span>
-                  <b>{s[p.id]}</b>
+                  <b>{bnNum(s[p.id] ?? 0)}</b>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
                   <div className="h-full rounded-r bg-brand" style={{ width: `${s[p.id]}%` }} />
@@ -180,8 +183,8 @@ function Full({ r, userId }: { r: Full; userId: string }) {
         </div>
         {avg7 ? (
           <p className="text-sm text-muted">
-            আগের ৭ দিনের গড়: স্কোর {avg7.overall ?? "—"}, নির্ভুল {avg7.accuracy ?? "—"}%, গড় উত্তর {avg7.mlu ?? "—"} শব্দ
-            {avg7.wpm ? `, গতি ${avg7.wpm}/মি.` : ""}।
+            আগের ৭ দিনের গড়: স্কোর {dash(avg7.overall)}, নির্ভুল {dash(avg7.accuracy)}%, গড় উত্তর {dash(avg7.mlu)} শব্দ
+            {avg7.wpm ? `, গতি ${bnNum(avg7.wpm)}/মি.` : ""}।
           </p>
         ) : null}
       </section>
@@ -295,7 +298,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
                 </div>
                 <div>
                   <dt className="text-muted">লম্বা থামা (১.৫ সে.+)</dt>
-                  <dd className="font-semibold">{r.fluency.longPauses}টা</dd>
+                  <dd className="font-semibold">{bnNum(r.fluency.longPauses)}টা</dd>
                 </div>
                 <div>
                   <dt className="text-muted">um / একই শব্দ দুবার</dt>
@@ -330,7 +333,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
             ) : null}
             {m.overused.map((o) => (
               <p key={o.word}>
-                “{o.word}” {o.count}বার বলেছেন — এর বদলে চেষ্টা করুন: <b>{o.try.join(", ")}</b>
+                “{o.word}” {bnNum(o.count)}বার বলেছেন — এর বদলে চেষ্টা করুন: <b>{o.try.join(", ")}</b>
               </p>
             ))}
             <div>
@@ -339,7 +342,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
                 {r.tenses.map((t) => (
                   <li key={t.id} className={`chip ${t.count ? "" : "opacity-60"}`}>
                     {t.count ? "✓" : "○"} {t.name}
-                    {t.count ? ` ×${t.count}` : ""}
+                    {t.count ? ` ×${bnNum(t.count)}` : ""}
                   </li>
                 ))}
               </ul>
@@ -347,9 +350,9 @@ function Full({ r, userId }: { r: Full; userId: string }) {
             {r.pron.score != null || r.pron.clarity != null ? (
               <p>
                 <span className="text-muted">উচ্চারণ: </span>
-                {r.pron.score != null ? `যাচাইয়ে ${r.pron.score}/১০০ (${r.pron.tries} বার)` : ""}
+                {r.pron.score != null ? `যাচাইয়ে ${bnNum(r.pron.score)}/১০০ (${bnNum(r.pron.tries)} বার)` : ""}
                 {r.pron.score != null && r.pron.clarity != null ? " · " : ""}
-                {r.pron.clarity != null ? `AI শোনার স্পষ্টতা ${r.pron.clarity}/১০০` : ""}
+                {r.pron.clarity != null ? `AI শোনার স্পষ্টতা ${bnNum(r.pron.clarity)}/১০০` : ""}
                 {r.pron.wrongWords.length ? (
                   <>
                     <br />
@@ -382,7 +385,7 @@ function Plan({ r }: { r: Full }) {
           {p.focus.map((f, i) => (
             <li key={f.id} className="rounded-xl border border-line p-4">
               <h3 className="font-semibold">
-                {i + 1}. {f.label}
+                {bnNum(i + 1)}. {f.label}
               </h3>
               <p className="mt-0.5 text-sm text-muted">{f.whyBn}</p>
               <p className="mt-2 text-sm">{f.ruleBn}</p>
@@ -430,10 +433,10 @@ function Plan({ r }: { r: Full }) {
       <div className="mt-3 rounded-xl bg-paper p-4 text-sm">
         <p className="font-semibold">পরের দিনের সংখ্যার লক্ষ্য</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          <li>অন্তত {p.targets.answers}টা উত্তর ইংরেজিতে (ক্লাস + পার্টনার)</li>
-          {p.targets.accuracy != null ? <li>নির্ভুল উত্তর {p.targets.accuracy}% বা বেশি</li> : null}
-          {p.targets.mlu != null ? <li>গড় উত্তর {p.targets.mlu} শব্দ</li> : null}
-          {p.targets.wpm != null ? <li>গতি মিনিটে {p.targets.wpm} শব্দের কাছাকাছি</li> : null}
+          <li>অন্তত {bnNum(p.targets.answers)}টা উত্তর ইংরেজিতে (ক্লাস + পার্টনার)</li>
+          {p.targets.accuracy != null ? <li>নির্ভুল উত্তর {bnNum(p.targets.accuracy)}% বা বেশি</li> : null}
+          {p.targets.mlu != null ? <li>গড় উত্তর {bnNum(p.targets.mlu)} শব্দ</li> : null}
+          {p.targets.wpm != null ? <li>গতি মিনিটে {bnNum(p.targets.wpm)} শব্দের কাছাকাছি</li> : null}
         </ul>
       </div>
       {p.more.length ? (

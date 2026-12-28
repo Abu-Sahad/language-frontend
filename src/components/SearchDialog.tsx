@@ -11,13 +11,15 @@ import { SpeakButton } from "./SpeakButton";
 // the 🔍 button in the menu, Ctrl+K, or "/" when not typing in a box.
 
 const KIND_BN: Record<string, string> = {
-  day: "দিন",
+  chapter: "অধ্যায়",
+  day: "পাঠ",
   grammar: "Grammar",
   story: "গল্প",
   listening: "শোনা",
   conversation: "কথোপকথন",
   sound: "উচ্চারণ",
   pack: "শব্দের প্যাক",
+  phrases: "কাজের বাক্য",
   chat: "চ্যাট",
   page: "পেজ",
 };
@@ -165,7 +167,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="শব্দ, grammar, দিন, বাক্য… ইংরেজি বা বাংলায় লিখুন"
+            placeholder="শব্দ, grammar, অধ্যায়, বাক্য… ইংরেজি বা বাংলায় লিখুন"
             className="bn min-w-0 flex-1 bg-transparent text-lg outline-none"
             role="combobox"
             aria-expanded={!!items.length}

@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import { areaById, linksOf, SKILLS, TONE, type Area, type AreaId, type SiteLink } from "@/lib/siteMap";
 import type { DoneKind, Overview } from "@/lib/types";
 import { DoneCount } from "./LessonQuiz";
 
-// Shared pieces of the hub pages (কোর্স পথ, the six skill pages and the
+// Shared pieces of the hub pages (কোর্স, the six skill pages and the
 // skill index), so they look and read the same way.
 
 export type HubExtra = Record<string, { count?: string; done?: { kind: DoneKind; total: number } }>;
@@ -12,17 +13,17 @@ export type HubExtra = Record<string, { count?: string; done?: { kind: DoneKind;
 export function hubExtra(o: Overview | null): HubExtra {
   if (!o) return {};
   return {
-    "/grammar": { count: `${o.grammar}টা টপিক`, done: { kind: "grammar", total: o.grammar } },
-    "/learn": { count: `${o.mistakes}টা সাধারণ ভুল` },
-    "/starter": { count: `${o.verbs}টা verb` },
-    "/vocab": { count: `${o.wordPacks}টা প্যাক · ${o.packWords} শব্দ`, done: { kind: "words", total: o.wordPacks } },
-    "/phrases": { count: `${o.phrasebook}টা বাক্য` },
-    "/words": { count: `${o.words + o.packWords}+ শব্দ` },
-    "/listening": { count: `${o.listening ?? 15}টা অংশ` },
-    "/conversations": { count: `${o.conversations}টা`, done: { kind: "conversation", total: o.conversations } },
-    "/reading": { count: `${o.reading}টা গল্প`, done: { kind: "reading", total: o.reading } },
-    "/sounds": { count: `${o.sounds}টা পাঠ`, done: { kind: "sounds", total: o.sounds } },
-    "/chat": { count: `${o.chatTopics}টা বিষয়` },
+    "/grammar": { count: `${bnNum(o.grammar)}টা টপিক`, done: { kind: "grammar", total: o.grammar } },
+    "/learn": { count: `${bnNum(o.mistakes)}টা সাধারণ ভুল` },
+    "/starter": { count: `${bnNum(o.verbs)}টা verb` },
+    "/vocab": { count: `${bnNum(o.wordPacks)}টা প্যাক · ${bnNum(o.packWords)} শব্দ`, done: { kind: "words", total: o.wordPacks } },
+    "/phrases": { count: `${bnNum(o.phrasebook)}টা বাক্য` },
+    "/words": { count: `${bnNum(o.words + o.packWords)}+ শব্দ` },
+    "/listening": { count: `${bnNum(o.listening ?? 15)}টা অংশ` },
+    "/conversations": { count: `${bnNum(o.conversations)}টা`, done: { kind: "conversation", total: o.conversations } },
+    "/reading": { count: `${bnNum(o.reading)}টা গল্প`, done: { kind: "reading", total: o.reading } },
+    "/sounds": { count: `${bnNum(o.sounds)}টা পাঠ`, done: { kind: "sounds", total: o.sounds } },
+    "/chat": { count: `${bnNum(o.chatTopics)}টা বিষয়` },
   };
 }
 

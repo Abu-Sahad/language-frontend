@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { answerListening, ApiError, getListeningState } from "@/lib/api";
 import { celebrate } from "@/lib/celebrate";
 import type { ListenLevel, ListeningAbility, ListeningItem, ListeningResult, ListeningState, ListeningSummary } from "@/lib/types";
@@ -21,7 +22,7 @@ function AbilityCard({ ability }: { ability: ListeningAbility }) {
           👂 আপনার শোনার লেভেল (ML): <span className="text-brand">{ability.answered ? ability.level : "—"}</span>
         </h2>
         <span className="chip bg-paper text-xs">
-          {ability.answered} উত্তর · {SURE_BN[ability.sure]}
+          {bnNum(ability.answered)} উত্তর · {SURE_BN[ability.sure]}
         </span>
       </div>
       <p className="bn mt-1 text-sm text-muted">
@@ -29,11 +30,11 @@ function AbilityCard({ ability }: { ability: ListeningAbility }) {
           ? "প্রতিটা লেভেলের প্রশ্নে মডেলের হিসাবে আপনি কত ভাগ পারবেন। ৭০%-এর কাছের অংশগুলোতে সবচেয়ে বেশি শেখা হয়।"
           : "এখনো কোনো উত্তর নেই, তাই হিসাবটা আপনার লেভেল টেস্ট (না থাকলে শুরুর লেভেল) থেকে। কয়েকটা শুনে উত্তর দিলেই নিজের মতো হয়ে যাবে।"}
       </p>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-5">
+      <ul className="mt-3 grid grid-cols-5 gap-1.5 sm:gap-2">
         {ability.comfort.map((c) => (
-          <li key={c.level} className="rounded-xl bg-paper p-2 text-center">
+          <li key={c.level} className="rounded-xl bg-paper p-1.5 text-center sm:p-2">
             <p className="text-xs font-semibold text-muted">{c.level}</p>
-            <p className={`text-xl font-bold tabular-nums ${c.p >= 80 ? "text-good" : c.p >= 55 ? "text-brand" : "text-warn"}`}>{c.p}%</p>
+            <p className={`font-bold tabular-nums sm:text-xl ${c.p >= 80 ? "text-good" : c.p >= 55 ? "text-brand" : "text-warn"}`}>{bnNum(c.p)}%</p>
             <div className="mt-1 h-1.5 rounded-full bg-line/60" aria-hidden>
               <div className={`h-1.5 rounded-full ${c.p >= 80 ? "bg-good" : c.p >= 55 ? "bg-brand" : "bg-warn"}`} style={{ width: `${c.p}%` }} />
             </div>
@@ -72,11 +73,11 @@ export function ListeningBoard({ items }: { items: ListeningSummary[] }) {
           <span className="text-4xl" aria-hidden>
             {next.icon}
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_12rem]">
             <p className="text-xs font-semibold text-brand">🎯 মডেল আপনার জন্য বেছেছে</p>
             <p className="text-lg font-semibold">{next.title}</p>
             <p className="bn text-sm text-muted">
-              {next.titleBn} · {next.level} · প্রায় {nextInfo.predicted}% পারবেন: কঠিনও না, সহজও না
+              {next.titleBn} · {next.level} · প্রায় {bnNum(nextInfo.predicted)}% পারবেন: কঠিনও না, সহজও না
             </p>
           </div>
           <span className="btn-primary">শুনুন →</span>
@@ -97,7 +98,7 @@ export function ListeningBoard({ items }: { items: ListeningSummary[] }) {
           <section key={level} aria-labelledby={`lv-${level}`}>
             <h2 id={`lv-${level}`} className="flex items-center gap-2 text-xl font-bold">
               <span className={`chip ${LEVEL_CHIP[level]}`}>{level}</span>
-              {mine ? <span className="text-sm font-normal text-muted">এই লেভেলে আপনি প্রায় {mine.ability.comfort.find((c) => c.level === level)?.p ?? "?"}% পারবেন</span> : null}
+              {mine ? <span className="text-sm font-normal text-muted">এই লেভেলে আপনি প্রায় {bnNum(mine.ability.comfort.find((c) => c.level === level)?.p ?? 0)}% পারবেন</span> : null}
             </h2>
             <ol className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((x) => {
@@ -114,15 +115,15 @@ export function ListeningBoard({ items }: { items: ListeningSummary[] }) {
                         </span>
                         {s?.done ? (
                           <span className={`chip text-xs ${s.score === s.of ? "bg-good-soft text-good" : "bg-paper"}`}>
-                            ✓ {s.score}/{s.of}
+                            ✓ {bnNum(s.score ?? 0)}/{bnNum(s.of)}
                           </span>
                         ) : null}
                       </div>
                       <h3 className="mt-2 text-lg font-semibold group-hover:text-brand">{x.title}</h3>
                       <p className="bn text-sm text-muted">{x.titleBn}</p>
                       <p className="mt-auto pt-3 text-xs text-muted">
-                        {x.kind === "dialogue" ? "🗣️ কথোপকথন" : "🎙️ একজনের কথা"} · {x.lines} লাইন · {x.questions} প্রশ্ন
-                        {s ? ` · অনুমান ${s.predicted}%` : ""}
+                        {x.kind === "dialogue" ? "🗣️ কথোপকথন" : "🎙️ একজনের কথা"} · {bnNum(x.lines)} লাইন · {bnNum(x.questions)} প্রশ্ন
+                        {s ? ` · অনুমান ${bnNum(s.predicted)}%` : ""}
                       </p>
                     </Link>
                   </li>
@@ -232,7 +233,7 @@ export function ListeningPlayer({ item }: { item: ListeningItem }) {
           ))}
           {line != null ? (
             <span className="text-sm text-muted">
-              লাইন {line + 1}/{item.lines.length}
+              লাইন {bnNum(line + 1)}/{bnNum(item.lines.length)}
             </span>
           ) : null}
         </div>
@@ -248,7 +249,7 @@ export function ListeningPlayer({ item }: { item: ListeningItem }) {
           return (
             <fieldset key={qi} className="space-y-2">
               <legend className="font-semibold">
-                {qi + 1}. {q.q}
+                {bnNum(qi + 1)}. {q.q}
               </legend>
               <div className={`grid gap-2 ${q.options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
                 {q.options.map((o, oi) => {
@@ -301,14 +302,14 @@ export function ListeningPlayer({ item }: { item: ListeningItem }) {
       {result ? (
         <section className="card animate-rise space-y-3" aria-label="ফলাফল">
           <p className="text-2xl font-bold">
-            {result.right}/{item.questions.length} ঠিক {result.right === item.questions.length ? "🎉" : ""}
+            {bnNum(result.right)}/{bnNum(item.questions.length)} ঠিক {result.right === item.questions.length ? "🎉" : ""}
           </p>
           <p className="bn text-sm">
             👂 শোনার লেভেল (ML): {result.before.level} → <span className="font-semibold text-brand">{result.after.level}</span>
             {result.after.theta > result.before.theta + 0.01 ? " ↑" : result.after.theta < result.before.theta - 0.01 ? " ↓" : ""} ·{" "}
             {SURE_BN[result.after.sure]}
-            {result.xp ? ` · +${result.xp} XP` : ""}
-            {result.attempt > 1 ? ` · ${result.attempt} নম্বর চেষ্টা (মডেল প্রথমবারের উত্তরকেই বেশি গুরুত্ব দেয়)` : ""}
+            {result.xp ? ` · +${bnNum(result.xp)} XP` : ""}
+            {result.attempt > 1 ? ` · ${bnNum(result.attempt)} নম্বর চেষ্টা (মডেল প্রথমবারের উত্তরকেই বেশি গুরুত্ব দেয়)` : ""}
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-ghost" onClick={again}>

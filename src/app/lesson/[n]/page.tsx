@@ -14,12 +14,19 @@ import { SpeakButton } from "@/components/SpeakButton";
 import { SpeechCheck } from "@/components/SpeechCheck";
 import { TenseDrill } from "@/components/TenseDrill";
 import { WeekGoal } from "@/components/WeekGoal";
+import { WordLine } from "@/components/WordLine";
+import { bnNum } from "@/lib/bn";
 import { ApiError, getConversations, getDay, getGrammarList, getStories } from "@/lib/api";
 import type { DayDetail, DayLesson } from "@/lib/types";
 
-async function loadDay(param: string): Promise<DayDetail> {
-  const n = Number(param);
+/** The number in the address; anything but 1–45 is a "not found" page. */
+async function lessonNumber(params: PageProps<"/lesson/[n]">["params"]) {
+  const n = Number((await params).n);
   if (!Number.isInteger(n) || n < 1 || n > 45) notFound();
+  return n;
+}
+
+async function loadDay(n: number): Promise<DayDetail> {
   try {
     return await getDay(n);
   } catch (e) {
@@ -28,26 +35,28 @@ async function loadDay(param: string): Promise<DayDetail> {
   }
 }
 
-export async function generateMetadata({ params }: PageProps<"/day/[day]">): Promise<Metadata> {
-  const n = Number((await params).day);
+export async function generateMetadata({ params }: PageProps<"/lesson/[n]">): Promise<Metadata> {
+  const n = Number((await params).n);
   try {
     const d = await getDay(n);
-    return { title: `Day ${d.day}: ${d.title} — ${d.titleBn}` };
+    return { title: `পাঠ ${bnNum(d.day)}: ${d.title} — ${d.titleBn}` };
   } catch {
-    return { title: "দিনের পাঠ" };
+    return { title: "পাঠ" };
   }
 }
 
-export default function DayPage({ params }: PageProps<"/day/[day]">) {
+export default async function LessonPage({ params }: PageProps<"/lesson/[n]">) {
+  // Before the page starts streaming, so an unknown lesson answers 404.
+  const n = await lessonNumber(params);
   return (
     <Suspense fallback={<PageSkeleton blocks={4} />}>
-      <DayContent params={params} />
+      <LessonContent n={n} />
     </Suspense>
   );
 }
 
-async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"] }) {
-  const d = await loadDay((await params).day);
+async function LessonContent({ n }: { n: number }) {
+  const d = await loadDay(n);
   const isLesson = d.type === "lesson";
   // Library lessons that go with this day (optional extras).
   const [topics, talks, stories] = await Promise.all([
@@ -84,30 +93,27 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       <header className="hero">
         <nav className="text-sm text-white/70" aria-label="আপনি এখানে">
           <Link href="/levels" className="hover:text-white hover:underline">
-            🪜 কোর্স
+            📖 সূচিপত্র
           </Link>{" "}
           ›{" "}
-          <Link href="/plan" className="hover:text-white hover:underline">
-            ৪৫ দিনের পাঠ
+          <Link href={`/chapter/${d.chapter}`} className="hover:text-white hover:underline">
+            অধ্যায় {bnNum(d.chapter)}
           </Link>{" "}
-          › Day {d.day}
+          › পাঠ {bnNum(d.day)}
         </nav>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="chip bg-sun text-night">{isLesson ? "নতুন পাঠ" : d.type === "final" ? "শেষ দিন · Final Test" : "রিভিশন + টেস্ট"}</span>
-          <span className="chip bg-white/10 text-white">
-            সপ্তাহ {d.week.n}: {d.week.titleBn}
-          </span>
+          <span className="chip bg-sun text-night">{isLesson ? "নতুন পাঠ" : d.type === "final" ? "Final Test" : "রিভিশন + টেস্ট"}</span>
           <span className="chip bg-white/10 text-white">লেভেল {d.week.level}</span>
         </div>
         <h1 className="mt-3 text-3xl font-bold sm:text-5xl">
-          Day {d.day}: {d.title}
+          পাঠ {bnNum(d.day)}: {d.title}
         </h1>
         <p className="bn mt-2 text-lg text-white/80">{d.titleBn}</p>
         {x ? (
           <p className="bn mt-5 flex max-w-3xl items-start gap-3 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-white/15">
             <span aria-hidden>🎯</span>
             <span>
-              <strong className="text-sun">আজ শেষে আপনি পারবেন:</strong> {x.canDo}
+              <strong className="text-sun">এই পাঠ শেষে আপনি পারবেন:</strong> {x.canDo}
             </span>
           </p>
         ) : null}
@@ -122,7 +128,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       {x ? (
         <section className="card" aria-labelledby="listen">
           <StepTitle id="listen" n={step.listen} title="শুনুন" sub={`কথোপকথন: ${x.dialogue.titleBn}`} />
-          <p className="bn mt-3 text-sm text-muted">আগে পুরোটা শুনুন, বাংলা দেখে মানে বুঝুন। আজকের grammar আর শব্দগুলো এখানে কীভাবে বসেছে খেয়াল করুন।</p>
+          <p className="bn mt-3 text-sm text-muted">আগে পুরোটা শুনুন, বাংলা দেখে মানে বুঝুন। এই পাঠের grammar আর শব্দগুলো এখানে কীভাবে বসেছে খেয়াল করুন।</p>
           <div className="mt-4">
             <DayDialogue day={d.day} dialogue={x.dialogue} />
           </div>
@@ -131,7 +137,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
 
       {d.grammar ? (
         <section className="card" aria-labelledby="learn">
-          <StepTitle id="learn" n={step.learn} title="শিখুন" sub="আজকের grammar" />
+          <StepTitle id="learn" n={step.learn} title="শিখুন" sub="এই পাঠের grammar" />
           <p className="mt-4 rounded-xl bg-brand-soft px-4 py-3 font-mono text-base font-semibold text-brand sm:text-lg">
             {d.grammar.formula}
           </p>
@@ -158,7 +164,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       {d.words.length > 0 ? (
         <section className="space-y-4" aria-labelledby="memorize">
           <div className="card">
-            <StepTitle id="memorize" n={step.memorize} title="মুখস্থ করুন" sub={x ? "আজকের ১০টা শব্দ আর ৪টা কাজের বাক্য" : "আজকের ১০টা শব্দ"} />
+            <StepTitle id="memorize" n={step.memorize} title="মুখস্থ করুন" sub={`${bnNum(d.words.length)}টা শব্দ${x ? ` আর ${bnNum(x.phrases.length)}টা কাজের বাক্য` : ""}`} />
             <WordTable words={d.words} examples={d.extras?.examples ?? {}} />
             {d.extraBn ? <p className="bn mt-3 rounded-xl bg-paper p-3">{d.extraBn}</p> : null}
             {x ? <Phrases phrases={x.phrases} /> : null}
@@ -175,32 +181,31 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       {d.verbList.length > 0 ? (
         <section className="card" aria-labelledby="verbs">
           <h2 id="verbs" className="text-xl font-semibold">
-            {d.verbsShowPast ? "Verb-এর past form" : "আজকের Starter Kit verb"}{" "}
+            {d.verbsShowPast ? "Verb-এর past form" : "এই পাঠের Starter Kit verb"}{" "}
             <span className="text-muted">
-              (Verb {d.verbs?.[0]}–{d.verbs?.[1]})
+              ({bnNum(d.verbList[0].n)}–{bnNum(d.verbList.at(-1)!.n)})
             </span>
           </h2>
           <p className="mt-1 text-sm text-muted">
             {d.verbsShowPast
               ? "Past form-গুলো জোরে পড়ুন: go – went, eat – ate…"
-              : "আজ শুধু present form আর বাংলা অর্থ মুখস্থ করুন। Past form আসবে Day 18–19-এ।"}
+              : "এখন শুধু present form আর বাংলা অর্থ মুখস্থ করুন। Past form আসবে পাঠ ১৮–১৯-এ।"}
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {d.verbList.map((v) => (
-              <div key={v.n} className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
-                <span>
-                  <span className="mr-2 text-sm text-muted">{v.n}.</span>
+              <div key={v.n} className="rounded-xl border border-line px-3 py-2">
+                <WordLine say={d.verbsShowPast ? `${v.present}, ${v.past}` : v.present} example={d.verbsShowPast ? v.pastExample : v.example}>
+                  <span className="mr-2 text-sm text-muted">{bnNum(v.n)}.</span>
                   <span className="font-semibold">{v.present}</span>
                   {d.verbsShowPast ? <span className="text-brand"> → {v.past}</span> : null}
                   <span className="bn ml-2 text-muted">({v.bn})</span>
-                </span>
-                <SpeakButton text={d.verbsShowPast ? `${v.present}, ${v.past}` : v.present} />
+                </WordLine>
               </div>
             ))}
           </div>
           {d.starter ? (
             <p className="mt-4 text-sm">
-              আজ Starter Kit থেকে <strong>{d.starter}</strong> অংশটাও পড়ুন:{" "}
+              সাথে Starter Kit থেকে <strong>{d.starter}</strong> অংশটাও পড়ুন:{" "}
               <Link href="/starter" className="font-semibold text-brand underline">
                 Starter Kit খুলুন
               </Link>
@@ -214,7 +219,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
           id="tense"
           n={step.tense}
           title="Tense: নিজে বলুন"
-          sub={isLesson ? "কথা বলতে tense লাগে: আজকের tense + আগের সবগুলো মিশিয়ে" : "এ পর্যন্ত শেখা সব tense মিশিয়ে"}
+          sub={isLesson ? "কথা বলতে tense লাগে: এই পাঠের tense + আগের সবগুলো মিশিয়ে" : "এ পর্যন্ত শেখা সব tense মিশিয়ে"}
         />
         <div className="mt-4">
           <TenseDrill key={`tense-${d.day}`} day={d.day} drill={d.tense} />
@@ -225,14 +230,14 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
         <Flashcards
           key={`review-${d.day}`}
           words={d.reviewWords}
-          title={`রিভিশন: Day ${d.reviewDays?.[0]}–${d.reviewDays?.[1]}-এর শব্দ (${d.reviewWords.length}টা)`}
+          title={`রিভিশন: পাঠ ${bnNum(d.reviewDays?.[0] ?? 1)}–${bnNum(d.reviewDays?.[1] ?? 1)}-এর শব্দ (${bnNum(d.reviewWords.length)}টা)`}
         />
       ) : null}
 
       {d.type === "final" ? (
         <div className="card">
           <p>
-            আজ পুরো ৪৫ দিনের শব্দ রিভিশন করুন:{" "}
+            এবার সব পাঠের শব্দ রিভিশন করুন:{" "}
             <Link href="/practice/words" className="font-semibold text-brand underline">
               শব্দ অনুশীলন পাতায় যান
             </Link>
@@ -241,7 +246,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       ) : null}
 
       <section className="card" aria-labelledby="practice">
-        <StepTitle id="practice" n={step.practice} title="বলুন ও লিখুন" sub="আজকের practice" />
+        <StepTitle id="practice" n={step.practice} title="বলুন ও লিখুন" sub="যা শিখলেন, নিজের মুখে আর খাতায়" />
         {x ? <PronFocus pron={x.pron} /> : null}
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-paper p-4">
@@ -272,8 +277,8 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
       {d.extras?.more.length ? <DayMore items={d.extras.more} /> : null}
 
       {related.length > 0 ? (
-        <section className="card border-violet/30 bg-violet-soft" aria-label="আজকের সাথে মিলিয়ে">
-          <h2 className="font-semibold">আজকের পাঠের সাথে মিলিয়ে (দক্ষতার পাতা থেকে)</h2>
+        <section className="card border-violet/30 bg-violet-soft" aria-label="এই পাঠের সাথে মিলিয়ে">
+          <h2 className="font-semibold">এই পাঠের সাথে মিলিয়ে (দক্ষতার পাতা থেকে)</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {related.map((x) => (
               <Link key={x.href} href={x.href} className="btn-ghost">
@@ -288,7 +293,7 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
         <div className="card flex flex-wrap items-center justify-between gap-3 border-brand/40 bg-brand-soft">
           <div>
             <p className="text-lg font-semibold">
-              {d.type === "final" ? "Final Test" : `সাপ্তাহিক Test ${d.testId}`}
+              {d.type === "final" ? "Final Test" : `রিভিশন টেস্ট ${bnNum(d.testId)}`}
             </p>
             <p className="text-muted">২০টা প্রশ্ন · ৮০% বা তার বেশি পেলে আপনি প্রস্তুত</p>
           </div>
@@ -308,20 +313,20 @@ async function DayContent({ params }: { params: PageProps<"/day/[day]">["params"
         <DayChecklist key={`check-${d.day}`} day={d.day} checklist={d.checklist} />
       </div>
 
-      <nav className="flex justify-between gap-3" aria-label="Day navigation">
+      <nav className="flex justify-between gap-3" aria-label="অন্য পাঠ">
         {d.prev ? (
-          <Link href={`/day/${d.prev}`} className="btn-ghost">
-            ← Day {d.prev}
+          <Link href={`/lesson/${d.prev}`} className="btn-ghost">
+            ← পাঠ {bnNum(d.prev)}
           </Link>
         ) : (
           <span />
         )}
-        <Link href="/plan" className="btn-ghost">
-          সব দিন
+        <Link href={`/chapter/${d.chapter}`} className="btn-ghost">
+          অধ্যায় {bnNum(d.chapter)}
         </Link>
         {d.next ? (
-          <Link href={`/day/${d.next}`} className="btn-ghost">
-            Day {d.next} →
+          <Link href={`/lesson/${d.next}`} className="btn-ghost">
+            পাঠ {bnNum(d.next)} →
           </Link>
         ) : (
           <span />
@@ -335,7 +340,7 @@ function StepTitle({ id, n, title, sub }: { id: string; n: number; title: string
   return (
     <div className="flex items-center gap-3">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-lg font-bold text-white">
-        {n}
+        {bnNum(n)}
       </span>
       <div>
         <h2 id={id} className="text-xl font-semibold leading-tight">
@@ -360,7 +365,7 @@ function LessonSteps({ hasDialogue }: { hasDialogue: boolean }) {
 function PlusPoint({ plus }: { plus: NonNullable<DayLesson["plus"]> }) {
   return (
     <div className="mt-6 rounded-2xl border border-violet/30 bg-violet-soft/50 p-4">
-      <p className="text-sm font-semibold text-violet">➕ আজকের দ্বিতীয় পয়েন্ট</p>
+      <p className="text-sm font-semibold text-violet">➕ দ্বিতীয় পয়েন্ট</p>
       <h3 className="bn mt-1 text-lg font-semibold">{plus.titleBn}</h3>
       <p className="mt-2 rounded-xl bg-white px-3 py-2 font-mono font-semibold text-violet">{plus.formula}</p>
       <p className="bn mt-3">{plus.explainBn}</p>
@@ -399,7 +404,7 @@ function MistakeBox({ mistake }: { mistake: DayLesson["mistake"] }) {
 function Phrases({ phrases }: { phrases: DayLesson["phrases"] }) {
   return (
     <div className="mt-6">
-      <h3 className="font-semibold">💬 আজকের কাজের বাক্য</h3>
+      <h3 className="font-semibold">💬 কাজের বাক্য</h3>
       <p className="bn text-sm text-muted">পুরো বাক্যটাই একসাথে মুখস্থ করুন। এগুলো রেডিমেড, কথায় সরাসরি বসিয়ে দেওয়া যায়।</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {phrases.map((p) => (
@@ -419,7 +424,7 @@ function Phrases({ phrases }: { phrases: DayLesson["phrases"] }) {
 function PronFocus({ pron }: { pron: DayLesson["pron"] }) {
   return (
     <div className="mt-4 rounded-xl border border-brand/30 bg-brand-soft p-4">
-      <p className="font-semibold">🎙️ আজকের উচ্চারণ</p>
+      <p className="font-semibold">🎙️ উচ্চারণ</p>
       <p className="bn mt-1">{pron.tipBn}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {pron.examples.map((e) => (
@@ -441,7 +446,7 @@ function PronFocus({ pron }: { pron: DayLesson["pron"] }) {
 function ReviewIntro({ d }: { d: DayDetail }) {
   return (
     <div className="bn rounded-xl border border-warn/30 bg-warn-soft px-4 py-3">
-      আজ নতুন শব্দ নেই। Day {d.reviewDays?.[0]}–{d.reviewDays?.[1]}-এর শব্দ রিভিশন করুন, পিছিয়ে থাকা দিনের কাজ শেষ করুন,
+      এই পাঠে নতুন শব্দ নেই। পাঠ {bnNum(d.reviewDays?.[0] ?? 1)}–{bnNum(d.reviewDays?.[1] ?? 1)}-এর শব্দ রিভিশন করুন, বাকি থাকা পাঠ শেষ করুন,
       তারপর টেস্ট দিন।
     </div>
   );

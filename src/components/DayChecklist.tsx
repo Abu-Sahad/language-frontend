@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { saveDay } from "@/lib/api";
 import { celebrateOnce } from "@/lib/celebrate";
 import type { DayProgress } from "@/lib/types";
@@ -118,7 +119,7 @@ function ChecklistForm({
             all ? "bg-good-soft text-good" : done > 0 ? "bg-warn-soft text-warn" : "bg-paper text-muted"
           }`}
         >
-          {done}/{checklist.length} {all ? "· Done" : done > 0 ? "· অর্ধেক" : ""}
+          {bnNum(done)}/{bnNum(checklist.length)} {all ? "· Done" : done > 0 ? "· অর্ধেক" : ""}
         </span>
       </div>
 

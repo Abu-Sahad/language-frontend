@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { useLearner } from "@/components/LearnerProvider";
 import { KIND_BN, MasteryBar } from "@/components/SkillsCard";
 import { getSkillModel, getSkills } from "@/lib/api";
@@ -68,7 +69,7 @@ function SkillMap({ userId }: { userId: string }) {
           ] as const
         ).map(([k, label, sub]) => (
           <div key={k} className="card text-center">
-            <p className="text-3xl font-bold">{summary[k]}</p>
+            <p className="text-3xl font-bold">{bnNum(summary[k])}</p>
             <p className="font-semibold">{label}</p>
             <p className="text-xs text-muted">{sub}</p>
           </div>
@@ -132,9 +133,9 @@ function SkillMap({ userId }: { userId: string }) {
             <details key={level} className="card group" open={level <= data.level + 1}>
               <summary className="flex cursor-pointer items-center justify-between gap-3">
                 <span className="text-lg font-bold">
-                  {name} <span className="text-sm font-normal text-muted">· {list.length}টা টপিক</span>
+                  {name} <span className="text-sm font-normal text-muted">· {bnNum(list.length)}টা টপিক</span>
                 </span>
-                <span className="text-sm text-muted">গড় আয়ত্ত {avg}%</span>
+                <span className="text-sm text-muted">গড় আয়ত্ত {bnNum(avg)}%</span>
               </summary>
               <ul className="mt-3 divide-y divide-line">
                 {list.map((s) => (
@@ -146,14 +147,14 @@ function SkillMap({ userId }: { userId: string }) {
                       <span className={`chip ml-2 text-xs ${STATUS_CHIP[s.status]}`}>{s.statusBn}</span>
                       <p className="bn truncate text-xs text-muted">
                         {s.titleBn}
-                        {s.evidence ? ` · ${s.evidence}টা প্রমাণ` : ""}
-                        {s.speakWrong ? ` · কথায় ${s.speakWrong} ভুল` : ""}
+                        {s.evidence ? ` · ${bnNum(s.evidence)}টা প্রমাণ` : ""}
+                        {s.speakWrong ? ` · কথায় ${bnNum(s.speakWrong)} ভুল` : ""}
                       </p>
                     </div>
                     <MasteryBar mastery={s.mastery} status={s.status} />
                     <div className="flex items-center gap-3 text-sm">
                       <span className={`w-12 tabular-nums ${s.trend > 0 ? "text-good" : s.trend < 0 ? "text-bad" : "text-muted"}`} title="গত ১৪ দিনে বদল">
-                        {s.trend > 0 ? `▲${s.trend}` : s.trend < 0 ? `▼${-s.trend}` : "—"}
+                        {s.trend > 0 ? `▲${bnNum(s.trend)}` : s.trend < 0 ? `▼${bnNum(-s.trend)}` : "—"}
                       </span>
                       <Link href={`/smart-practice?skill=${s.slug}`} className="font-semibold text-brand underline">
                         অনুশীলন
@@ -184,9 +185,9 @@ function SkillMap({ userId }: { userId: string }) {
           </p>
           {model ? (
             <p className="text-muted">
-              এখন: {model.topics}টা টপিক · প্রশ্ন: পাঠের {model.questions.quiz} + বইয়ের ধাঁচে {model.questions.book} + AI-লেখা (যাচাই করা){" "}
-              {model.questions.ai} · {model.answers}টা উত্তর থেকে শেখা · শেখার হার {model.params.learn}, slip {model.params.slip}
-              {model.quality?.model.auc != null ? ` · আগাম অনুমানের নির্ভুলতা (AUC) ${model.quality.model.auc.toFixed(2)}` : ""} · আপনার {practised}টা টপিকে
+              এখন: {bnNum(model.topics)}টা টপিক · প্রশ্ন: পাঠের {bnNum(model.questions.quiz)} + বইয়ের ধাঁচে {bnNum(model.questions.book)} + AI-লেখা (যাচাই করা){" "}
+              {bnNum(model.questions.ai)} · {bnNum(model.answers)}টা উত্তর থেকে শেখা · শেখার হার {model.params.learn}, slip {model.params.slip}
+              {model.quality?.model.auc != null ? ` · আগাম অনুমানের নির্ভুলতা (AUC) ${model.quality.model.auc.toFixed(2)}` : ""} · আপনার {bnNum(practised)}টা টপিকে
               প্রমাণ আছে
             </p>
           ) : null}

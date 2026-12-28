@@ -13,6 +13,9 @@ import type {
   WordProgress,
   WordUseCheck,
   Level,
+  ChapterDetail,
+  Reference,
+  StarterBook,
   SoundLesson,
   SoundSummary,
   WordPack,
@@ -136,6 +139,9 @@ export const createUser = (name: string) =>
   request<User>("/api/users", { method: "POST", body: JSON.stringify({ name }) });
 export const getUser = (id: string) =>
   request<User>(`/api/users/${encodeURIComponent(id)}`);
+/** Go on from this chapter; returns the new profile. */
+export const setChapter = (id: string, n: number) =>
+  request<User>(`/api/users/${encodeURIComponent(id)}/chapter`, { method: "PUT", body: JSON.stringify({ n }) });
 export const saveDay = (
   id: string,
   day: number,
@@ -162,10 +168,11 @@ export const deleteUser = (id: string) => request<void>(userPath(id), { method: 
 export const getDashboard = (id: string) => request<Dashboard>(`${userPath(id)}/dashboard`);
 export const getReview = (id: string) =>
   request<{ due: ReviewWord[]; deck: DeckSummary; stats: Stats; memory: MemorySummary }>(`${userPath(id)}/review`);
-export const addToDeck = (id: string, upTo: number) =>
-  request<{ due: ReviewWord[]; deck: DeckSummary; memory: MemorySummary }>(`${userPath(id)}/deck`, {
+/** Puts all the words of a chapter in the learner's revision. */
+export const addToDeck = (id: string, chapter: number) =>
+  request<{ added: number; due: ReviewWord[]; deck: DeckSummary; memory: MemorySummary }>(`${userPath(id)}/deck`, {
     method: "POST",
-    body: JSON.stringify({ upTo }),
+    body: JSON.stringify({ chapter }),
   });
 export const answerReview = (id: string, en: string, correct: boolean) =>
   request<ReviewAnswer>(`${userPath(id)}/review`, {
@@ -215,6 +222,9 @@ export const getSounds = () => request<SoundSummary[]>("/api/sounds");
 export const getSound = (id: string) => request<SoundLesson>(`/api/sounds/${encodeURIComponent(id)}`);
 export const getWordPacks = () => request<WordPack[]>("/api/wordpacks");
 export const getLevels = () => request<Level[]>("/api/levels");
+export const getChapter = (n: number) => request<ChapterDetail>(`/api/chapters/${n}`);
+export const getReferences = () => request<Reference[]>("/api/references");
+export const getStarterBooks = () => request<StarterBook[]>("/api/books");
 export const getChatTopics = () => request<{ ai: boolean; topics: ChatTopic[] }>("/api/chat/topics");
 export const getChatHistory = (id: string, topic: string) =>
   request<{ messages: ChatMessage[]; stats: ChatStats }>(`${userPath(id)}/chat?topic=${encodeURIComponent(topic)}`);
@@ -232,11 +242,12 @@ export const searchSite = (q: string, signal?: AbortSignal) =>
   request<SearchResult>(`/api/search?q=${encodeURIComponent(q)}`, { signal });
 
 // AI speaking partner
-export const getPartners = (userId?: string | null, day?: number | null) =>
-  request<PartnerInfo>(`/api/partners?userId=${encodeURIComponent(userId ?? "")}&day=${day ?? ""}`);
-export const partnerTalk = (body: {
+/** `about`: the topic, a full lesson or a chapter; neither is free talk. */
+export type TalkAbout = { day: number | null; chapter: number | null };
+export const getPartners = (userId: string | null | undefined, about: TalkAbout) =>
+  request<PartnerInfo>(`/api/partners?userId=${encodeURIComponent(userId ?? "")}&day=${about.day ?? ""}&chapter=${about.chapter ?? ""}`);
+export const partnerTalk = (body: TalkAbout & {
   partner: string;
-  day: number | null;
   level: number;
   turn: number;
   history: { role: "user" | "bot"; text: string }[];
@@ -246,7 +257,7 @@ export const partnerTalk = (body: {
   name?: string;
   memory?: string[];
 }) => request<PartnerReply>("/api/partner/talk", { method: "POST", body: JSON.stringify(body) });
-export const partnerEnd = (body: { userId?: string; day: number | null; turns: number }) =>
+export const partnerEnd = (body: TalkAbout & { userId?: string; turns: number }) =>
   request<{ done: boolean; xp: number }>("/api/partner/end", { method: "POST", body: JSON.stringify(body) });
 export const forgetPartnerFact = (id: string, factId: number) =>
   request<void>(`${userPath(id)}/partner-memory/${factId}`, { method: "DELETE" });
@@ -400,8 +411,6 @@ export const saveWordStep = (id: string, day: number, body: { en: string; stage:
   request<WordProgress>(`${userPath(id)}/word-days/${day}`, { method: "POST", body: JSON.stringify(body) });
 export const setWordGoal = (id: string, goal: number) =>
   request<{ goal: number }>(`${userPath(id)}/word-goal`, { method: "PUT", body: JSON.stringify({ goal }) });
-export const getWordExamples = (words: string[]) =>
-  request<{ examples: Record<string, string> }>("/api/words/examples", { method: "POST", body: JSON.stringify({ words }) });
 export const checkWordUse = (body: { userId: string; day: number; en: string; sentence: string }) =>
   request<WordUseCheck>("/api/words/use", { method: "POST", body: JSON.stringify(body) });
 

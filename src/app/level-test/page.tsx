@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { useLearner } from "@/components/LearnerProvider";
 import { getLevelTestModel, getLevelTests, levelTestNext, saveLevelTest } from "@/lib/api";
 import type { LevelTestAnswer, LevelTestModel, LevelTestResult, LevelTestStep, PastLevelTest } from "@/lib/types";
@@ -104,8 +105,8 @@ export default function LevelTestPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="flex items-center justify-between text-sm text-muted">
-        <span>প্রশ্ন {n} (সর্বোচ্চ {max})</span>
-        <span title="মডেল আপনার লেভেল সম্পর্কে কতটা নিশ্চিত">নিশ্চয়তা {certainty}%</span>
+        <span>প্রশ্ন {bnNum(n)} (সর্বোচ্চ {bnNum(max)})</span>
+        <span title="মডেল আপনার লেভেল সম্পর্কে কতটা নিশ্চিত">নিশ্চয়তা {bnNum(certainty)}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemax={100}>
         <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${progress}%` }} />
@@ -144,7 +145,7 @@ function Intro({ model, past, onStart }: { model: LevelTestModel | null; past: P
         </p>
         <h1 className="page-title mt-2">স্মার্ট লেভেল টেস্ট</h1>
         <p className="bn mt-3 text-white/85">
-          Starter থেকে C1 পর্যন্ত — আপনার আসল লেভেল বের করে দেবে। {model ? `${model.minItems}–${model.maxItems}` : "১০–২৪"}টা প্রশ্ন, ৫–৮ মিনিট।
+          Starter থেকে C1 পর্যন্ত — আপনার আসল লেভেল বের করে দেবে। {model ? `${bnNum(model.minItems)}–${bnNum(model.maxItems)}` : "১০–২৪"}টা প্রশ্ন, ৫–৮ মিনিট।
           না জানলে আন্দাজ করবেন না, &quot;জানি না&quot; চাপুন।
         </p>
         <button type="button" onClick={onStart} className="btn-primary mt-6 bg-white text-brand hover:bg-brand-soft">
@@ -167,13 +168,13 @@ function Intro({ model, past, onStart }: { model: LevelTestModel | null; past: P
             {model ? (
               <span className="text-muted">
                 {" "}
-                (এখন {model.items}টা প্রশ্ন; {model.answers}টা উত্তর থেকে {model.learned}টার কঠিনতা শেখা হয়ে গেছে)
+                (এখন {bnNum(model.items)}টা প্রশ্ন; {bnNum(model.answers)}টা উত্তর থেকে {bnNum(model.learned)}টার কঠিনতা শেখা হয়ে গেছে)
               </span>
             ) : null}
           </li>
         </ul>
         <p className="bn text-sm text-muted">
-          শুধু ৪৫ দিনের প্ল্যানে কোথা থেকে শুরু করবেন জানতে চাইলে ছোট{" "}
+          শুধু কোন অধ্যায় থেকে শুরু করবেন জানতে চাইলে ছোট{" "}
           <Link href="/placement" className="font-semibold text-brand underline">
             ১৫ প্রশ্নের টেস্ট
           </Link>{" "}
@@ -202,7 +203,7 @@ function PastList({ past }: { past: PastLevelTest[] }) {
               <b>{t.code}</b> <span className="text-muted">{t.titleBn}</span>
             </span>
             <span className="text-muted">
-              {t.correct}/{t.items}
+              {bnNum(t.correct)}/{bnNum(t.items)}
             </span>
           </li>
         ))}
@@ -233,7 +234,7 @@ function ResultView({
         <p className="mt-1 text-5xl font-bold text-brand">{result.code}</p>
         <p className="mt-1 text-lg font-semibold">{result.titleBn}</p>
         <p className="bn mt-2 text-sm text-muted">
-          মডেল {result.sure}% নিশ্চিত · {result.answered}টার মধ্যে {result.correct}টা ঠিক
+          মডেল {bnNum(result.sure)}% নিশ্চিত · {bnNum(result.answered)}টার মধ্যে {bnNum(result.correct)}টা ঠিক
           {result.within >= 70 ? " · পরের লেভেলের কাছাকাছি" : result.within <= 25 && result.level > 0 ? " · এই লেভেলের শুরুতে" : ""}
         </p>
         {previous ? (
@@ -248,7 +249,7 @@ function ResultView({
             {result.advice.label} →
           </Link>
           <Link href="/levels" className="btn-ghost">
-            🪜 পুরো রোডম্যাপ
+            📖 সূচিপত্র
           </Link>
         </div>
         {!signedIn ? (
@@ -277,7 +278,7 @@ function ResultView({
                   style={{ width: `${Math.max(c.chance ? 2 : 0, c.chance)}%`, background: c.id === result.level ? "#2563eb" : "#b8c2d3" }}
                 />
               </div>
-              <span className="w-10 shrink-0 text-right tabular-nums">{c.chance}%</span>
+              <span className="w-10 shrink-0 text-right tabular-nums">{bnNum(c.chance)}%</span>
             </li>
           ))}
         </ul>

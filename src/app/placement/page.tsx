@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLearner } from "@/components/LearnerProvider";
+import { bnNum } from "@/lib/bn";
 import { getPlacement, submitPlacement } from "@/lib/api";
 import type { PlacementQuestion, PlacementResult } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
@@ -13,7 +14,7 @@ const isSitting = (v: unknown): v is Sitting =>
   typeof v === "object" && v !== null && Array.isArray((v as Sitting).answers);
 const FRESH: Sitting = { answers: [], result: null };
 
-const SECTION = { basics: "একদম শুরু", phase1: "ভিত্তি (Day 1–15)", phase2: "পরের ধাপ (Day 16–45)" } as const;
+const SECTION = { basics: "একদম শুরু", phase1: "ভিত্তি (A1)", phase2: "পরের ধাপ (A2 – B1−)" } as const;
 
 export default function PlacementPage() {
   const { user, refresh } = useLearner();
@@ -56,24 +57,24 @@ export default function PlacementPage() {
           <p className="text-5xl" aria-hidden>
             🧭
           </p>
-          <h1 className="page-title mt-2">ছোট প্ল্যান টেস্ট: কোন Day থেকে শুরু?</h1>
+          <h1 className="page-title mt-2">ছোট টেস্ট: কোন অধ্যায় থেকে শুরু?</h1>
           <p className="bn mt-3 text-white/85">
-            {questions.length}টা প্রশ্ন, ৩–৪ মিনিট। না জানলে আন্দাজ করবেন না — &quot;জানি না&quot; চাপুন, তাহলে ফল ঠিক আসবে।
+            {bnNum(questions.length)}টা প্রশ্ন, ৩–৪ মিনিট। না জানলে আন্দাজ করবেন না — &quot;জানি না&quot; চাপুন, তাহলে ফল ঠিক আসবে।
           </p>
           <button type="button" onClick={() => setStarted(true)} className="btn-primary mt-6 bg-white text-brand hover:bg-brand-soft">
             টেস্ট শুরু করুন →
           </button>
         </div>
         <p className="bn card text-center text-sm">
-          এই ছোট টেস্ট শুধু বলে ৪৫ দিনের কোন Day থেকে শুরু করবেন। বেশিরভাগ মানুষের জন্য মূল{" "}
+          এই ছোট টেস্ট শুধু বলে কোন অধ্যায় থেকে শুরু করবেন। বেশিরভাগ মানুষের জন্য মূল{" "}
           <Link href="/level-test" className="font-semibold text-brand underline">
             🎯 লেভেল টেস্টটাই
           </Link>{" "}
-          ভালো: সেটাও কোন Day থেকে শুরু করবেন বলে দেয়, আর C1 পর্যন্ত আপনার লেভেল মাপে।
+          ভালো: সেটাও কোথা থেকে শুরু করবেন বলে দেয়, আর C1 পর্যন্ত আপনার লেভেল মাপে।
         </p>
         {user?.placement != null ? (
           <p className="card text-center text-muted">
-            আগের বার আপনি পেয়েছিলেন {user.placement}/{questions.length}। আবার দিলে নতুন ফল সেভ হবে।
+            আগের বার আপনি পেয়েছিলেন {bnNum(user.placement)}/{bnNum(questions.length)}। আবার দিলে নতুন ফল সেভ হবে।
           </p>
         ) : null}
       </div>
@@ -87,22 +88,17 @@ export default function PlacementPage() {
         <div className="card text-center">
           <p className="text-sm text-muted">আপনার ফল</p>
           <p className="mt-1 text-5xl font-bold text-brand">
-            {result.score}/{result.total}
+            {bnNum(result.score)}/{bnNum(result.total)}
           </p>
           <p className="mt-1 text-muted">{pct}%</p>
           <p className="chip mt-3 bg-violet-soft text-violet">{result.level}</p>
           <p className="bn mx-auto mt-4 max-w-lg text-lg">{result.adviceBn}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/levels" className="btn-primary">
-              🪜 লেভেল রোডম্যাপ দেখুন
+            <Link href="/levels" className="btn-ghost">
+              📖 সূচিপত্র
             </Link>
-            {result.basicsFirst ? (
-              <Link href="/basics" className="btn-primary">
-                শুরুর পাঠ (A–Z) খুলুন →
-              </Link>
-            ) : null}
-            <Link href={`/day/${result.startDay}`} className={result.basicsFirst ? "btn-ghost" : "btn-primary"}>
-              Day {result.startDay} খুলুন →
+            <Link href={`/chapter/${result.chapter ?? 1}`} className="btn-primary">
+              অধ্যায় {bnNum(result.chapter ?? 1)} খুলুন →
             </Link>
           </div>
           {!user ? (
@@ -171,7 +167,7 @@ export default function PlacementPage() {
       <div className="flex items-center justify-between text-sm text-muted">
         <span>{SECTION[q.section]}</span>
         <span>
-          প্রশ্ন {i + 1}/{questions.length}
+          প্রশ্ন {bnNum(i + 1)}/{bnNum(questions.length)}
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={i} aria-valuemax={questions.length}>

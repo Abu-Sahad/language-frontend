@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { markDone } from "@/lib/api";
 import type { Conversation } from "@/lib/types";
 import { useLearner } from "./LearnerProvider";
@@ -180,7 +181,7 @@ function RolePlay({ c }: { c: Conversation }) {
         {finished ? (
           <>
             <p className="font-semibold text-good">🎉 কথোপকথন শেষ! আরেকবার করলে আরও সাবলীল হবে।</p>
-            {xp ? <span className="chip bg-violet-soft text-violet">+{xp} XP</span> : null}
+            {xp ? <span className="chip bg-violet-soft text-violet">+{bnNum(xp)} XP</span> : null}
             <button type="button" className="btn-ghost" onClick={() => {
                 setShown(0);
                 setRevealed(false);
@@ -198,7 +199,7 @@ function RolePlay({ c }: { c: Conversation }) {
           </button>
         )}
         <span className="text-sm text-muted">
-          {Math.min(shown, c.lines.length)}/{c.lines.length}
+          {bnNum(Math.min(shown, c.lines.length))}/{bnNum(c.lines.length)}
         </span>
       </div>
     </div>

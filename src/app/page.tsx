@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ContinueCard } from "@/components/ContinueCard";
 import { SkillGrid } from "@/components/Hub";
-import { NextSteps } from "@/components/NextSteps";
-import { GuestOnly, HomeTop, UserOnly } from "@/components/TodayPlan";
+import { MyChapter } from "@/components/MyChapter";
+import { StartCard } from "@/components/StartCard";
+import { GuestOnly, HomeTop } from "@/components/TodayPlan";
 import { SpeakButton } from "@/components/SpeakButton";
 import { getLevels, getOverview, getTips } from "@/lib/api";
 import type { Level, Overview, Tips } from "@/lib/types";
@@ -14,7 +14,7 @@ const problems = [
     icon: "🧱",
     title: "“Sentence বানাতে পারি না”",
     why: "শব্দ জানেন, কিন্তু সাজানোর নিয়ম (formula) জানেন না।",
-    fix: "প্রতিটা Day-তে ১টা formula, শিক্ষকের ক্লাসে মুখে মুখে বাক্য বানানো।",
+    fix: "প্রতিটা অধ্যায়ে বাক্যের ছাঁচ: একটা শব্দ বদলালেই নতুন বাক্য।",
   },
   {
     icon: "🤐",
@@ -26,42 +26,53 @@ const problems = [
     icon: "👂",
     title: "“কেউ বললে বুঝি না”",
     why: "কান ইংরেজির গতি আর উচ্চারণে অভ্যস্ত না।",
-    fix: "প্রতিটা Day শুরু হয় একটা কথোপকথন শুনে; সাথে “শুনে লেখো” আর “শুনে বোঝা”।",
+    fix: "প্রতিটা অধ্যায়ে শোনা আর কথোপকথন; সাথে “শুনে লেখো” আর “শুনে বোঝা”।",
   },
 ];
 
 /** How the course works, in the order a new learner meets it. */
 const howItWorks = [
   { icon: "👤", title: "নাম দিয়ে শুরু", body: "পাসওয়ার্ড লাগবে না। প্রোফাইলে আপনার সব অগ্রগতি সেভ থাকে।" },
-  { icon: "🎯", title: "লেভেল টেস্ট (৫–৮ মিনিট)", body: "বলে দেবে কোথা থেকে শুরু: শুরুর পাঠ, Day 1, নাকি আরও পরে।" },
-  { icon: "▶", title: "রোজ “আজকের সেশন”", body: "প্রায় ১ ঘণ্টা: রিভিশন → নতুন শব্দ → শিক্ষকের ক্লাস → Day-এর পাঠ → AI-এর সাথে কথা।" },
-  { icon: "🏁", title: "টেস্ট দিয়ে এগোনো", body: "প্রতি ৭ম দিন সাপ্তাহিক টেস্ট, প্রতি লেভেল শেষে লেভেল-আপ টেস্ট, Day 45-এ সার্টিফিকেট।" },
+  { icon: "🎯", title: "লেভেল টেস্ট (৫–৮ মিনিট)", body: "বলে দেবে কোন লেভেল থেকে শুরু।" },
+  { icon: "📖", title: "একটার পর একটা অধ্যায়", body: "বাক্যের ছাঁচ, grammar, শব্দ, উচ্চারণ, গল্প, শোনা আর কথোপকথন। রোজ কতটুকু, সেটা আপনার ইচ্ছা।" },
+  { icon: "🏁", title: "টেস্ট দিয়ে এগোনো", body: "প্রতিটা অধ্যায় শেষে ছোট টেস্ট, প্রতিটা লেভেল শেষে লেভেল-আপ টেস্ট।" },
 ];
 
 const journey = [
   {
-    days: "Day 1–15",
-    title: "লেভেল ১ · A1",
-    learn: "am/is/are, have, present tense, প্রশ্ন করা, ১০০টা জরুরি verb",
-    canSay: "My name is Rahim. I work in a bank. Do you live in Dhaka?",
+    code: "Starter",
+    learn: "অক্ষর আর ধ্বনি, সংখ্যা-সময়, প্রথম শব্দ, নিজের পরিচয়",
+    canSay: "Hello! My name is Rahim. I'm from Khulna.",
   },
   {
-    days: "Day 16–30",
-    title: "লেভেল ২ · A2",
-    learn: "গতকাল/আগামীকালের কথা, মতামত, ভদ্র অনুরোধ",
+    code: "A1",
+    learn: "am / is / are, পরিবার, রোজকার কাজ, প্রশ্ন করা, দোকান আর বাসা",
+    canSay: "I work in a bank. Do you live in Dhaka?",
+  },
+  {
+    code: "A2",
+    learn: "গতকাল আর আগামীকালের কথা, ভদ্র অনুরোধ, তুলনা",
     canSay: "Yesterday I went to the market. I will call you tomorrow.",
   },
   {
-    days: "Day 31–45",
-    title: "লেভেল ৩ · B1−",
-    learn: "অভিজ্ঞতা, email, ফোনকল, interview, গল্প বলা",
+    code: "B1−",
+    learn: "অভিজ্ঞতা, email, ফোনকল, গল্প বলা",
     canSay: "I have worked here for three years. Could you send me the file?",
   },
   {
-    days: "Day 45-এর পরে",
-    title: "লেভেল ৪–৬ · B1 → C1",
-    learn: "অন্যের কথা জানানো, কল্পনার শর্ত, যুক্তি দিয়ে মত, আনুষ্ঠানিক ইংরেজি",
+    code: "B1",
+    learn: "অন্যের কথা জানানো, কল্পনার শর্ত, ফ্রিল্যান্স কাজ",
     canSay: "If I were you, I would take the job. He said he was coming.",
+  },
+  {
+    code: "B2",
+    learn: "আফসোস আর আন্দাজ, যুক্তি দিয়ে মত, আনুষ্ঠানিক লেখা",
+    canSay: "If I had known about it, I would have come earlier.",
+  },
+  {
+    code: "C1",
+    learn: "জোর দিয়ে বলা, সূক্ষ্ম অর্থ, প্রবাদ আর সাহিত্য",
+    canSay: "What matters is not how fast you speak, but how clearly.",
   },
 ];
 
@@ -74,10 +85,12 @@ async function safe<T>(load: () => Promise<T>): Promise<T | null> {
 }
 
 /** Small proof points under the hero headline. */
-const promises = ["রোজ ~১ ঘণ্টা", "সব বাংলায় বোঝানো", "মুখে বলার অনুশীলন", "সম্পূর্ণ ফ্রি"];
+const promises = ["অধ্যায় ধরে সাজানো", "সব বাংলায় বোঝানো", "মুখে বলার অনুশীলন", "সম্পূর্ণ ফ্রি"];
 
 export default async function Home() {
   const [overview, tips, levels] = await Promise.all([safe<Overview>(getOverview), safe<Tips>(getTips), safe<Level[]>(getLevels)]);
+
+  const chapterCount = levels?.reduce((n, l) => n + l.chapters.length, 0) ?? 0;
 
   return (
     <div className="space-y-16">
@@ -88,18 +101,18 @@ export default async function Home() {
               <div className="animate-rise">
                 <p className="eyebrow">একদম শুরু থেকে · বাংলায় বুঝিয়ে</p>
                 <h1 className="mt-3 text-4xl leading-tight font-extrabold sm:text-5xl">
-                  শূন্য থেকে কাজ চালানোর মতো ইংরেজি — <span className="mark">৪৫ দিনে</span>
+                  ইংরেজি শিখুন <span className="mark">অধ্যায় ধরে</span>, শূন্য থেকে C1
                 </h1>
                 <p className="bn mt-4 max-w-xl text-lg text-white/85">
-                  রোজ প্রায় ১ ঘণ্টা, একটা করে Day। কী শিখবেন, কোন শব্দ কবে রিভিশন করবেন, কার সাথে কথা বলবেন — সাইট নিজেই ক্রম ধরে
-                  বলে দেবে।
+                  {chapterCount ? `${bnDigits(chapterCount)}টা অধ্যায়, ` : ""}অক্ষর চেনা থেকে শুরু করে debate পর্যন্ত। বইয়ের মতো একটার পর একটা পড়ুন: নিয়ম বুঝুন, বাক্য
+                  বানান, শুনুন, বলুন, শেষে ছোট টেস্ট দিন।
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href="/level-test" className="btn-primary bg-white text-brand shadow-lg hover:bg-brand-soft">
-                    🎯 লেভেল টেস্ট দিন
+                  <Link href="/chapter/1" className="btn-primary bg-white text-brand shadow-lg hover:bg-brand-soft">
+                    অধ্যায় ১ পড়ুন →
                   </Link>
-                  <Link href="/day/1" className="btn-ghost border-white/30 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white">
-                    Day 1 দেখুন →
+                  <Link href="/level-test" className="btn-ghost border-white/30 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white">
+                    🎯 লেভেল টেস্ট দিন
                   </Link>
                 </div>
                 <ul className="mt-7 flex flex-wrap gap-2 text-sm">
@@ -111,14 +124,14 @@ export default async function Home() {
                 </ul>
               </div>
               <div className="text-ink">
-                <ContinueCard />
+                <StartCard />
               </div>
             </div>
           </section>
         }
       />
 
-      <UserOnly>{levels ? <NextSteps levels={levels} /> : null}</UserOnly>
+      {levels ? <MyChapter levels={levels} /> : null}
 
       <section aria-labelledby="skills">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -127,10 +140,10 @@ export default async function Home() {
             <h2 id="skills" className="mt-1 text-3xl font-bold">
               যা বাড়াতে চান, সরাসরি সেখানে যান
             </h2>
-            <p className="bn mt-1 max-w-2xl text-muted">প্রতিটা দক্ষতার পাতায় তার পাঠ আর অনুশীলন একসাথে। ক্রম ধরে পড়তে চাইলে কোর্স পথ।</p>
+            <p className="bn mt-1 max-w-2xl text-muted">প্রতিটা দক্ষতার পাতায় তার পাঠ আর অনুশীলন একসাথে। ক্রম ধরে পড়তে চাইলে সূচিপত্র।</p>
           </div>
           <Link href="/levels" className="btn-ghost">
-            🗺️ কোর্স পথ দেখুন
+            📖 সূচিপত্র
           </Link>
         </div>
         <div className="mt-6">
@@ -206,59 +219,33 @@ export default async function Home() {
         </section>
 
         <section>
-          <p className="eyebrow">কোর্স পথ: শূন্য থেকে C1</p>
-          <h2 className="mt-1 text-3xl font-bold">প্রতিটা ধাপ শেষে আপনি যা বলতে পারবেন</h2>
+          <p className="eyebrow">সূচিপত্র: শূন্য থেকে C1</p>
+          <h2 className="mt-1 text-3xl font-bold">প্রতিটা লেভেল শেষে আপনি যা বলতে পারবেন</h2>
           <ol className="mt-6 space-y-3">
-            {journey.map((j, i) => (
-              <li key={j.days} className="card grid gap-4 p-5 sm:grid-cols-[auto_1fr_1.2fr] sm:items-center sm:p-5">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-soft text-lg font-extrabold text-brand">{bnDigits(i + 1)}</span>
+            {journey.map((j, i) => {
+              const level = levels?.[i];
+              return (
+              <li key={j.code} className="card grid gap-4 p-5 sm:grid-cols-[5rem_1fr_1.2fr] sm:items-center sm:p-5">
+                <span className="text-2xl font-extrabold text-brand">{j.code}</span>
                 <div>
-                  <p className="text-sm font-semibold text-muted">{j.days}</p>
-                  <h3 className="text-lg font-bold">{j.title}</h3>
-                  <p className="bn text-sm text-muted">{j.learn}</p>
+                  {level ? (
+                    <Link href={`/levels#level-${level.id}`} className="font-bold hover:text-brand hover:underline">
+                      অধ্যায় {bnDigits(level.chapters[0].n)}–{bnDigits(level.chapters.at(-1)!.n)}
+                    </Link>
+                  ) : null}
+                  <p className="bn text-muted">{j.learn}</p>
                 </div>
                 <div className="flex items-start justify-between gap-2 rounded-xl bg-paper p-3">
                   <p className="font-medium italic">“{j.canSay}”</p>
                   <SpeakButton text={j.canSay} />
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ol>
-          <div className="card mt-4">
-            <h3 className="text-lg font-bold">সৎ হিসাব: কী আশা করবেন (রোজ ১ ঘণ্টা দিলে)</h3>
-            <div className="mt-3 overflow-x-auto">
-              <table className="table-plain">
-                <thead>
-                  <tr>
-                    <th>কখন</th>
-                    <th>লেভেল</th>
-                    <th>আপনি যা পারবেন</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="font-semibold">Day 45</td>
-                    <td>লেভেল ৩ · B1− (A2+)</td>
-                    <td className="bn">নিজের পরিচয়, অফিস, পরিবার নিয়ে সহজ ইংরেজিতে বলা; ধীরে বললে বোঝা; সহজ email লেখা</td>
-                  </tr>
-                  <tr>
-                    <td className="font-semibold">প্রায় ৩ মাস</td>
-                    <td>লেভেল ৪ · B1</td>
-                    <td className="bn">আত্মবিশ্বাস নিয়ে কথা চালিয়ে যাওয়া; meeting ও interview-এ মূল কথা বলা</td>
-                  </tr>
-                  <tr>
-                    <td className="font-semibold">৮–১০ মাস</td>
-                    <td>লেভেল ৫–৬ · B2 → C1</td>
-                    <td className="bn">জটিল বিষয়েও সাবলীল কথা আর আনুষ্ঠানিক লেখা — একই রুটিন চালিয়ে গেলে</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p className="bn mt-4 rounded-xl bg-warn-soft p-3">
-              💡 Day 10–20-এ মনে হতে পারে “উন্নতি হচ্ছে না” — এটা প্রায় সবার হয়। তখন থামবেন না; Day 1-এর রেকর্ডিং শুনে দেখুন কতটা
-              এগিয়েছেন।
-            </p>
-          </div>
+          <p className="bn mt-4 rounded-xl bg-warn-soft p-4">
+            💡 কয়েকটা অধ্যায় পরে মনে হতে পারে “উন্নতি হচ্ছে না”। এটা প্রায় সবার হয়। তখন থামবেন না; প্রথম অধ্যায়ের রেকর্ডিং শুনে দেখুন কতটা এগিয়েছেন।
+          </p>
         </section>
 
         {tips ? (

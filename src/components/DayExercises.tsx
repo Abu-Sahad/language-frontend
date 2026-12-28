@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { markDone } from "@/lib/api";
 import type { DayExercise } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
@@ -72,7 +73,7 @@ export function DayExercises({ day, exercises }: { day: number; exercises: DayEx
           ✏️ আজকের অনুশীলন
         </h2>
         <span className="chip bg-paper text-muted">
-          {Math.min(at + (answeredNow ? 1 : 0), exercises.length)}/{exercises.length} · সঠিক {score}
+          {bnNum(Math.min(at + (answeredNow ? 1 : 0), exercises.length))}/{bnNum(exercises.length)} · সঠিক {bnNum(score)}
         </span>
       </div>
       <div className="mt-3 flex gap-1" aria-hidden>
@@ -89,8 +90,8 @@ export function DayExercises({ day, exercises }: { day: number; exercises: DayEx
       {!finished && current ? (
         <div key={at} className="animate-rise mt-5">
           <p className="text-sm font-semibold text-muted">
-            {at + 1}. {KIND_BN[current.type]}
-            {"fromDay" in current && current.fromDay ? ` · Day ${current.fromDay} থেকে` : ""}
+            {bnNum(at + 1)}. {KIND_BN[current.type]}
+            {"fromDay" in current && current.fromDay ? ` · পাঠ ${bnNum(current.fromDay)} থেকে` : ""}
           </p>
           {current.type === "choice" ? (
             <Choice ex={current} given={answeredNow ? answers[at].given : null} onAnswer={record} />
@@ -113,9 +114,9 @@ export function DayExercises({ day, exercises }: { day: number; exercises: DayEx
         <div className="animate-pop mt-5 space-y-3">
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-paper p-4">
             <p className={`text-2xl font-bold ${score >= exercises.length * 0.8 ? "text-good" : "text-warn"}`}>
-              {score}/{exercises.length} সঠিক {score === exercises.length ? "🎉" : ""}
+              {bnNum(score)}/{bnNum(exercises.length)} সঠিক {score === exercises.length ? "🎉" : ""}
             </p>
-            {xp ? <span className="chip bg-violet-soft text-violet">+{xp} XP</span> : null}
+            {xp ? <span className="chip bg-violet-soft text-violet">+{bnNum(xp)} XP</span> : null}
             <p className="bn text-sm text-muted">
               {score >= exercises.length * 0.8 ? "দারুণ! আজকের পাঠ ভালোভাবে বুঝেছেন।" : "ভুলগুলো নিচে দেখুন, grammar আবার পড়ে আরেকবার চেষ্টা করুন।"}
             </p>

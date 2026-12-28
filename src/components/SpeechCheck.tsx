@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { bnNum } from "@/lib/bn";
 import { logPractice } from "@/lib/api";
 import { compareWords } from "@/lib/compare";
 import type { Example } from "@/lib/types";
@@ -102,7 +103,7 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
               i === index ? "border-brand bg-brand-soft text-brand" : "border-line text-muted hover:bg-paper"
             }`}
           >
-            বাক্য {i + 1}
+            বাক্য {bnNum(i + 1)}
           </button>
         ))}
       </div>
@@ -144,7 +145,7 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
                 ))}
               </p>
               <p className={`mt-2 font-semibold ${result.score >= 80 ? "text-good" : "text-warn"}`}>
-                {result.score}% মিলেছে —{" "}
+                {bnNum(result.score)}% মিলেছে —{" "}
                 {result.score >= 80
                   ? "চমৎকার!"
                   : "লাল শব্দগুলো আবার শুনে, ধীরে ধীরে বলুন।"}

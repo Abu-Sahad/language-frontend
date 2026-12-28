@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { getWords } from "@/lib/api";
 import type { User, Word } from "@/lib/types";
 import { Flashcards } from "./Flashcards";
@@ -75,7 +76,7 @@ function Practice({ initialUpTo }: { initialUpTo: number }) {
     <div className="space-y-6">
       <div className="card flex flex-wrap items-end gap-4">
         <label className="block">
-          <span className="text-sm font-medium text-muted">Day 1 থেকে যে দিন পর্যন্ত</span>
+          <span className="text-sm font-medium text-muted">পাঠ ১ থেকে যে পাঠ পর্যন্ত</span>
           <select
             value={upTo}
             onChange={(e) => setUpTo(Number(e.target.value))}
@@ -83,7 +84,7 @@ function Practice({ initialUpTo }: { initialUpTo: number }) {
           >
             {Array.from({ length: 45 }, (_, i) => i + 1).map((d) => (
               <option key={d} value={d}>
-                Day {d}
+                পাঠ {bnNum(d)}
               </option>
             ))}
           </select>
@@ -98,19 +99,19 @@ function Practice({ initialUpTo }: { initialUpTo: number }) {
             }}
             className="h-5 w-5 accent-brand"
           />
-          শুধু Day {upTo}-এর শব্দ
+          শুধু পাঠ {bnNum(upTo)}-এর শব্দ
         </label>
         <button type="button" className="btn-ghost" disabled={!all} onClick={() => all && deal(all, onlyLast, upTo)}>
-          নতুন {SESSION_SIZE}টা শব্দ
+          নতুন {bnNum(SESSION_SIZE)}টা শব্দ
         </button>
-        {all ? <span className="pb-2 text-sm text-muted">মোট {pool.length}টা শব্দ থেকে</span> : null}
+        {all ? <span className="pb-2 text-sm text-muted">মোট {bnNum(pool.length)}টা শব্দ থেকে</span> : null}
       </div>
 
       {error ? <p className="card text-bad">{error}</p> : null}
       {deck && deck.words.length > 0 ? (
         <Flashcards key={deck.key} words={deck.words} title="Flashcards" />
       ) : all && pool.length === 0 ? (
-        <p className="card text-muted">Day {upTo} একটা review দিন — এই দিনে নতুন শব্দ নেই। অন্য দিন বেছে নিন।</p>
+        <p className="card text-muted">পাঠ {bnNum(upTo)} একটা রিভিশন পাঠ, এতে নতুন শব্দ নেই। অন্য পাঠ বেছে নিন।</p>
       ) : null}
     </div>
   );

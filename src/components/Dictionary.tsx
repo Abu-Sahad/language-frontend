@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import type { DictEntry } from "@/lib/types";
 import { SpeakButton } from "./SpeakButton";
 
@@ -17,7 +18,7 @@ export function Dictionary({ entries, initialQuery = "" }: { entries: DictEntry[
   const matches = entries.filter((e) => {
     if (filter === "plan" && e.day === null) return false;
     if (filter === "verb" && !e.tags.includes("Verb")) return false;
-    if (filter === "basics" && e.tags.every((t) => t.startsWith("Day ") || t === "Verb")) return false;
+    if (filter === "basics" && e.tags.every((t) => t.startsWith("পাঠ ") || t === "Verb")) return false;
     if (letter && !e.en.toLowerCase().startsWith(letter)) return false;
     if (!q) return true;
     return e.en.toLowerCase().includes(q) || e.bn.includes(q) || (e.past?.toLowerCase().includes(q) ?? false);
@@ -45,7 +46,7 @@ export function Dictionary({ entries, initialQuery = "" }: { entries: DictEntry[
           {(
             [
               ["all", "সব শব্দ"],
-              ["plan", "৪৫ দিনের শব্দ"],
+              ["plan", "পাঠের শব্দ"],
               ["verb", "১০০ verb"],
               ["basics", "রোজকার শব্দ"],
             ] as const
@@ -83,7 +84,7 @@ export function Dictionary({ entries, initialQuery = "" }: { entries: DictEntry[
       </div>
 
       <p className="text-sm text-muted" aria-live="polite">
-        {matches.length}টা শব্দ পাওয়া গেছে
+        {bnNum(matches.length)}টা শব্দ পাওয়া গেছে
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -95,6 +96,7 @@ export function Dictionary({ entries, initialQuery = "" }: { entries: DictEntry[
                 {e.past ? <span className="ml-1.5 text-sm font-normal text-brand">→ {e.past}</span> : null}
               </p>
               <p className="bn text-muted">{e.bn}</p>
+              {e.example ? <p className="text-sm text-ink/80">{e.example}</p> : null}
               <p className="mt-0.5 flex flex-wrap gap-1">
                 {e.tags.map((t) => (
                   <span key={t} className="rounded bg-paper px-1.5 text-[11px] text-muted">
@@ -111,7 +113,7 @@ export function Dictionary({ entries, initialQuery = "" }: { entries: DictEntry[
       {matches.length > limit ? (
         <div className="text-center">
           <button type="button" className="btn-ghost" onClick={() => setLimit(limit + PAGE)}>
-            আরও দেখুন ({matches.length - limit}টা বাকি)
+            আরও দেখুন ({bnNum(matches.length - limit)}টা বাকি)
           </button>
         </div>
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import type { Word } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
 import { SpeakButton, speak } from "./SpeakButton";
@@ -16,17 +17,17 @@ function shuffle<T>(list: T[]): T[] {
 
 type Mode = "bn-en" | "en-bn";
 
-/**
- * Flashcards with a simple "learned / again" loop: a card you miss goes to the
- * back of the deck, a card you know leaves it. Ends when the deck is empty.
- */
 /** Where the learner is in a deck: the English of the cards still to go. */
 type Progress = { left: string[]; known: number; misses: number };
 const isProgress = (v: unknown): v is Progress =>
   typeof v === "object" && v !== null && Array.isArray((v as Progress).left) && Number.isInteger((v as Progress).known);
 const isMode = (v: unknown): v is Mode => v === "bn-en" || v === "en-bn";
 
-export function Flashcards({ words, title }: { words: Word[]; title?: string }) {
+/**
+ * Flashcards with a simple "learned / again" loop: a card you miss goes to the
+ * back of the deck, a card you know leaves it. Ends when the deck is empty.
+ */
+export function Flashcards({ words, title, onFinish }: { words: Word[]; title?: string; onFinish?: () => void }) {
   // The deck's identity is its words, so each word list keeps its own place across reloads.
   const deckKey = `cards.${words.length}.${words[0]?.en ?? ""}.${words.at(-1)?.en ?? ""}`;
   const [progress, setProgress, clearProgress] = useStoredState<Progress>(
@@ -53,8 +54,10 @@ export function Flashcards({ words, title }: { words: Word[]; title?: string }) 
   function answer(gotIt: boolean) {
     setFlipped(false);
     const left = deck.map((w) => w.en);
-    if (gotIt) setProgress({ left: left.slice(1), known: known + 1, misses });
-    else setProgress({ left: [...left.slice(1), left[0]], known, misses: misses + 1 });
+    if (gotIt) {
+      setProgress({ left: left.slice(1), known: known + 1, misses });
+      if (left.length === 1) onFinish?.();
+    } else setProgress({ left: [...left.slice(1), left[0]], known, misses: misses + 1 });
   }
 
   function flip() {
@@ -124,14 +127,14 @@ export function Flashcards({ words, title }: { words: Word[]; title?: string }) 
             </div>
           </div>
           <p className="mt-3 text-sm text-muted">
-            বাকি {deck.length}টা · পেরেছেন {known}টা
+            বাকি {bnNum(deck.length)}টা · পেরেছেন {bnNum(known)}টা
           </p>
         </>
       ) : (
         <div className="rounded-2xl bg-good-soft p-6 text-center">
           <p className="text-xl font-semibold text-good">সবগুলো শেষ!</p>
           <p className="mt-1 text-muted">
-            {words.length}টা শব্দ, {misses}বার আবার দেখতে হয়েছে।
+            {bnNum(words.length)}টা শব্দ, {bnNum(misses)}বার আবার দেখতে হয়েছে।
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <button type="button" className="btn-ghost" onClick={() => restart(false)}>

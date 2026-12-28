@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { forgetTeacherNote, getLevels, getTeacherLessons, teacherAssess, teacherEnd, teacherTalk, transcribeSpeech } from "@/lib/api";
+import { forgetTeacherNote, getTeacherLessons, teacherAssess, teacherEnd, teacherTalk, transcribeSpeech } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
 import { talkLevel } from "@/lib/levelProgress";
-import type { Level, LevelReport, TeacherBot, TeacherInfo, TeacherLine, TeacherStage, TeacherTask, User } from "@/lib/types";
+import type { LevelReport, TeacherBot, TeacherInfo, TeacherLine, TeacherStage, TeacherTask, User } from "@/lib/types";
 import { useRecorder } from "@/lib/recorder";
+import { useLevels } from "@/lib/useLevels";
 import { useStoredState } from "@/lib/useStoredState";
 import { pickBanglaVoice, pickVoice, speakLine, speakParts, useBanglaVoices, useVoices } from "@/lib/voices";
-import { nextDayFor } from "./ContinueCard";
 import { useLearner } from "./LearnerProvider";
 import { MicLevel, useWhisper } from "./AiPronounce";
 import { WeeklyPlan } from "./WeeklyPlan";
@@ -83,7 +84,6 @@ const QUICK = [
   ["❓ কেন এমন হয়?", "এটা কেন এমন হয়, বাংলায় বলবেন?"],
 ] as const;
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const noop = () => () => {};
 const formatTime = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -96,12 +96,17 @@ function scoreOf(c: Class) {
   return { answers: judged.length, correct: judged.filter((l) => l.role === "user" && l.check === "correct").length };
 }
 
-/** The class to suggest: today's plan day, or the next one whose class isn't done yet, then grammar topics. */
-function suggestLesson(info: TeacherInfo, user: User | null) {
-  const done = new Set(user?.done.class ?? []);
-  const from = user ? nextDayFor(user) : 1;
-  const day = info.days.find((d) => d.day >= from && !done.has(d.id)) ?? info.days.find((d) => !done.has(d.id));
-  return day?.id ?? info.grammar.find((g) => !done.has(g.id))?.id ?? info.days[0].id;
+/** Every class in the order of the course: a chapter's grammar topics, then its full lessons. */
+const inOrder = (info: TeacherInfo) => [...info.grammar, ...info.days].sort((a, b) => a.chapter - b.chapter);
+type ClassInfo = ReturnType<typeof inOrder>[number];
+
+/** The class to suggest: today's, else the first one not done from the learner's chapter on. */
+function suggestLesson(classes: ClassInfo[], user: User | null) {
+  if (!user) return classes[0].id;
+  const { path } = user;
+  if (path.class && !path.class.done) return path.class.id;
+  const open = classes.filter((c) => !user.done.class.includes(c.id));
+  return (open.find((c) => c.chapter >= (path.chapter ?? 1)) ?? open[0] ?? classes[0]).id;
 }
 
 export function TeacherClass() {
@@ -114,7 +119,6 @@ export function TeacherClass() {
   const [guestNotes, setGuestNotes] = useStoredState<string[]>("teacher.notes", NO_NOTES, isNotes);
   const [info, setInfo] = useState<TeacherInfo | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [levels, setLevels] = useState<Level[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [heard, setHeard] = useState("");
@@ -151,10 +155,11 @@ export function TeacherClass() {
   const teacherGender = info?.teacher.voice ?? "female";
   const enVoice = pickVoice(enVoices, teacherGender, settings.voices.en);
   const bnVoice = settings.speakBangla ? pickBanglaVoice(bnVoices, teacherGender, settings.voices.bn) : null;
-  const autoLevel = talkLevel(user, levels);
+  const autoLevel = talkLevel(user);
   const level = settings.level >= 0 ? settings.level : autoLevel;
-  const allLessons = info ? [...info.days, ...info.grammar, info.check] : [];
-  const lessonId = picked ?? (askedLesson && allLessons.some((l) => l.id === askedLesson) ? askedLesson : info ? suggestLesson(info, user) : null);
+  const classes = info ? inOrder(info) : [];
+  const allLessons = info ? [...classes, info.check] : [];
+  const lessonId = picked ?? (askedLesson && allLessons.some((l) => l.id === askedLesson) ? askedLesson : info ? suggestLesson(classes, user) : null);
   const lessonInfo = allLessons.find((l) => l.id === lessonId) ?? null;
   const notes = info?.notes?.map((n) => n.note) ?? guestNotes;
 
@@ -171,10 +176,6 @@ export function TeacherClass() {
       alive = false;
     };
   }, [user?.id, infoVersion]);
-
-  useEffect(() => {
-    getLevels().then(setLevels).catch(() => {});
-  }, []);
 
   const live = phase !== "idle" && phase !== "ended";
   useEffect(() => {
@@ -552,12 +553,9 @@ export function TeacherClass() {
 
   if (phase === "ended" && cls) {
     if (isCheck(cls)) return <CheckReport cls={cls} onAgain={() => newClass()} onRetry={() => void endClass(true)} />;
-    const nextId = (() => {
-      const all = [...info.days, ...info.grammar];
-      const i = all.findIndex((l) => l.id === cls.lesson);
-      return all[i + 1]?.id;
-    })();
-    return <Summary cls={cls} info={info} onAgain={() => newClass()} onNext={nextId ? () => newClass(nextId) : undefined} />;
+    const at = classes.findIndex((l) => l.id === cls.lesson);
+    const nextId = classes[at + 1]?.id;
+    return <Summary cls={cls} info={info} chapter={classes[at]?.chapter} onAgain={() => newClass()} onNext={nextId ? () => newClass(nextId) : undefined} />;
   }
 
   if (phase !== "idle" && cls) {
@@ -639,10 +637,10 @@ export function TeacherClass() {
         <span className="text-6xl" aria-hidden>
           {info.teacher.icon}
         </span>
-        <p className="eyebrow">{picked ? "আপনার বাছাই করা ক্লাস" : "আজকের ক্লাস"}</p>
+        <p className="eyebrow">{picked ? "আপনার বাছাই করা ক্লাস" : user?.path.class?.id === lessonInfo.id ? "আজকের ক্লাস" : "ক্লাস"}</p>
         <h2 className="text-2xl font-bold">{lessonInfo.title}</h2>
         <p className="bn text-muted">
-          {lessonInfo.titleBn} · লেভেল {lessonInfo.level}
+          {lessonInfo.titleBn} · {"chapter" in lessonInfo ? `অধ্যায় ${bn(lessonInfo.chapter)}` : `লেভেল ${lessonInfo.level}`}
           {doneSet.has(lessonInfo.id) ? " · ✓ আগে করেছেন" : ""}
         </p>
         <button type="button" className="btn-primary px-8 py-3 text-lg" onClick={() => void startClass()} disabled={!info.ai}>
@@ -666,16 +664,16 @@ export function TeacherClass() {
         </ul>
       </section>
 
-      <LessonPicker info={info} current={lessonInfo.id} done={doneSet} onPick={setPicked} />
+      <LessonPicker classes={classes} current={lessonInfo.id} here={user?.path.chapter ?? null} done={doneSet} onPick={setPicked} />
 
       <section className="card flex flex-wrap items-center gap-4 border-violet/30 bg-gradient-to-r from-violet-soft to-white">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-violet text-2xl text-white" aria-hidden>
           🎯
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-[1_1_14rem]">
           <span className="block text-lg font-bold">সাপ্তাহিক লেভেল চেক (৫ মিনিট)</span>
           <span className="bn block text-sm text-muted">
-            ম্যাডাম ৭টা প্রশ্ন করবেন, সহজ থেকে কঠিন। শেষে জানাবেন আপনি এখন কোন লেভেলে (A1, A2, B1…), কোথায় ভালো আর কোথায় কাজ করতে হবে। সপ্তাহে একবার দিন, উন্নতি নিজেই দেখবেন।
+            ম্যাডাম {bn(info.check.questions)}টা প্রশ্ন করবেন, সহজ থেকে কঠিন। শেষে জানাবেন আপনি এখন কোন লেভেলে (A1, A2, B1…), কোথায় ভালো আর কোথায় কাজ করতে হবে। সপ্তাহে একবার দিন, উন্নতি নিজেই দেখবেন।
           </span>
         </span>
         <button
@@ -827,37 +825,44 @@ export function TeacherClass() {
 
 // ---------- Choosing a class ----------
 
-function LessonPicker({ info, current, done, onPick }: { info: TeacherInfo; current: string; done: Set<string>; onPick: (id: string) => void }) {
-  const [tab, setTab] = useState<"days" | "grammar">(current.startsWith("g-") ? "grammar" : "days");
-  const list = tab === "days" ? info.days : info.grammar;
+function LessonPicker({
+  classes,
+  current,
+  here,
+  done,
+  onPick,
+}: {
+  classes: ClassInfo[];
+  current: string;
+  /** The learner's chapter. */
+  here: number | null;
+  done: Set<string>;
+  onPick: (id: string) => void;
+}) {
+  const titles = new Map(useLevels()?.flatMap((l) => l.chapters).map((c) => [c.n, c.titleBn]));
+  const chapters = [...new Set(classes.map((c) => c.chapter))];
+  const [picked, setPicked] = useState<number | null>(null);
+  // The chapter of the class shown above, until the learner looks into another one.
+  const chapter = picked ?? classes.find((c) => c.id === current)?.chapter ?? here ?? chapters[0];
+  const list = classes.filter((c) => c.chapter === chapter);
   return (
     <section className="card">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">📚 অন্য ক্লাস বেছে নিন</h2>
-        <div className="flex rounded-lg border border-line p-1 text-sm" role="tablist">
-          {(
-            [
-              ["days", "৪৫ দিনের পাঠ"],
-              ["grammar", "Grammar (A1 → B1)"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={`rounded-md px-3 py-1 ${tab === id ? "bg-brand text-white" : "text-muted hover:text-ink"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <label className="w-full text-sm sm:w-auto">
+          <span className="sr-only">অধ্যায়</span>
+          <select className="w-full rounded-xl border border-line bg-white px-3 py-2" value={chapter} onChange={(e) => setPicked(Number(e.target.value))}>
+            {chapters.map((n) => (
+              <option key={n} value={n}>
+                অধ্যায় {bn(n)}
+                {titles.has(n) ? `: ${titles.get(n)}` : ""}
+                {n === here ? " (এখন)" : ""}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <p className="bn mt-1 text-sm text-muted">
-        {tab === "days" ? "প্ল্যানের যেকোনো দিনের পাঠ শিক্ষকের সাথে করুন।" : "৪৫ দিনের পরেও চালিয়ে যান: B1 (intermediate) পর্যন্ত সব grammar ক্লাস।"}
-      </p>
-      <ul className="mt-3 grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {list.map((l) => (
           <li key={l.id}>
             <button
@@ -872,7 +877,7 @@ function LessonPicker({ info, current, done, onPick }: { info: TeacherInfo; curr
               }`}
             >
               <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done.has(l.id) ? "bg-good text-white" : "bg-paper text-muted"}`}>
-                {done.has(l.id) ? "✓" : l.level.replace("–", "")}
+                {done.has(l.id) ? "✓" : l.id.startsWith("g-") ? "🧠" : "📘"}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{l.title}</span>
@@ -1212,7 +1217,7 @@ function InClass(props: {
 
 // ---------- After the class ----------
 
-function Summary({ cls, info, onAgain, onNext }: { cls: Class; info: TeacherInfo; onAgain: () => void; onNext?: () => void }) {
+function Summary({ cls, info, chapter, onAgain, onNext }: { cls: Class; info: TeacherInfo; chapter?: number; onAgain: () => void; onNext?: () => void }) {
   const { user } = useLearner();
   const { answers, correct } = scoreOf(cls);
   const fixes = cls.lines.filter((l): l is Extract<TeacherLine, { role: "user" }> => l.role === "user" && !!l.corrected);
@@ -1295,16 +1300,21 @@ function Summary({ cls, info, onAgain, onNext }: { cls: Class; info: TeacherInfo
       <div className="card">
         <h2 className="font-bold">এরপর কী করবেন?</h2>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Link href={`/partner${day ? `?day=${day}` : ""}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
+          <Link href={`/partner${day ? `?day=${day}` : chapter ? `?chapter=${chapter}` : ""}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
             <span className="font-semibold">📞 বন্ধুর সাথে কথা বলে কাজে লাগান</span>
             <span className="bn block text-sm text-muted">আজ যা শিখলেন, পার্টনারের সাথে গল্পে ব্যবহার করুন।</span>
           </Link>
           {day ? (
-            <Link href={`/day/${day}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
-              <span className="font-semibold">📖 Day {bn(Number(day))}-এর পাঠ</span>
+            <Link href={`/lesson/${day}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
+              <span className="font-semibold">📖 পাঠ {bn(Number(day))} খুলুন</span>
               <span className="bn block text-sm text-muted">শব্দ, অনুশীলন আর চেকলিস্ট শেষ করুন।</span>
             </Link>
-          ) : null}
+          ) : (
+            <Link href={`/grammar/${cls.lesson.replace(/^g-/, "")}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
+              <span className="font-semibold">🧠 এই টপিকের পাঠ আর quiz</span>
+              <span className="bn block text-sm text-muted">নিয়মটা লেখায় আর একবার দেখে নিজেকে যাচাই করুন।</span>
+            </Link>
+          )}
         </div>
       </div>
 

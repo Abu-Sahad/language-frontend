@@ -90,7 +90,7 @@ export default async function SoundPage({ params }: PageProps<"/sounds/[id]">) {
           </Link>
         ) : (
           <Link href="/levels" className="btn-primary">
-            লেভেল রোডম্যাপ →
+            সূচিপত্র →
           </Link>
         )}
       </nav>

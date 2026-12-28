@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import { HardSoundsCard } from "@/components/HardSounds";
 import { DoneCheck, DoneCount } from "@/components/LessonQuiz";
 import { getSounds } from "@/lib/api";
@@ -22,7 +23,7 @@ export default async function SoundsPage() {
         path="/sounds"
         title="উচ্চারণ অনুশীলন"
         aside={<DoneCount kind="sounds" total={sounds.length} />}
-        intro={<>বাংলাভাষীদের জন্য সবচেয়ে কঠিন {sounds.length}টা ধ্বনি। প্রতিটা পাঠে মুখ কীভাবে নাড়াবেন তা বাংলায় বোঝানো আছে, তারপর শুনে বাছাইয়ের খেলা, শেষে নিজে বলে যাচাই। দিনে একটা পাঠ, ১০ মিনিট।</>}
+        intro={<>বাংলাভাষীদের জন্য সবচেয়ে কঠিন {bnNum(sounds.length)}টা ধ্বনি। প্রতিটা পাঠে মুখ কীভাবে নাড়াবেন তা বাংলায় বোঝানো আছে, তারপর শুনে বাছাইয়ের খেলা, শেষে নিজে বলে যাচাই। দিনে একটা পাঠ, ১০ মিনিট।</>}
       />
       <HardSoundsCard />
 

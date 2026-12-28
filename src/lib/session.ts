@@ -1,13 +1,14 @@
-import { nextDayFor } from "@/components/ContinueCard";
-import type { PlanItem, User } from "./types";
+import { bnNum as bn } from "./bn";
+import { STEP_KIND } from "./levelProgress";
+import type { PathUnit, PlanItem, User } from "./types";
 
-// Today's study session: the steps a learner goes through each day, in an
-// order that works (warm up, learn with the teacher, the day's lesson, fix
-// old mistakes, then use it all in a real conversation). Each step knows
-// from the learner's data whether it's done.
+// Today's study session, step by step: old words first, then the new lessons
+// of the learner's chapter (user.path, worked out by the server), a class on
+// one of them with the teacher, old mistakes, and at last a call where it all
+// gets used. Each step knows from the learner's data whether it's done.
 
 export type SessionStep = {
-  id: "review" | "words" | "class" | "lesson" | "mistakes" | "partner" | "plan" | "journal";
+  id: string;
   icon: string;
   title: string;
   sub: string;
@@ -19,104 +20,133 @@ export type SessionStep = {
   progress?: number;
 };
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
+/** Words to revise in a day, however many are due: more is tiring and leaves no time for new lessons. */
+const REVIEW_ENOUGH = 40;
+/** Answers in a class or a call, and mistakes put right, that make the step done. */
+const CLASS_ENOUGH = 8;
+const TALK_ENOUGH = 5;
+const MISTAKES_ENOUGH = 5;
 
-/** The plan day today's session is about: one finished today, else the next one to do. */
-export function sessionDay(user: User) {
-  const todayStr = new Date().toDateString();
-  const finishedToday = Object.entries(user.progress)
-    .filter(([, d]) => d.status === "done" && d.updatedAt && new Date(d.updatedAt).toDateString() === todayStr)
-    .map(([n]) => Number(n))
-    .sort((a, b) => b - a)[0];
-  return { day: finishedToday ?? nextDayFor(user), finishedToday: finishedToday !== undefined };
+const UNIT_KIND = { ...STEP_KIND, chapter: { icon: "🏁", bn: "টেস্ট" }, level: { icon: "🏁", bn: "টেস্ট" } };
+const TEST_SUB = { chapter: "এই অধ্যায়ে যা শিখলেন, মিলিয়ে দেখুন", level: "পাস করলে পরের লেভেল" };
+
+/** One of today's lessons as a step; a full lesson makes two, its words and the rest. */
+function unitSteps(user: User, u: PathUnit): SessionStep[] {
+  if (u.lesson) {
+    const [learnt, target] = user.stats.wordDays?.[String(u.lesson)] ?? [0, user.stats.wordGoal ?? 10];
+    const p = user.progress[u.lesson];
+    const ticked = p?.tasks.filter(Boolean).length ?? 0;
+    const total = p?.tasks.length ?? 0;
+    const wordsDone = u.done || learnt >= target;
+    // Lessons 7, 14 … 42 and 45 go over the words of the lessons before.
+    const again = u.lesson % 7 === 0 || u.lesson === 45;
+    const words: SessionStep = {
+      id: `${u.id}:words`,
+      icon: "📚",
+      title: again ? `পাঠ ${bn(u.lesson)}-এর শব্দ-রিভিশন` : `পাঠ ${bn(u.lesson)}-এর শব্দ`,
+      sub: wordsDone
+        ? "শব্দগুলো শেখা হয়ে গেছে"
+        : learnt
+          ? `${bn(learnt)}/${bn(target)} হয়েছে, বাকিগুলো শিখুন`
+          : again
+            ? `আগের ${bn(target)}টা শব্দ মনে করে বলুন`
+            : `${bn(target)}টা শব্দ: দেখুন → চিনুন → মনে করে বলুন`,
+      href: `/daily-words?day=${u.lesson}`,
+      minutes: 10,
+      done: wordsDone,
+      progress: target ? learnt / target : 0,
+    };
+    const lesson: SessionStep = {
+      id: u.id,
+      icon: UNIT_KIND.plan.icon,
+      title: `পাঠ ${bn(u.lesson)}: ${u.labelBn}`,
+      sub: u.done ? "চেকলিস্টের সব কাজ শেষ" : ticked ? `${bn(ticked)}/${bn(total)} কাজ হয়েছে, বাকিটা শেষ করুন` : "নিয়ম, কথোপকথন, অনুশীলন আর চেকলিস্ট",
+      href: u.href,
+      minutes: 20,
+      done: u.done,
+      progress: total ? ticked / total : 0,
+    };
+    return target > 0 ? [words, lesson] : [lesson];
+  }
+  const { icon, bn: kindBn } = UNIT_KIND[u.kind];
+  const step = { id: u.id, icon, href: u.href, minutes: u.minutes, done: u.done };
+  if (u.kind === "chapter" || u.kind === "level") return [{ ...step, title: u.labelBn ?? u.label, sub: TEST_SUB[u.kind] }];
+  return [{ ...step, title: u.label, sub: u.labelBn ? `${kindBn} · ${u.labelBn}` : kindBn }];
 }
 
-export function sessionSteps(user: User, dayTitle?: string): SessionStep[] {
-  const t = user.stats.today ?? { xp: 0, reviews: 0, talk: 0, chat: 0, journal: 0 };
-  const { day, finishedToday } = sessionDay(user);
-  const p = user.progress[day];
-  const ticked = p?.tasks.filter(Boolean).length ?? 0;
-  const total = p?.tasks.length ?? 0;
-  const due = user.stats.wordsDue;
-  const classDone = !!user.done.class?.includes(`day-${day}`) || (t.teacher ?? 0) >= 8;
-  const open = user.stats.mistakesOpen ?? 0;
+export function sessionSteps(user: User): SessionStep[] {
+  const { stats, path } = user;
+  const t = stats.today ?? { xp: 0, reviews: 0, talk: 0, chat: 0, journal: 0 };
   const steps: SessionStep[] = [];
 
-  if (user.stats.wordsStarted > 0) {
+  const toReview = Math.min(stats.wordsDue, Math.max(0, REVIEW_ENOUGH - t.reviews));
+  if (toReview || t.reviews) {
     steps.push({
       id: "review",
       icon: "🔁",
       title: "শব্দ রিভিশন",
-      sub: due > 0 ? `${bn(due)}টা শব্দ আজ দেখার কথা${t.reviews ? ` · ${bn(t.reviews)}টা হয়েছে` : ""}` : t.reviews ? `আজ ${bn(t.reviews)}টা শব্দ রিভিশন হয়েছে` : "আজ কোনো শব্দ বাকি নেই",
+      sub: toReview ? `${bn(toReview)}টা শব্দ আজ দেখার কথা${t.reviews ? ` · ${bn(t.reviews)}টা হয়েছে` : ""}` : `আজ ${bn(t.reviews)}টা শব্দ রিভিশন হয়েছে`,
       href: "/review",
-      minutes: 5,
-      done: due === 0,
+      minutes: Math.max(2, Math.ceil(toReview / 8)),
+      done: toReview === 0,
+      progress: t.reviews / (t.reviews + toReview),
     });
   }
-  const [wordsDone, wordsTarget] = user.stats.wordDays?.[String(day)] ?? [0, user.stats.wordGoal ?? 10];
-  // Days 7, 14 … 42 and 45 are word-review days.
-  const wordReview = day % 7 === 0 || day === 45;
-  if (wordsTarget > 0) {
+
+  steps.push(...path.today.flatMap((u) => unitSteps(user, u)));
+
+  if (path.class) {
+    const answers = t.teacher ?? 0;
+    const done = path.class.done || answers >= CLASS_ENOUGH;
+    const lesson = path.class.id.match(/^day-(\d+)$/)?.[1];
     steps.push({
-      id: "words",
-      icon: "📚",
-      title: wordReview ? `সপ্তাহের শব্দ-রিভিশন: Day ${bn(day)}` : `আজকের শব্দ: Day ${bn(day)}`,
-      sub:
-        wordsDone >= wordsTarget
-          ? `${bn(wordsTarget)}টা শব্দই শেখা হয়ে গেছে`
-          : wordsDone
-            ? `${bn(wordsDone)}/${bn(wordsTarget)} শেখা হয়েছে, বাকিগুলো শিখুন`
-            : wordReview
-              ? `${bn(wordsTarget)}টা শব্দ মনে করে বলুন`
-              : `${bn(wordsTarget)}টা শব্দ: দেখুন → চিনুন → মনে করে বলুন`,
-      href: `/daily-words?day=${day}`,
-      minutes: 10,
-      done: wordsDone >= wordsTarget,
-      progress: wordsTarget ? wordsDone / wordsTarget : 0,
+      id: "class",
+      icon: "👩‍🏫",
+      title: `শিক্ষকের ক্লাস: ${lesson ? `পাঠ ${bn(Number(lesson))}` : path.class.label}`,
+      sub: done ? "আজকের ক্লাস হয়ে গেছে" : answers ? `${bn(answers)}টা উত্তর দিয়েছেন, ক্লাস শেষ করুন` : "ম্যাডাম বাংলায় বুঝিয়ে মুখে অনুশীলন করাবেন",
+      href: path.class.href,
+      minutes: 15,
+      done,
     });
   }
-  steps.push({
-    id: "class",
-    icon: "👩‍🏫",
-    title: `শিক্ষকের সাথে ক্লাস: Day ${bn(day)}`,
-    sub: classDone ? "আজকের ক্লাস হয়ে গেছে" : (t.teacher ?? 0) > 0 ? `${bn(t.teacher ?? 0)}টা উত্তর দিয়েছেন, ক্লাস শেষ করুন` : "ম্যাডাম বাংলায় বুঝিয়ে মুখে অনুশীলন করাবেন",
-    href: `/teacher?lesson=day-${day}`,
-    minutes: 15,
-    done: classDone,
-  });
-  steps.push({
-    id: "lesson",
-    icon: "📖",
-    title: finishedToday ? `Day ${bn(day)} শেষ করেছেন 🎉` : `Day ${bn(day)}${dayTitle ? `: ${dayTitle}` : ""}`,
-    sub: finishedToday ? "চেকলিস্টের সব কাজ শেষ" : total ? `${bn(ticked)}/${bn(total)} কাজ হয়েছে, বাকিটা শেষ করুন` : "শব্দ, অনুশীলন আর চেকলিস্ট",
-    href: `/day/${day}`,
-    minutes: 20,
-    done: p?.status === "done",
-    progress: total ? ticked / total : 0,
-  });
-  if (open > 0) {
+
+  const open = stats.mistakesOpen ?? 0;
+  const fixed = t.mistakes ?? 0;
+  if (open || fixed) {
+    const toFix = Math.min(open, Math.max(0, MISTAKES_ENOUGH - fixed));
     steps.push({
       id: "mistakes",
       icon: "📕",
       title: "ভুলের খাতা",
-      sub: `${bn(open)}টা বাক্য ঠিক করে বলা বাকি`,
+      sub: toFix ? `নিজের ${bn(toFix)}টা ভুল বাক্য এবার ঠিক করে বলুন` : `আজ ${bn(fixed)}টা ভুল ঠিক করে বলেছেন`,
       href: "/mistakes",
       minutes: 5,
-      done: false,
+      done: toFix === 0,
+      progress: fixed / (fixed + toFix),
     });
   }
+
   steps.push({
     id: "partner",
     icon: "📞",
     title: "বন্ধুর সাথে ৫ মিনিট কথা",
-    sub: t.talk >= 5 ? `আজ ${bn(t.talk)}টা উত্তর দিয়েছেন` : t.talk ? `${bn(t.talk)}টা উত্তর, আর একটু বলুন` : "আজ যা শিখলেন, আসল কথায় ব্যবহার করুন",
-    href: `/partner?day=${day}`,
+    sub:
+      t.talk >= TALK_ENOUGH
+        ? `আজ ${bn(t.talk)}টা উত্তর দিয়েছেন`
+        : t.talk
+          ? `${bn(t.talk)}টা উত্তর, আর একটু বলুন`
+          : path.call.labelBn
+            ? `বিষয়: ${path.call.labelBn}`
+            : "আজ যা শিখলেন, আসল কথায় ব্যবহার করুন",
+    href: path.call.href,
     minutes: 7,
-    done: t.talk >= 5,
+    done: t.talk >= TALK_ENOUGH,
+    bonus: path.call.optional,
   });
-  const plan = user.stats.plan?.items ?? [];
-  const nextItem = plan.find((it) => !planItemDone(user, it));
+
+  const plan = stats.plan?.items ?? [];
   if (plan.length) {
+    const nextItem = plan.find((it) => !planItemDone(user, it));
     const doneCount = plan.filter((it) => planItemDone(user, it)).length;
     steps.push({
       id: "plan",
@@ -133,7 +163,7 @@ export function sessionSteps(user: User, dayTitle?: string): SessionStep[] {
     id: "journal",
     icon: "✍️",
     title: "ডায়েরিতে ৩–৫ লাইন",
-    sub: t.journal ? "আজকের লেখা হয়ে গেছে" : "বোনাস: নিজের দিনের কথা লিখুন, AI ভুল ধরে দেবে",
+    sub: t.journal ? "আজকের লেখা হয়ে গেছে" : (path.write ?? "নিজের দিনের কথা লিখুন, AI ভুল ধরে দেবে"),
     href: "/journal",
     minutes: 5,
     done: t.journal > 0,
@@ -142,9 +172,12 @@ export function sessionSteps(user: User, dayTitle?: string): SessionStep[] {
   return steps;
 }
 
+/** The step to do now: the first one that isn't done, extras aside. */
+export const currentStep = (steps: SessionStep[]) => steps.find((s) => !s.done && !s.bonus) ?? null;
+
 const PLAN_DONE: Record<PlanItem["kind"], keyof User["done"]> = { class: "class", scenario: "scenario", sound: "sounds", shadow: "conversation" };
 /** Whether a weekly-plan item is finished, from the learner's done lists. */
 export const planItemDone = (user: User, item: PlanItem) => !!user.done[PLAN_DONE[item.kind]]?.includes(item.id);
 
 /** Path part of a step's link, to tell whether the learner is on that step's page. */
-export const stepPath = (s: SessionStep) => s.href.split("?")[0];
+export const stepPath = (s: SessionStep) => s.href.split(/[?#]/)[0];

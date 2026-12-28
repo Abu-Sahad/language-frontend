@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LevelGroups } from "@/components/LevelGroups";
 import { DoneCheck, DoneCount } from "@/components/LessonQuiz";
+import { bnNum } from "@/lib/bn";
 import { getStories } from "@/lib/api";
 import { chipFor } from "@/lib/cefr";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,7 +18,7 @@ export default async function ReadingPage() {
         path="/reading"
         title="ছোট গল্প: পড়ুন ও শুনুন"
         aside={<DoneCount kind="reading" total={stories.length} />}
-        intro={<>{stories.length}টা গল্প, লেভেল অনুযায়ী সাজানো। নিজের লেভেলের গল্প বেছে নিন: প্রথমে বাংলা ছাড়া পড়ার চেষ্টা করুন, না বুঝলে বাক্যে চাপ দিন। শেষে ৩টা প্রশ্ন।</>}
+        intro={<>{bnNum(stories.length)}টা গল্প, লেভেল অনুযায়ী সাজানো। নিজের লেভেলের গল্প বেছে নিন: প্রথমে বাংলা ছাড়া পড়ার চেষ্টা করুন, না বুঝলে বাক্যে চাপ দিন। শেষে ৩টা প্রশ্ন।</>}
       />
       <LevelGroups
         items={stories}
@@ -36,7 +37,7 @@ export default async function ReadingPage() {
               <p className="bn text-sm text-muted">{s.titleBn}</p>
               <p className="mt-auto pt-3 text-xs text-muted">
                 <span className={`chip mr-1 ${chipFor(s.level)}`}>{s.level}</span>
-                {s.words} শব্দ{s.day ? ` · Day ${s.day}+` : ""}
+                {bnNum(s.words)} শব্দ{s.day ? ` · পাঠ ${bnNum(s.day)}+` : ""}
               </p>
             </Link>
           </li>

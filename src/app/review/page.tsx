@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { nextDayFor } from "@/components/ContinueCard";
 import { useLearner } from "@/components/LearnerProvider";
 import { SpeakButton, speak } from "@/components/SpeakButton";
 import { addToDeck, answerReview, getReview } from "@/lib/api";
-import type { DeckSummary, MemorySummary, ReviewWord, User } from "@/lib/types";
+import { bnNum } from "@/lib/bn";
+import { blankOut } from "@/lib/judgeWord";
+import { currentStep, sessionSteps } from "@/lib/session";
+import type { DeckSummary, LevelStep, MemorySummary, ReviewWord, User } from "@/lib/types";
+import { useLevels } from "@/lib/useLevels";
 import { PageHeader } from "@/components/PageHeader";
 
 const BOX_LABELS = ["নতুন", "ধাপ ১", "ধাপ ২", "ধাপ ৩", "ধাপ ৪", "ধাপ ৫", "আয়ত্তে"];
-const bnNum = (n: number) => n.toLocaleString("bn-BD");
+/** Lessons that bring words with them. */
+const WITH_WORDS: LevelStep["kind"][] = ["words", "basics", "plan"];
 
 export default function ReviewPage() {
   const { user, loading } = useLearner();
@@ -21,10 +25,10 @@ export default function ReviewPage() {
         path="/review"
         icon="🔁"
         title="আজকের রিভিশন"
-        intro="একটা ML মডেল হিসাব করে কোন শব্দ আপনি কবে ভুলে যাবেন, আর ঠিক ভোলার আগে (যখন মনে থাকার সম্ভাবনা ৯০%-এ নামে) সেটা ফিরিয়ে আনে। যেটা ভোলার ঝুঁকি বেশি সেটা আগে আসে, যেটা পারেন না সেটা কালই আবার। প্রতিদিন শুধু এখানে যা আসে, সেটুকু করলেই শব্দ মনে থাকবে।"
+        intro="যে শব্দগুলো ভোলার সময় হয়ে এসেছে, আজ শুধু সেগুলো। রোজ এটুকু করলেই শব্দ মনে থাকবে; যেটা পারবেন না, সেটা কাল আবার আসবে।"
       >
         <Link href="/daily-words" className="btn-ghost mt-4 text-sm">
-          📚 নতুন শব্দ শিখুন: দৈনিক শব্দের কাজ →
+          📚 নতুন শব্দ শিখুন: আজকের শব্দ →
         </Link>
       </PageHeader>
       {loading ? (
@@ -57,7 +61,7 @@ function Review({ user }: { user: User }) {
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState({ right: 0, wrong: 0, xp: 0 });
-  const [upTo, setUpTo] = useState(() => Math.max(1, nextDayFor(user) - 1));
+  const [added, setAdded] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,10 +78,12 @@ function Review({ user }: { user: User }) {
     };
   }, [user.id]);
 
-  async function fillDeck() {
+  async function fillDeck(chapter: number) {
     setBusy(true);
+    setAdded(null);
     try {
-      const r = await addToDeck(user.id, upTo);
+      const r = await addToDeck(user.id, chapter);
+      setAdded(r.added ? `অধ্যায় ${bnNum(chapter)}-এর ${bnNum(r.added)}টা শব্দ যোগ হয়েছে।` : `অধ্যায় ${bnNum(chapter)}-এর সব শব্দ আগে থেকেই আপনার তালিকায় আছে।`);
       setQueue(r.due);
       setDeck(r.deck);
       setMemory(r.memory);
@@ -133,7 +139,9 @@ function Review({ user }: { user: User }) {
 
   const deckSize = deck.boxes.reduce((a, b) => a + b, 0);
   const card = queue[0];
+  const blank = card?.example ? blankOut(card.example, card.en) : null;
   const answered = session.right + session.wrong;
+  const next = currentStep(sessionSteps(user).filter((s) => s.id !== "review"));
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -142,21 +150,22 @@ function Review({ user }: { user: User }) {
           <div className="card">
             <p className="text-lg font-semibold">আপনার রিভিশন তালিকা এখনো খালি</p>
             <p className="bn mt-1 text-muted">
-              কোনো দিনের চেকলিস্টে টিক দিলে সেই দিনের শব্দ নিজে থেকেই এখানে আসবে। অথবা এখনই যোগ করুন:
+              যে শব্দ শিখবেন (আজকের শব্দ, শব্দের প্যাক, পাঠ), সেগুলো নিজে থেকেই এখানে আসবে। আগে থেকে জানা অধ্যায়ের শব্দ ঝালাই করতে চাইলে এখনই যোগ করুন:
             </p>
-            <DeckFiller upTo={upTo} setUpTo={setUpTo} onFill={fillDeck} busy={busy} />
+            <DeckFiller here={user.path.chapter} onFill={fillDeck} busy={busy} note={added} />
           </div>
         ) : card ? (
           <div className="card text-center">
             <div className="flex items-center justify-between text-sm text-muted">
-              <span>বাকি {queue.length}টা</span>
+              <span>বাকি {bnNum(queue.length)}টা</span>
               <span className="chip bg-paper">
                 {card.again ? "আবার" : card.recall != null ? `মনে থাকার সম্ভাবনা ${bnNum(card.recall)}%` : BOX_LABELS[card.box]} ·{" "}
-                {card.day ? `Day ${card.day}` : "চ্যাট থেকে"}
+                {card.day ? `পাঠ ${bnNum(card.day)}` : (card.from ?? "নিজের শব্দ")}
               </span>
             </div>
             <p className="mt-8 text-sm text-muted">ইংরেজিতে কী হবে?</p>
             <p className="bn mt-1 text-4xl font-bold">{card.bn}</p>
+            {blank && !shown ? <p className="mt-3 text-ink/80">“{blank}”</p> : null}
             {shown ? (
               <div className="animate-pop mt-6">
                 <p className="text-4xl font-bold text-brand">{card.en}</p>
@@ -164,6 +173,12 @@ function Review({ user }: { user: User }) {
                   <SpeakButton text={card.en} />
                   <SpeakButton text={card.en} slow />
                 </div>
+                {card.example ? (
+                  <p className="mt-2 flex items-center justify-center gap-1 text-ink/80">
+                    <span>“{card.example}”</span>
+                    <SpeakButton text={card.example} />
+                  </p>
+                ) : null}
                 <p className="mt-4 text-sm text-muted">মনে মনে যা ভেবেছিলেন, তার সাথে মিলল?</p>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   <button type="button" disabled={busy} onClick={() => void answer(false)} className="btn-bad py-3 text-lg">
@@ -197,7 +212,7 @@ function Review({ user }: { user: User }) {
             </h2>
             {answered > 0 ? (
               <p className="mt-2 text-muted">
-                {session.right}টা পেরেছেন, {session.wrong}টা কাল আবার আসবে · +{session.xp} XP
+                {bnNum(session.right)}টা পেরেছেন, {bnNum(session.wrong)}টা কাল আবার আসবে · +{bnNum(session.xp)} XP
               </p>
             ) : (
               <p className="mt-2 text-muted">আজ কোনো শব্দ বাকি নেই। কাল আবার আসুন।</p>
@@ -205,14 +220,16 @@ function Review({ user }: { user: User }) {
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               {user.stats.wordsDue > 0 ? (
                 <button type="button" disabled={busy} onClick={() => void loadMore()} className="btn-primary">
-                  আরও {user.stats.wordsDue}টা শব্দ বাকি — চালিয়ে যান
+                  আরও {bnNum(user.stats.wordsDue)}টা শব্দ বাকি — চালিয়ে যান
                 </button>
               ) : null}
-              <Link href="/practice/sentence" className={user.stats.wordsDue > 0 ? "btn-ghost" : "btn-primary"}>
+              {next ? (
+                <Link href={next.href} className={user.stats.wordsDue > 0 ? "btn-ghost" : "btn-primary"}>
+                  আজকের পরের কাজ: {next.icon} {next.title} →
+                </Link>
+              ) : null}
+              <Link href="/practice/sentence" className={next || user.stats.wordsDue > 0 ? "btn-ghost" : "btn-primary"}>
                 বাক্য সাজাও খেলুন
-              </Link>
-              <Link href={`/day/${nextDayFor(user)}`} className="btn-ghost">
-                Day {nextDayFor(user)}-এ যান
               </Link>
             </div>
           </div>
@@ -220,7 +237,7 @@ function Review({ user }: { user: User }) {
 
         {answered > 0 && card ? (
           <p className="text-center text-sm text-muted">
-            এই বসায়: ✓ {session.right} · ✗ {session.wrong} · +{session.xp} XP
+            এই বসায়: ✓ {bnNum(session.right)} · ✗ {bnNum(session.wrong)} · +{bnNum(session.xp)} XP
             {lastNext ? (
               <>
                 <br />“{lastNext.en}” আবার আসবে {bnNum(lastNext.days)} দিন পরে
@@ -234,13 +251,13 @@ function Review({ user }: { user: User }) {
         {memory && memory.words > 0 ? <MemoryCard memory={memory} /> : null}
         <div className="card">
           <h2 className="font-semibold">আপনার শব্দের বাক্স</h2>
-          <p className="mt-1 text-sm text-muted">মোট {deckSize}টা শব্দ। ডানে যত যায়, তত পাকা।</p>
+          <p className="mt-1 text-sm text-muted">মোট {bnNum(deckSize)}টা শব্দ। ডানে যত যায়, তত পাকা।</p>
           <div className="mt-4 flex h-32 items-end gap-1.5">
             {deck.boxes.map((n, box) => {
               const max = Math.max(1, ...deck.boxes);
               return (
                 <div key={box} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="text-xs font-semibold">{n}</span>
+                  <span className="text-xs font-semibold">{bnNum(n)}</span>
                   <div
                     className={`w-full rounded-t-md ${box === 6 ? "bg-good" : box === 0 ? "bg-line" : "bg-brand"}`}
                     style={{ height: `${Math.max(4, (n / max) * 88)}px`, opacity: box === 0 || box === 6 ? 1 : 0.4 + box * 0.12 }}
@@ -267,7 +284,7 @@ function Review({ user }: { user: User }) {
                   <span className="text-muted">
                     {new Date(`${u.date}T00:00:00`).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "short" })}
                   </span>
-                  <span className="font-semibold">{u.n}টা শব্দ</span>
+                  <span className="font-semibold">{bnNum(u.n)}টা শব্দ</span>
                 </li>
               ))}
             </ul>
@@ -276,8 +293,8 @@ function Review({ user }: { user: User }) {
 
         {deckSize > 0 ? (
           <details className="card">
-            <summary className="cursor-pointer font-semibold">আরও দিনের শব্দ যোগ করুন</summary>
-            <DeckFiller upTo={upTo} setUpTo={setUpTo} onFill={fillDeck} busy={busy} />
+            <summary className="cursor-pointer font-semibold">অন্য অধ্যায়ের শব্দ যোগ করুন</summary>
+            <DeckFiller here={user.path.chapter} onFill={fillDeck} busy={busy} note={added} />
           </details>
         ) : null}
       </aside>
@@ -319,36 +336,35 @@ function MemoryCard({ memory }: { memory: MemorySummary }) {
   );
 }
 
-function DeckFiller({
-  upTo,
-  setUpTo,
-  onFill,
-  busy,
-}: {
-  upTo: number;
-  setUpTo: (n: number) => void;
-  onFill: () => void;
-  busy: boolean;
-}) {
+function DeckFiller({ here, onFill, busy, note }: { here: number | null; onFill: (chapter: number) => void; busy: boolean; note: string | null }) {
+  const levels = useLevels();
+  const [picked, setPicked] = useState<number | null>(null);
+  const chapters = levels?.flatMap((l) => l.chapters).filter((c) => c.steps.some((s) => WITH_WORDS.includes(s.kind))) ?? [];
+  if (!chapters.length) return null;
+  // The chapter just left behind, unless the learner picks another.
+  const chosen = picked ?? (chapters.findLast((c) => c.n < (here ?? Infinity)) ?? chapters[0]).n;
   return (
-    <div className="mt-3 flex flex-wrap items-end gap-3">
-      <label className="block">
-        <span className="text-sm text-muted">Day 1 থেকে</span>
-        <select
-          value={upTo}
-          onChange={(e) => setUpTo(Number(e.target.value))}
-          className="mt-1 block rounded-xl border border-line bg-white px-3 py-2"
-        >
-          {Array.from({ length: 45 }, (_, i) => i + 1).map((d) => (
-            <option key={d} value={d}>
-              Day {d} পর্যন্ত
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="button" disabled={busy} onClick={onFill} className="btn-primary">
-        শব্দ যোগ করুন
-      </button>
-    </div>
+    <>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="block min-w-0">
+          <span className="text-sm text-muted">কোন অধ্যায়ের শব্দ</span>
+          <select value={chosen} onChange={(e) => setPicked(Number(e.target.value))} className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2">
+            {chapters.map((c) => (
+              <option key={c.n} value={c.n}>
+                অধ্যায় {bnNum(c.n)}: {c.titleBn}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" disabled={busy} onClick={() => onFill(chosen)} className="btn-primary">
+          শব্দ যোগ করুন
+        </button>
+      </div>
+      {note ? (
+        <p className="bn mt-2 text-sm font-semibold text-good" role="status">
+          {note}
+        </p>
+      ) : null}
+    </>
   );
 }

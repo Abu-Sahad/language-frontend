@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLearner } from "./LearnerProvider";
 
-// A bar that stays under the site menu on the Day page: how much of today's
+// A bar that stays under the site menu on the lesson page: how much of today's
 // checklist is done, and one tap to jump to each part of the lesson.
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
@@ -73,7 +73,7 @@ export function DayNav({ day, sections, total }: { day: number; sections: DaySec
             </span>
           </span>
           <span className="hidden text-sm leading-tight sm:block">
-            <span className="block font-semibold">Day {bn(day)}</span>
+            <span className="block font-semibold">পাঠ {bn(day)}</span>
             <span className="text-muted">
               {user ? `${bn(ticked)}/${bn(total)} কাজ` : "চেকলিস্ট"}
             </span>

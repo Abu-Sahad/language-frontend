@@ -7,6 +7,7 @@ import { BarList, ColumnChart, LineChart, LineLegend, SERIES, SERIES_2, shortDat
 import { SpeakingMLCard } from "@/components/SpeakingMLCard";
 import { SpeakingPlanCard } from "@/components/SpeakingPlanCard";
 import { useStoredState } from "@/lib/useStoredState";
+import { bnNum } from "@/lib/bn";
 import { getSpeakingML, getSpeakingStats } from "@/lib/api";
 import type { SpeakingML, SpeakingRange, SpeakingStats } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
@@ -153,7 +154,7 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
         <Stat
           label="Speaking স্কোর"
           value={data.score ?? "—"}
-          sub={growth ? `${growth.perWeek >= 0 ? "▲" : "▼"} সপ্তাহে ${growth.perWeek >= 0 ? "+" : ""}${growth.perWeek}` : lastTwo.length < 2 ? "আরও ক'দিন লাগবে" : ""}
+          sub={growth ? `${growth.perWeek >= 0 ? "▲ +" : "▼ "}${bnNum(growth.perWeek)} সপ্তাহে` : lastTwo.length < 2 ? "আরও ক'দিন লাগবে" : ""}
           hint="১০০-র মধ্যে, শেষ কয়েক দিনের গড় (EMA)"
         />
         {ml?.ready && ml.level ? (
@@ -165,10 +166,10 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
             sub={data.level ? `${LEVEL_BN[data.level.level]} · ${SURE_BN[data.level.sure]}` : ""}
           />
         )}
-        <Stat label="উত্তর দিয়েছেন" value={totals.turns} sub={`${totals.spoken}টা মুখে বলা · ${totals.activeDays} দিন`} />
-        <Stat label="মুখে বলেছেন" value={`${totals.minutes} মি.`} sub={`মাইক ${totals.micUses} বার`} />
-        <Stat label="নির্ভুল উত্তর" value={totals.accuracy != null ? `${totals.accuracy}%` : "—"} sub="AI যেগুলো সংশোধন করেনি" />
-        <Stat label="গড় উত্তর" value={totals.mlu != null ? `${totals.mlu} শব্দ` : "—"} sub={totals.wpm ? `গতি ${totals.wpm} শব্দ/মিনিট` : "মাইকে বললে গতি দেখাবে"} />
+        <Stat label="উত্তর দিয়েছেন" value={totals.turns} sub={`${bnNum(totals.spoken)}টা মুখে বলা · ${bnNum(totals.activeDays)} দিন`} />
+        <Stat label="মুখে বলেছেন" value={`${bnNum(totals.minutes)} মি.`} sub={`মাইক ${bnNum(totals.micUses)} বার`} />
+        <Stat label="নির্ভুল উত্তর" value={totals.accuracy != null ? `${bnNum(totals.accuracy)}%` : "—"} sub="AI যেগুলো সংশোধন করেনি" />
+        <Stat label="গড় উত্তর" value={totals.mlu != null ? `${bnNum(totals.mlu)} শব্দ` : "—"} sub={totals.wpm ? `গতি ${bnNum(totals.wpm)} শব্দ/মিনিট` : "মাইকে বললে গতি দেখাবে"} />
       </section>
 
       <section className="card space-y-3" aria-labelledby="growth-h">
@@ -190,17 +191,17 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
         {growth ? (
           <div className="grid gap-3 rounded-xl bg-paper p-3 text-sm sm:grid-cols-3">
             <p>
-              <b className="text-ink">{growth.perWeek >= 0 ? "▲" : "▼"} সপ্তাহে {Math.abs(growth.perWeek)} পয়েন্ট</b>
+              <b className="text-ink">{growth.perWeek >= 0 ? "▲" : "▼"} সপ্তাহে {bnNum(Math.abs(growth.perWeek))} পয়েন্ট</b>
               <br />
               <span className="text-muted">{growth.perWeek >= 1 ? "উন্নতি হচ্ছে" : growth.perWeek <= -1 ? "একটু পিছিয়েছে — নিয়মিত কথা বলুন" : "প্রায় একই জায়গায়"}</span>
             </p>
             <p>
-              <b className="text-ink">৭ দিন পরে আনুমানিক {growth.forecast}</b>
+              <b className="text-ink">৭ দিন পরে আনুমানিক {bnNum(growth.forecast)}</b>
               <br />
               <span className="text-muted">এভাবে চালিয়ে গেলে (পূর্বাভাস)</span>
             </p>
             <p>
-              <b className="text-ink">মডেলের মিল {Math.round(growth.fit * 100)}%</b>
+              <b className="text-ink">মডেলের মিল {bnNum(Math.round(growth.fit * 100))}%</b>
               <br />
               <span className="text-muted">{growth.fit >= 0.5 ? "ধারা বেশ পরিষ্কার" : "দিনে দিনে ওঠানামা বেশি, তাই আনুমানিক"}</span>
             </p>
@@ -234,7 +235,7 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
                 ),
                 value: c.count,
                 note: c.trend === "down" ? "↓ কমছে" : c.trend === "up" ? "↑ বাড়ছে" : "→ একই রকম",
-                title: `${c.count}বার · প্রতি ১০ উত্তরে ${c.perTen}`,
+                title: `${bnNum(c.count)}বার · প্রতি ১০ উত্তরে ${bnNum(c.perTen)}`,
               }))}
             />
           </div>
@@ -253,7 +254,7 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
                 ),
                 value: t.count,
                 muted: !t.learned,
-                note: !t.learned ? `Day ${t.day}` : t.count === 0 ? "এখনো বলেননি" : undefined,
+                note: !t.learned ? `পাঠ ${bnNum(t.day)}` : t.count === 0 ? "এখনো বলেননি" : undefined,
               }))}
             />
           </div>
@@ -320,7 +321,7 @@ function Stat({ label, value, sub, hint }: { label: string; value: string | numb
   return (
     <div className="card p-4" title={hint}>
       <p className="text-xs text-muted">{label}</p>
-      <p className="mt-0.5 text-2xl font-bold text-ink">{value}</p>
+      <p className="mt-0.5 text-2xl font-bold text-ink">{typeof value === "number" ? bnNum(value) : value}</p>
       {sub ? <p className="mt-0.5 text-xs text-muted">{sub}</p> : null}
     </div>
   );

@@ -1,5 +1,15 @@
 import type { ReactNode } from "react";
-import { CEFR, LEVEL_CHIP, LEVEL_INFO, type Cefr } from "@/lib/cefr";
+import { getLevels } from "@/lib/api";
+import { CEFR, LEVEL_CHIP, LEVEL_HEAD, type Cefr } from "@/lib/cefr";
+import type { Level } from "@/lib/types";
+
+const bn = (n: number) => n.toLocaleString("bn-BD");
+
+/** The chapters of a CEFR level ("B1" covers the course's B1− and B1). */
+function chaptersOf(levels: Level[], cefr: Cefr) {
+  const list = levels.filter((l) => l.code.startsWith(cefr)).flatMap((l) => l.chapters);
+  return list.length ? `অধ্যায় ${bn(list[0].n)}–${bn(list.at(-1)!.n)}-এর সাথে · ` : "";
+}
 
 /** Jump links to each level section, with how many items it holds. */
 export function LevelJump({ counts, id = "lv" }: { counts: Partial<Record<Cefr, number>>; id?: string }) {
@@ -12,7 +22,7 @@ export function LevelJump({ counts, id = "lv" }: { counts: Partial<Record<Cefr, 
           className="flex shrink-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold transition hover:border-brand"
         >
           <span className={`chip ${LEVEL_CHIP[l]}`}>{l}</span>
-          <span className="bn text-muted">{counts[l]}টা</span>
+          <span className="bn text-muted">{bn(counts[l] ?? 0)}টা</span>
         </a>
       ))}
     </nav>
@@ -23,7 +33,7 @@ export function LevelJump({ counts, id = "lv" }: { counts: Partial<Record<Cefr, 
  * Items split into level sections (A1 → C1), each with a heading saying who
  * it is for, and a jump bar on top. Empty levels are skipped.
  */
-export function LevelGroups<T>({
+export async function LevelGroups<T>({
   items,
   levelOf,
   render,
@@ -36,6 +46,7 @@ export function LevelGroups<T>({
   id?: string;
   cols?: string;
 }) {
+  const levels = await getLevels().catch((): Level[] => []);
   const groups = CEFR.map((l) => ({ level: l, list: items.filter((x) => (levelOf(x) ?? "B1") === l) })).filter((g) => g.list.length);
   const counts = Object.fromEntries(groups.map((g) => [g.level, g.list.length])) as Partial<Record<Cefr, number>>;
 
@@ -47,10 +58,11 @@ export function LevelGroups<T>({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line pb-2">
             <h2 id={`${id}-${level}-h`} className="flex items-center gap-2 text-xl font-bold sm:text-2xl">
               <span className={`chip ${LEVEL_CHIP[level]}`}>{level}</span>
-              <span className="bn">{LEVEL_INFO[level].head}</span>
+              <span className="bn">{LEVEL_HEAD[level]}</span>
             </h2>
             <p className="bn text-sm text-muted">
-              {LEVEL_INFO[level].who} · {list.length}টা
+              {chaptersOf(levels, level)}
+              {bn(list.length)}টা
             </p>
           </div>
           <ul className={`mt-4 grid gap-4 ${cols}`}>{list.map(render)}</ul>

@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { nextDayFor } from "@/components/ContinueCard";
 import { useLearner } from "@/components/LearnerProvider";
 import { SpeakButton } from "@/components/SpeakButton";
+import { bnNum } from "@/lib/bn";
 import { checkWriting, deleteJournal, getJournal, getPrompts, levelUpWriting, saveJournal, saveWords } from "@/lib/api";
+import { talkLevel } from "@/lib/levelProgress";
+import { useLevels } from "@/lib/useLevels";
 import { useStoredState } from "@/lib/useStoredState";
 import type { JournalEntry, LevelUp, User, WritingCheck, WritingPrompt } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 
 const LEVELS = ["A1", "A2", "B1", "B2", "C1"];
+/** The course's levels (Starter, A1 … C1) as one of the five above. */
+const WRITING_LEVEL = [0, 0, 1, 2, 2, 3, 4];
 const isLevel = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < LEVELS.length;
 
 export default function JournalPage() {
@@ -40,18 +44,23 @@ export default function JournalPage() {
   );
 }
 
-function pickPrompt(prompts: WritingPrompt[], day: number) {
-  return [...prompts].reverse().find((p) => p.day <= day) ?? prompts[0];
+/** The chapter's own writing task; once written, the latest task up to this chapter that is still open. */
+function pickPrompt(prompts: WritingPrompt[], entries: JournalEntry[], { chapter, write }: User["path"]) {
+  const written = new Set(entries.map((e) => e.prompt));
+  const task = prompts.find((p) => p.bn === write);
+  if (task && !written.has(task.en)) return task;
+  return prompts.findLast((p) => p.chapter <= (chapter ?? Infinity) && !written.has(p.en)) ?? task ?? prompts[0];
 }
 
 function Journal({ user }: { user: User }) {
   const { refresh } = useLearner();
+  const titles = new Map(useLevels()?.flatMap((l) => l.chapters).map((c) => [c.n, c.titleBn]));
   const [prompts, setPrompts] = useState<WritingPrompt[]>([]);
   const [prompt, setPrompt] = useState<WritingPrompt | null>(null);
   // The draft is kept in the browser until it is saved, so a reload never loses it.
   const [text, setText] = useStoredState<string>("journal.draft", "", (v): v is string => typeof v === "string");
   const [check, setCheck] = useState<WritingCheck | null>(null);
-  const [level, setLevel] = useStoredState<number>("journal.level", 1, isLevel);
+  const [level, setLevel] = useStoredState<number>("journal.level", WRITING_LEVEL[talkLevel(user)], isLevel);
   const [boost, setBoost] = useState<LevelUp | null>(null);
   const [boosting, setBoosting] = useState(false);
   const [entries, setEntries] = useState<JournalEntry[] | null>(null);
@@ -65,7 +74,7 @@ function Journal({ user }: { user: User }) {
       ([p, j]) => {
         if (cancelled) return;
         setPrompts(p);
-        setPrompt(pickPrompt(p, nextDayFor(user)));
+        setPrompt(pickPrompt(p, j.entries, user.path));
         setEntries(j.entries);
       },
       (e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "লোড হয়নি")
@@ -119,7 +128,7 @@ function Journal({ user }: { user: User }) {
       ]);
       setText("");
       setBoost(null);
-      setMessage(`সেভ হয়েছে!${r.xp ? ` +${r.xp} XP` : ""}`);
+      setMessage(`সেভ হয়েছে!${r.xp ? ` +${bnNum(r.xp)} XP` : ""}`);
       refresh();
     });
 
@@ -128,16 +137,22 @@ function Journal({ user }: { user: User }) {
       <div className="space-y-4">
         <div className="card">
           <label className="block">
-            <span className="text-sm font-medium text-muted">আজকের বিষয়</span>
+            <span className="text-sm font-medium text-muted">লেখার বিষয়</span>
             <select
               value={prompt ? prompts.indexOf(prompt) : 0}
               onChange={(e) => setPrompt(prompts[Number(e.target.value)])}
               className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2"
             >
-              {prompts.map((p, i) => (
-                <option key={p.en} value={i}>
-                  {p.day > 45 ? `${p.level ?? "B1"} · কোর্সের পরে` : `Day ${p.day}+`} · {p.en}
-                </option>
+              {[...new Set(prompts.map((p) => p.chapter))].map((n) => (
+                <optgroup key={n} label={`অধ্যায় ${bnNum(n)}${titles.has(n) ? `: ${titles.get(n)}` : ""}${n === user.path.chapter ? " (এখন)" : ""}`}>
+                  {prompts.map((p, i) =>
+                    p.chapter === n ? (
+                      <option key={p.en} value={i}>
+                        {p.en}
+                      </option>
+                    ) : null
+                  )}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -184,7 +199,7 @@ function Journal({ user }: { user: User }) {
               </select>
             </label>
             <span className="text-sm text-muted">
-              {words} শব্দ{words > 0 ? " · খসড়া এই ব্রাউজারে সেভ থাকছে" : ""}
+              {bnNum(words)} শব্দ{words > 0 ? " · খসড়া এই ব্রাউজারে সেভ থাকছে" : ""}
             </span>
             {message ? <span className="chip bg-good-soft text-good">{message}</span> : null}
           </div>
@@ -202,12 +217,12 @@ function Journal({ user }: { user: User }) {
             <li>✏️ প্রতিটা বাক্য বড় হাতের অক্ষরে শুরু, শেষে দাঁড়ি (.)</li>
             <li>✏️ &quot;I&quot; সবসময় বড় হাতের</li>
             <li>✏️ ছোট বাক্য লিখুন: Subject + Verb + Object</li>
-            <li>✏️ এই সপ্তাহের শেখা শব্দ ব্যবহার করুন</li>
+            <li>✏️ এই অধ্যায়ে শেখা শব্দ ব্যবহার করুন</li>
             <li>✏️ লিখে জোরে পড়ুন — কানে খটকা লাগলে ঠিক করুন</li>
           </ul>
         </div>
         <div className="card">
-          <h2 className="text-lg font-semibold">আগের লেখা {entries ? `(${entries.length})` : ""}</h2>
+          <h2 className="text-lg font-semibold">আগের লেখা {entries ? `(${bnNum(entries.length)})` : ""}</h2>
           {!entries ? (
             <div className="mt-3 h-24 animate-pulse rounded-xl bg-paper" />
           ) : entries.length === 0 ? (
@@ -218,7 +233,7 @@ function Journal({ user }: { user: User }) {
                 <li key={e.id} className="rounded-xl border border-line p-3">
                   <div className="flex items-start justify-between gap-2 text-xs text-muted">
                     <span>
-                      {new Date(e.createdAt).toLocaleDateString("bn-BD", { day: "numeric", month: "long" })} · {e.words} শব্দ
+                      {new Date(e.createdAt).toLocaleDateString("bn-BD", { day: "numeric", month: "long" })} · {bnNum(e.words)} শব্দ
                     </span>
                     <button
                       type="button"
@@ -249,9 +264,9 @@ function Feedback({ check }: { check: WritingCheck }) {
   return (
     <div className="card animate-pop">
       <div className="flex flex-wrap gap-2 text-sm">
-        <span className="chip bg-paper">{check.words} শব্দ</span>
-        <span className="chip bg-paper">{check.sentences} বাক্য</span>
-        <span className="chip bg-paper">{check.uniqueWords} আলাদা শব্দ</span>
+        <span className="chip bg-paper">{bnNum(check.words)} শব্দ</span>
+        <span className="chip bg-paper">{bnNum(check.sentences)} বাক্য</span>
+        <span className="chip bg-paper">{bnNum(check.uniqueWords)} আলাদা শব্দ</span>
       </div>
       {check.feedback.length === 0 ? (
         <p className="mt-3 text-lg font-semibold text-good">✓ সাধারণ কোনো ভুল পাওয়া যায়নি — চমৎকার!</p>

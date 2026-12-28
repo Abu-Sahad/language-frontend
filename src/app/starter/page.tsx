@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { SpeakButton } from "@/components/SpeakButton";
+import { WordLine } from "@/components/WordLine";
 import { getStarter } from "@/lib/api";
+import { bnNum } from "@/lib/bn";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = { title: "Starter Kit" };
@@ -13,7 +15,7 @@ export default async function StarterPage() {
       <PageHeader
         path="/starter"
         title="Starter Kit"
-        intro="প্রথম ২ সপ্তাহে যা শিখবেন। সব একদিনে না: Day 1-এ Pronouns, Day 2-এ Be/Have/Do, Day 3-এ Question words। ১০০টা verb প্রতিদিন ১০টা করে, Day 1–11-এ।"
+        intro="শুরুর অধ্যায়গুলোতে যা যা লাগবে, এক পাতায়: pronoun, be / have / do, প্রশ্নের শব্দ আর ১০০টা জরুরি verb। একবারে সব না, রোজ ১০টা করে verb শিখুন।"
       />
 
       <section className="card" id="golden-rule">
@@ -126,7 +128,7 @@ export default async function StarterPage() {
           {s.formulas.map((f) => (
             <li key={f.id} className="rounded-xl border border-line p-3">
               <p className="font-mono text-sm font-semibold text-brand">
-                {f.id}. {f.formula}
+                {bnNum(f.id)}. {f.formula}
               </p>
               <p className="mt-1 flex items-center gap-1 text-lg">
                 {f.en} <SpeakButton text={f.en} />
@@ -139,15 +141,14 @@ export default async function StarterPage() {
 
       <section className="card" id="verbs">
         <h2 className="text-2xl font-semibold">৬. ১০০টা সবচেয়ে জরুরি Verb</h2>
-        <p className="bn mt-1 text-muted">Present – Past – বাংলা। Past form দরকার হবে Day 18–19 থেকে।</p>
+        <p className="bn mt-1 text-muted">Present – Past – বাংলা। Past form দরকার হবে পাঠ ১৮–১৯ থেকে।</p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {s.verbs.map((v) => (
-            <div key={v.n} className="flex items-center justify-between rounded-lg border border-line px-3 py-1.5">
-              <span>
-                <span className="mr-1 text-xs text-muted">{v.n}</span>
+            <div key={v.n} className="rounded-lg border border-line px-3 py-1.5">
+              <WordLine say={`${v.present}, ${v.past}`} example={v.example}>
+                <span className="mr-1 text-xs text-muted">{bnNum(v.n)}</span>
                 <strong>{v.present}</strong> – {v.past} <span className="bn text-sm text-muted">({v.bn})</span>
-              </span>
-              <SpeakButton text={`${v.present}, ${v.past}`} />
+              </WordLine>
             </div>
           ))}
         </div>

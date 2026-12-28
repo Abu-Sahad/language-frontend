@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 /** Lets learners "install" the site on their phone's home screen. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "English45 — শূন্য থেকে মিডিয়াম ইংরেজি",
+    name: "English45 — শূন্য থেকে C1 ইংরেজি",
     short_name: "English45",
-    description: "৪৫ দিনে শূন্য থেকে কাজ চালানোর মতো ইংরেজি — বাংলায় বুঝিয়ে।",
+    description: "অধ্যায় ধরে শূন্য থেকে C1 ইংরেজি, বাংলায় বুঝিয়ে।",
     start_url: "/",
     display: "standalone",
     background_color: "#f5f7fb",

@@ -78,10 +78,12 @@ export type DaySummary = {
 
 export type Plan = { phases: Phase[]; weeks: WeekUnit[]; tests: TestInfo[]; days: DaySummary[] };
 
-export type Verb = { n: number; present: string; past: string; bn: string };
+export type Verb = { n: number; present: string; past: string; bn: string; example: string; pastExample: string };
 
 export type DayDetail = {
   day: number;
+  /** The chapter this lesson belongs to. */
+  chapter: number;
   type: "lesson" | "review" | "final";
   title: string;
   titleBn: string;
@@ -168,7 +170,37 @@ export type Stats = {
   mistakesOpen?: number;
 };
 
-export type TodayActivity = { xp: number; reviews: number; talk: number; chat: number; journal: number; teacher?: number };
+/** `mistakes`: own mistakes said right today. */
+export type TodayActivity = { xp: number; reviews: number; talk: number; chat: number; journal: number; teacher?: number; mistakes?: number };
+
+/** One piece of today's new lessons. A full lesson has its number in `lesson`. */
+export type PathUnit = {
+  id: string;
+  kind: "basics" | "grammar" | "plan" | "words" | "phrases" | "sounds" | "reading" | "listening" | "conversation" | "chapter" | "level";
+  slug: string;
+  chapter: number;
+  label: string;
+  labelBn: string | null;
+  href: string;
+  minutes: number;
+  lesson?: number;
+  done: boolean;
+};
+/** Where the learner is in the course and what today holds (backend/src/path.js). */
+export type Path = {
+  /** null: the whole course is done. */
+  level: number | null;
+  /** null: only the level-up test is left. */
+  chapter: number | null;
+  today: PathUnit[];
+  /** The full lesson (1–45) of today, or the next one on the way. */
+  lesson: number;
+  class: { id: string; label: string; labelBn: string | null; href: string; done: boolean } | null;
+  /** `optional`: the first chapters, where a phone call can wait. */
+  call: { href: string; labelBn: string | null; optional: boolean };
+  /** The chapter's writing task. */
+  write: string | null;
+};
 
 export type User = {
   id: string;
@@ -183,10 +215,16 @@ export type User = {
   testLevel: number | null;
   /** Slugs of finished library lessons, by kind. */
   done: Record<DoneKind, string[]>;
+  /** The chapter the learner began (or chose to go on) from. */
+  startChapter: number;
+  path: Path;
 };
 
-/** `recall`: the memory model's chance (0–100) the learner still remembers it now; null before the first review. */
-export type ReviewWord = { en: string; bn: string; day: number; box: number; recall?: number | null };
+/**
+ * `day`: the full lesson it's from (0: none), `from`: else the word list it's from (null: added by the learner).
+ * `recall`: the memory model's chance (0–100) the learner still remembers it now; null before the first review.
+ */
+export type ReviewWord = { en: string; bn: string; example: string | null; day: number; from: string | null; box: number; recall?: number | null };
 /** The learner's word memory, from the memory model (half-life regression). */
 export type MemorySummary = {
   words: number;
@@ -211,7 +249,7 @@ export type Dashboard = {
   hardest: { en: string; bn: string; wrong: number; right: number }[];
   badges: Badge[];
   journal: { entries: number; words: number };
-  libraryTotals: { grammar: number; conversations: number; reading: number; sounds?: number; wordPacks?: number; levels?: number };
+  libraryTotals: Record<"grammar" | "conversations" | "reading" | "listening" | "basics" | "sounds" | "wordPacks" | "phraseGroups" | "levels" | "chapters", number>;
   chat: ChatStats;
 };
 
@@ -304,8 +342,8 @@ export type Guide = {
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; whyBn?: string };
 
-/** `day` is null for lessons that come after the 45-day plan (`level` then says which). */
-export type GrammarSummary = { slug: string; title: string; titleBn: string; day: number | null; level?: string; summaryBn: string };
+/** `day`: the lesson (পাঠ) that practises it, if any; `chapter`: the chapter it belongs to. */
+export type GrammarSummary = { slug: string; title: string; titleBn: string; day: number | null; level?: string; area?: string; chapter?: number; summaryBn: string };
 export type GrammarTopic = GrammarSummary & {
   explainBn: string[];
   rules: [string, string][];
@@ -358,16 +396,18 @@ export type Basics = {
   months: [string, string][];
   time: [string, string][];
   groups: { id: string; icon: string; title: string; words: [string, string][] }[];
+  /** The words of each section one by one, for practice: a group's id, "numbers" or "time". */
+  drills: Record<string, Word[]>;
 };
 
-export type DictEntry = { en: string; bn: string; tags: string[]; day: number | null; past: string | null };
+export type DictEntry = { en: string; bn: string; tags: string[]; day: number | null; past: string | null; example: string | null };
 
 export type PlacementQuestion = { section: "basics" | "phase1" | "phase2"; q: string; options: string[] };
 export type PlacementResult = {
   score: number;
   total: number;
   correct: number[];
-  startDay: number;
+  chapter: number;
   basicsFirst: boolean;
   level: string;
   adviceBn: string;
@@ -381,14 +421,15 @@ export type WritingCheck = {
   usedWords: string[];
 };
 export type JournalEntry = { id: number; prompt: string; text: string; words: number; createdAt: string };
-/** day 46 = after the 45-day course; those carry the level they suit. */
-export type WritingPrompt = { day: number; level?: string; en: string; bn: string };
-export type DoneKind = "wordday" | "grammar" | "reading" | "conversation" | "basics" | "sounds" | "words" | "level" | "exercise" | "talk" | "class" | "scenario";
+export type WritingPrompt = { chapter: number; en: string; bn: string };
+export type DoneKind = "wordday" | "grammar" | "reading" | "conversation" | "basics" | "sounds" | "words" | "phrases" | "level" | "exercise" | "talk" | "class" | "scenario" | "chapter" | "listening";
 
 // ---------- Pronunciation, word packs, level roadmap ----------
 
 export type SoundSummary = { id: string; icon: string; title: string; titleBn: string; level: string };
 export type SoundLesson = SoundSummary & {
+  /** The drill's question, when it isn't "which word did you hear?". */
+  askBn?: string;
   howBn: string[];
   /** Minimal pairs: [word, bn, word, bn]. */
   pairs?: [string, string, string, string][];
@@ -399,25 +440,65 @@ export type SoundLesson = SoundSummary & {
   next: SoundSummary | null;
 };
 
-export type WordPack = { id: string; level: string; icon: string; title: string; titleBn: string; words: Word[] };
+export type WordPack = { id: string; level: string; icon: string; title: string; titleBn: string; words: { en: string; bn: string; example: string }[] };
 
 export type LevelStep = {
-  kind: "basics" | "grammar" | "reading" | "conversation" | "sounds" | "words" | "chat" | "plan" | "page";
+  kind: "basics" | "grammar" | "reading" | "conversation" | "sounds" | "words" | "chat" | "plan" | "page" | "listening" | "phrases" | "scenario";
   slug?: string;
   days?: [number, number];
   label: string;
   labelBn?: string;
   href: string;
 };
+export type ChapterSummary = { n: number; level: number; icon: string; title: string; titleBn: string; goalBn: string };
+/** A chapter as the contents page and the progress code need it. */
+export type ChapterOutline = ChapterSummary & { steps: LevelStep[] };
+/** `chapters`: the first and the last chapter that cites a syllabus book. */
+export type Reference = { id: string; kind: "syllabus" | "further"; bd?: boolean; title: string; by: string; whyBn: string; chapters: [number, number] | null };
+/** A starter book: which lessons here teach each unit ("1–2", "App. 4"). */
+export type StarterBook = {
+  id: string;
+  title: string;
+  by: string;
+  whyBn: string;
+  units: number;
+  rows: { units: string; lessons: (LevelStep & { chapter: number })[] }[];
+};
+export type ChapterQuestion = QuizQuestion & { item?: string };
+/** From earlier chapters: lines to say in English, and questions with the lesson each comes from. */
+export type WarmUp = {
+  say: { bn: string; en: string; chapter: number }[];
+  questions: (ChapterQuestion & { from: { href: string; label: string } })[];
+};
+export type ChapterDetail = ChapterOutline & {
+  sceneBn: string;
+  canDo: string[];
+  /** Tap-to-build patterns: {0}, {1} in the text are filled from slots[0], slots[1] ([en, bn] pairs). */
+  frames: { en: string; bn: string; slots: [string, string][][] }[];
+  hookBn: string;
+  /** [question, Bangla, how to start the answer]. */
+  talk: [string, string, string][];
+  write: [string, string];
+  /** `source`: where the wording was checked, when not Project Gutenberg (not shown). */
+  quote: { en: string; bn: string; by: string; work: string; noteBn: string; source?: string };
+  levelCode: string;
+  levelTitleBn: string;
+  lastInLevel: boolean;
+  refs: { id: string; title: string; by: string; bd: boolean; whyBn: string; units: string | null }[];
+  /** null in chapter 1. */
+  warmUp: WarmUp | null;
+  test: { questions: ChapterQuestion[]; pass: number };
+  prev: ChapterSummary | null;
+  next: ChapterSummary | null;
+};
 export type Level = {
   id: number;
   code: string;
   icon: string;
   titleBn: string;
-  weeksBn: string;
   goalBn: string;
   canDo: string[];
-  steps: LevelStep[];
+  chapters: ChapterOutline[];
   test: QuizQuestion[];
   passMark: number;
 };
@@ -462,7 +543,16 @@ export type PhraseGroup = { id: string; icon: string; title: string; titleBn: st
 // ---------- AI speaking partner ----------
 
 export type Partner = { id: string; name: string; icon: string; voice: "female" | "male"; age: number; titleBn: string; bioBn: string };
-export type PartnerTheme = { day: number | null; title: string; titleBn: string; focus: string | null; words: string[] };
+/** Today's topic: a full lesson's (`day`), else a chapter's, with questions to talk about; free talk has neither. */
+export type PartnerTheme = {
+  day: number | null;
+  chapter: number | null;
+  title: string;
+  titleBn: string;
+  focus: string | null;
+  words: string[];
+  questions: Example[];
+};
 export type PartnerFact = { id?: number; partner: string; fact: string };
 export type PartnerInfo = {
   ai: boolean;
@@ -552,14 +642,14 @@ export type MistakeList = { items: Mistake[]; counts: { total: number; open: num
 // ---------- AI teacher ----------
 
 export type TeacherStage = "warmup" | "teach" | "practice" | "talk" | "wrap";
-export type TeacherLessonSummary = { id: string; title: string; titleBn: string; level: string; kind?: string; day?: number | null; slug?: string };
+export type TeacherLessonSummary = { id: string; title: string; titleBn: string; level: string; kind?: string; day?: number | null; slug?: string; chapter?: number };
 export type TeacherInfo = {
   ai: boolean;
   teacher: { name: string; icon: string; voice: "female" | "male" };
   stages: { id: TeacherStage; turns: number }[];
   doneAnswers: number;
-  days: (TeacherLessonSummary & { day: number; kind: string })[];
-  grammar: (TeacherLessonSummary & { slug: string })[];
+  days: (TeacherLessonSummary & { day: number; kind: string; chapter: number })[];
+  grammar: (TeacherLessonSummary & { slug: string; chapter: number })[];
   /** What the teacher noticed the learner finds hard (null for guests). */
   notes: { id: number; note: string }[] | null;
   check: { id: string; title: string; titleBn: string; level: string; questions: number };

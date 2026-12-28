@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { bnNum } from "@/lib/bn";
 import { SpeakButton } from "@/components/SpeakButton";
 import { getTips } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
@@ -50,7 +51,7 @@ export default async function LearnPage() {
       </section>
 
       <section id="mistakes" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">বাঙালিদের সবচেয়ে সাধারণ {tips.mistakes.length}টা ভুল</h2>
+        <h2 className="text-2xl font-bold">বাঙালিদের সবচেয়ে সাধারণ {bnNum(tips.mistakes.length)}টা ভুল</h2>
         <p className="bn mt-1 text-muted">বাম পাশেরটা ভুল, ডান পাশেরটা সঠিক। সঠিক বাক্যটা শুনে ৩ বার জোরে বলুন।</p>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {tips.mistakes.map((m) => (

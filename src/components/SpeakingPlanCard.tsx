@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { getSpeakingPlan } from "@/lib/api";
 import { shortDate } from "@/components/SpeakingCharts";
 import type { SpeakingPlanToday } from "@/lib/types";
@@ -71,7 +72,7 @@ export function SpeakingPlanCard({ userId, compact = true }: { userId: string; c
             return (
               <li key={f.id} className="rounded-xl border border-line bg-white p-3">
                 <p className="text-sm font-semibold">
-                  {i + 1}. {f.label}
+                  {bnNum(i + 1)}. {f.label}
                 </p>
                 <p className="mt-0.5 text-xs text-muted">{f.targetBn}</p>
                 {t && ["tense", "agree", "be", "aux", "article", "prep", "pronoun", "plural", "order", "word", "missing"].includes(f.id) ? (
@@ -98,7 +99,7 @@ export function SpeakingPlanCard({ userId, compact = true }: { userId: string; c
         <div className="flex justify-between text-xs text-muted">
           <span>আজ ইংরেজিতে উত্তর</span>
           <span>
-            {answers}/{plan.targets.answers}
+            {bnNum(answers)}/{bnNum(plan.targets.answers)}
           </span>
         </div>
         <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={answers} aria-valuemin={0} aria-valuemax={plan.targets.answers} aria-label="আজকের উত্তরের লক্ষ্য">
@@ -107,17 +108,17 @@ export function SpeakingPlanCard({ userId, compact = true }: { userId: string; c
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           {plan.targets.accuracy != null ? (
             <span>
-              নির্ভুল লক্ষ্য {plan.targets.accuracy}%{t?.accuracy != null ? ` · আজ ${t.accuracy}%` : ""}
+              নির্ভুল লক্ষ্য {bnNum(plan.targets.accuracy)}%{t?.accuracy != null ? ` · আজ ${bnNum(t.accuracy)}%` : ""}
             </span>
           ) : null}
           {plan.targets.mlu != null ? (
             <span>
-              গড় উত্তর {plan.targets.mlu} শব্দ{t?.mlu != null ? ` · আজ ${t.mlu}` : ""}
+              গড় উত্তর {bnNum(plan.targets.mlu)} শব্দ{t?.mlu != null ? ` · আজ ${bnNum(t.mlu)}` : ""}
             </span>
           ) : null}
           {plan.targets.wpm != null ? (
             <span>
-              গতি {plan.targets.wpm} শব্দ/মিনিট{t?.wpm != null ? ` · আজ ${t.wpm}` : ""}
+              গতি {bnNum(plan.targets.wpm)} শব্দ/মিনিট{t?.wpm != null ? ` · আজ ${bnNum(t.wpm)}` : ""}
             </span>
           ) : null}
         </p>

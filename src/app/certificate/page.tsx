@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import { useLearner } from "@/components/LearnerProvider";
 import type { User } from "@/lib/types";
 
@@ -18,7 +19,7 @@ export default function CertificatePage() {
           🎓
         </p>
         <h1 className="mt-2 text-2xl font-bold">সার্টিফিকেট</h1>
-        <p className="mt-2 text-muted">প্রোফাইল খুলে ৪৫ দিনের প্ল্যান শেষ করলে এখানে আপনার নামে সার্টিফিকেট পাবেন।</p>
+        <p className="mt-2 text-muted">প্রোফাইল খুলে B1− পর্যন্ত পাঠ শেষ করে Final Test-এ ৮০% পেলে এখানে আপনার নামে সার্টিফিকেট পাবেন।</p>
         <Link href="/" className="btn-primary mt-4">
           শুরু করুন
         </Link>
@@ -34,15 +35,15 @@ export default function CertificatePage() {
 function NotYet({ user }: { user: User }) {
   const final = user.tests[FINAL_TEST];
   const steps = [
-    { ok: user.stats.daysDone >= 40, text: `৪৫ দিনের মধ্যে অন্তত ৪০ দিন সম্পূর্ণ (এখন ${user.stats.daysDone})`, href: "/plan" },
+    { ok: user.stats.daysDone >= 40, text: `৪৫টা পাঠের মধ্যে অন্তত ৪০টা সম্পূর্ণ (এখন ${bnNum(user.stats.daysDone)})`, href: "/levels" },
     {
       ok: [1, 2, 3, 4, 5, 6].every((t) => !!user.tests[t]),
-      text: "৬টা সাপ্তাহিক টেস্ট দেওয়া",
+      text: "৬টা রিভিশন টেস্ট দেওয়া",
       href: "/dashboard",
     },
     {
       ok: false,
-      text: final ? `Final Test-এ ৮০% (আপনার সেরা ${Math.round((final.best / final.total) * 100)}%)` : "Final Test-এ ৮০% পাওয়া",
+      text: final ? `Final Test-এ ৮০% (আপনার সেরা ${bnNum(Math.round((final.best / final.total) * 100))}%)` : "Final Test-এ ৮০% পাওয়া",
       href: "/test/7",
     },
   ];
@@ -90,7 +91,7 @@ function Certificate({ user }: { user: User }) {
   return (
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <p className="font-semibold text-good">🎉 অভিনন্দন! আপনি ৪৫ দিনের প্ল্যান সফলভাবে শেষ করেছেন।</p>
+        <p className="font-semibold text-good">🎉 অভিনন্দন! আপনি কোর্সের প্রথম অংশ (শূন্য থেকে B1−) সফলভাবে শেষ করেছেন।</p>
         <button type="button" className="btn-primary" onClick={() => window.print()}>
           🖨️ প্রিন্ট / PDF সেভ করুন
         </button>
@@ -105,8 +106,8 @@ function Certificate({ user }: { user: User }) {
           <p className="mt-6 text-muted">This is to certify that</p>
           <p className="mt-2 border-b-2 border-line px-8 pb-2 text-3xl font-bold text-brand sm:text-5xl">{user.name}</p>
           <p className="mt-5 max-w-xl text-lg">
-            has successfully completed the <strong>45-Day Zero to Medium English Programme</strong>, including daily
-            lessons, weekly tests and the final test.
+            has successfully completed the <strong>Zero to Medium English Programme</strong>, including its lessons,
+            revision tests and the final test.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-8 text-sm">
             <div>
@@ -115,7 +116,7 @@ function Certificate({ user }: { user: User }) {
             </div>
             <div>
               <p className="text-2xl font-bold">{weeklyPassed}/6</p>
-              <p className="text-muted">Weekly tests passed</p>
+              <p className="text-muted">Revision tests passed</p>
             </div>
             <div>
               <p className="text-2xl font-bold">{user.stats.xp}</p>

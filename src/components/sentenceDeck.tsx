@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { getSentences } from "@/lib/api";
 import type { Sentence } from "@/lib/types";
 
 export type Current<T> = { n: number; sentence: Sentence; data: T };
 
 /**
- * Loads the example sentences from Day 1 up to a chosen day and deals them one
+ * Loads the example sentences from lesson 1 up to a chosen lesson and deals them one
  * at a time, avoiding recent repeats. `prepare` builds per-sentence data (like
  * shuffled tiles); it only runs in callbacks, never during render.
  */
@@ -75,7 +76,7 @@ export function DayRangePicker({
   return (
     <div className="card flex flex-wrap items-center gap-3 py-4 sm:py-4">
       <label className="flex items-center gap-2">
-        <span className="text-sm text-muted">বাক্য আসবে Day 1 থেকে</span>
+        <span className="text-sm text-muted">বাক্য আসবে পাঠ ১ থেকে</span>
         <select
           value={upTo}
           onChange={(e) => setUpTo(Number(e.target.value))}
@@ -83,11 +84,11 @@ export function DayRangePicker({
         >
           {Array.from({ length: 45 }, (_, i) => i + 1).map((d) => (
             <option key={d} value={d}>
-              Day {d}
+              পাঠ {bnNum(d)}
             </option>
           ))}
         </select>
-        <span className="text-sm text-muted">পর্যন্ত ({count}টা বাক্য)</span>
+        <span className="text-sm text-muted">পর্যন্ত ({bnNum(count)}টা বাক্য)</span>
       </label>
       <div className="ml-auto flex gap-2">{children}</div>
     </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { answerPractice, getSmartPractice, reportPractice } from "@/lib/api";
 import type { PracticeItem, PracticeResult, SmartSession } from "@/lib/types";
 import { useLearner } from "./LearnerProvider";
@@ -126,13 +127,13 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
       <div className="flex flex-wrap gap-2" aria-label="আজকের টপিক">
         {session.focus.map((f) => (
           <span key={f.slug} className={`chip text-xs ${f.slug === item.skill ? "bg-brand text-white" : "bg-paper"}`}>
-            {f.title} · {f.mastery}%
+            {f.title} · {bnNum(f.mastery)}%
           </span>
         ))}
       </div>
       <div className="flex items-center justify-between text-sm text-muted">
         <span>
-          প্রশ্ন {index + 1}/{items.length}
+          প্রশ্ন {bnNum(index + 1)}/{bnNum(items.length)}
         </span>
         <span>✓ {done.filter((d) => d.result.correct).length}</span>
       </div>
@@ -169,9 +170,9 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
             {res.whyBn ? <p className="bn">{res.whyBn}</p> : null}
             <div className="rounded-xl bg-paper p-3">
               <p className="bn text-sm">
-                {item.title}: আয়ত্ত {res.before}% → <b>{res.after}%</b>{" "}
+                {item.title}: আয়ত্ত {bnNum(res.before)}% → <b>{bnNum(res.after)}%</b>{" "}
                 {res.after > res.before ? <span className="text-good">▲</span> : res.after < res.before ? <span className="text-bad">▼</span> : null}
-                {res.xp ? <span className="ml-2 text-muted">+{res.xp} XP</span> : null}
+                {res.xp ? <span className="ml-2 text-muted">+{bnNum(res.xp)} XP</span> : null}
               </p>
               <div className="mt-1">
                 <MasteryBar mastery={res.after} status={res.after >= 80 ? "strong" : res.after >= 50 ? "learning" : "weak"} />
@@ -217,9 +218,9 @@ function Summary({ done, onMore }: { done: Done[]; onMore: () => void }) {
           {right >= done.length * 0.8 ? "🌟" : right >= done.length * 0.5 ? "💪" : "🌱"}
         </p>
         <p className="mt-2 text-3xl font-bold">
-          {right}/{done.length} ঠিক
+          {bnNum(right)}/{bnNum(done.length)} ঠিক
         </p>
-        {xp ? <p className="text-muted">+{xp} XP</p> : null}
+        {xp ? <p className="text-muted">+{bnNum(xp)} XP</p> : null}
       </div>
       <div className="card">
         <h2 className="font-bold">টপিক অনুযায়ী আয়ত্তের বদল</h2>

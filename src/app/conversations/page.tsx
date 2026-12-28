@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LevelGroups } from "@/components/LevelGroups";
 import { DoneCheck, DoneCount } from "@/components/LessonQuiz";
+import { bnNum } from "@/lib/bn";
 import { getConversations } from "@/lib/api";
 import { chipFor } from "@/lib/cefr";
 import { PageHeader } from "@/components/PageHeader";
@@ -17,7 +18,7 @@ export default async function ConversationsPage() {
         path="/conversations"
         title="বাস্তব কথোপকথন"
         aside={<DoneCount kind="conversation" total={list.length} />}
-        intro={<>দোকান, দর্জি, ডাক্তার, ব্যাংক, অফিস, ইন্টারভিউ: {list.length}টা বাস্তব পরিস্থিতি। আগে পুরোটা শুনুন, তারপর Role-play-এ নিজের অংশটা নিজে বলুন।</>}
+        intro={<>দোকান, দর্জি, ডাক্তার, ব্যাংক, অফিস, ইন্টারভিউ: {bnNum(list.length)}টা বাস্তব পরিস্থিতি। আগে পুরোটা শুনুন, তারপর Role-play-এ নিজের অংশটা নিজে বলুন।</>}
       />
       <LevelGroups
         items={list}
@@ -35,7 +36,7 @@ export default async function ConversationsPage() {
               <p className="text-sm text-muted">{c.title}</p>
               <p className="mt-auto pt-3 text-xs text-muted">
                 <span className={`chip mr-1 ${chipFor(c.level)}`}>{c.level ?? "B1"}</span>
-                {c.lines}টা লাইন{c.day ? ` · Day ${c.day}-এর পাঠে` : ""}
+                {bnNum(c.lines)}টা লাইন{c.day ? ` · পাঠ ${bnNum(c.day)}-এর পাঠে` : ""}
               </p>
             </Link>
           </li>

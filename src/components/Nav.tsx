@@ -8,9 +8,8 @@ import { useLearner } from "./LearnerProvider";
 import { SearchButton } from "./SearchDialog";
 import { TextSizeButton } from "./TextSize";
 import { AskButton } from "./AskTeacher";
+import { bnNum as bn } from "@/lib/bn";
 import { activeLink, areaById, areaFor, linksOf, SKILLS, TONE, type Area } from "@/lib/siteMap";
-
-const bn = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
 /** The site's mark: "45" on a blue tile. */
 export function Mark({ size = 34 }: { size?: number }) {
@@ -27,9 +26,9 @@ export function Mark({ size = 34 }: { size?: number }) {
 
 export function Logo({ inverted = false }: { inverted?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex min-w-0 items-center gap-2.5">
       <Mark />
-      <span className="leading-none">
+      <span className="min-w-0 overflow-x-clip leading-none whitespace-nowrap">
         <span className="block text-lg font-bold tracking-tight">
           English<span className={inverted ? "text-sun" : "text-brand"}>45</span>
         </span>
@@ -60,7 +59,7 @@ function SiteMenu({ onNavigate }: { onNavigate?: () => void }) {
       </span>
       <span className="flex-1">{label}</span>
       {badge > 0 ? (
-        <span className="rounded-md bg-accent px-1.5 text-xs font-bold text-white" title={`${badge}টা শব্দ আজ রিভিশন বাকি`}>
+        <span className="rounded-md bg-accent px-1.5 text-xs font-bold text-white" title={`${bn(badge)}টা শব্দ আজ রিভিশন বাকি`}>
           {bn(badge)}
         </span>
       ) : null}
@@ -208,9 +207,12 @@ function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
       <div className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] animate-rise flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <Logo />
-          <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-paper hover:text-ink" aria-label="বন্ধ করুন">
-            ✕
-          </button>
+          <span className="flex shrink-0 items-center gap-1">
+            <TextSizeButton />
+            <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-paper hover:text-ink" aria-label="বন্ধ করুন">
+              ✕
+            </button>
+          </span>
         </div>
         <div className="px-4">
           <SessionButton onNavigate={onClose} />
@@ -234,13 +236,13 @@ function MePill() {
   return (
     <Link
       href="/dashboard"
-      className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white pr-1 pl-2 transition hover:border-brand/40 lg:hidden"
-      title={`${user.name} · ${user.stats.xp} XP`}
+      className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white pr-1 pl-2 transition hover:border-brand/40 max-[430px]:pr-2 lg:hidden"
+      title={`${user.name} · ${bn(user.stats.xp)} XP`}
     >
-      <span className={`text-sm font-bold ${user.stats.activeToday ? "text-accent" : "text-muted"}`} aria-label={`${user.stats.streak} দিনের streak`}>
+      <span className={`text-sm font-bold ${user.stats.activeToday ? "text-accent" : "text-muted"}`} aria-label={`${bn(user.stats.streak)} দিনের streak`}>
         🔥{bn(user.stats.streak)}
       </span>
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm font-bold text-white" aria-label="আমার অগ্রগতি">
+      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-sm font-bold text-white max-[430px]:hidden" aria-label="আমার অগ্রগতি">
         {user.name.charAt(0).toUpperCase()}
       </span>
     </Link>
@@ -268,7 +270,7 @@ export function Nav() {
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <Link href="/" className="shrink-0 lg:hidden" aria-label="English45 হোম">
+        <Link href="/" className="min-w-0 lg:hidden" aria-label="English45 হোম">
           <Logo />
         </Link>
 
@@ -284,14 +286,17 @@ export function Nav() {
               <span className="bn truncate">· {area.tagline}</span>
             </>
           ) : pathname === "/" ? (
-            <span className="bn">রোজ এক ঘণ্টা, একটা করে Day।</span>
+            <span className="bn">একটার পর একটা অধ্যায়, শূন্য থেকে C1।</span>
           ) : null}
         </p>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <SearchButton />
           <AskButton />
-          <TextSizeButton />
+          {/* On a narrow phone it is in the menu instead. */}
+          <span className="max-[430px]:hidden">
+            <TextSizeButton />
+          </span>
           <MePill />
         </div>
       </div>

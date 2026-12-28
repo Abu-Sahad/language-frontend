@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { nextDayFor } from "@/components/ContinueCard";
+import { ChapterMap } from "@/components/ChapterMap";
 import { useLearner } from "@/components/LearnerProvider";
 import { SpeakingProgressCard } from "@/components/SpeakingProgress";
 import { SpeakingPlanCard } from "@/components/SpeakingPlanCard";
 import { SkillsCard } from "@/components/SkillsCard";
 import { HardSoundsCard } from "@/components/HardSounds";
 import { ReminderCard } from "@/components/Reminders";
-import { TodayMLPlan } from "@/components/TodayMLPlan";
+import { bnNum } from "@/lib/bn";
 import { deleteUser, getDashboard } from "@/lib/api";
+import { sessionSteps } from "@/lib/session";
 import type { Dashboard, User } from "@/lib/types";
 
-const TOTAL_DAYS = 45;
-const TEST_DAYS: Record<number, number> = { 1: 7, 2: 14, 3: 21, 4: 28, 5: 35, 6: 42, 7: 45 };
+/** The full lessons, spread over chapters 6–31, and the ones that end with a test. */
+const TOTAL_LESSONS = 45;
+const TEST_LESSONS: Record<number, number> = { 1: 7, 2: 14, 3: 21, 4: 28, 5: 35, 6: 42, 7: 45 };
 
 export default function DashboardPage() {
   const { user, loading } = useLearner();
@@ -54,8 +56,8 @@ function Board({ user }: { user: User }) {
   }, [user.id, xp]);
 
   const s = user.stats;
-  const next = nextDayFor(user);
-  const skipped = Array.from({ length: next - 1 }, (_, i) => i + 1).filter((d) => user.progress[d]?.status !== "done");
+  const todo = sessionSteps(user).filter((x) => !x.done && !x.bonus);
+  const at = user.path.chapter ? `এখন অধ্যায় ${bnNum(user.path.chapter)}` : user.path.level === null ? "পুরো কোর্স শেষ" : "এবার লেভেল-আপ টেস্ট";
 
   return (
     <div className="space-y-6">
@@ -65,14 +67,14 @@ function Board({ user }: { user: User }) {
             <p className="text-white/80">ড্যাশবোর্ড</p>
             <h1 className="page-title">{user.name}</h1>
             <p className="mt-1 text-white/80">
-              ⭐ XP স্তর {s.level} · মোট {s.xp} XP
+              ⭐ XP স্তর {bnNum(s.level)} · মোট {bnNum(s.xp)} XP
             </p>
           </div>
           <div className="w-full max-w-xs">
             <div className="flex justify-between text-sm text-white/85">
-              <span>XP স্তর {s.level + 1} পর্যন্ত</span>
+              <span>XP স্তর {bnNum(s.level + 1)} পর্যন্ত</span>
               <span>
-                {s.levelXp}/{s.levelSize} XP
+                {bnNum(s.levelXp)}/{bnNum(s.levelSize)} XP
               </span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={s.levelXp} aria-valuemin={0} aria-valuemax={s.levelSize} aria-label="পরের লেভেলের অগ্রগতি">
@@ -82,20 +84,16 @@ function Board({ user }: { user: User }) {
         </div>
       </header>
 
-      <TodayMLPlan userId={user.id} />
-
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6" aria-label="সংক্ষেপে">
-        <Tile icon="🔥" value={s.streak} label="দিনের streak" sub={`সেরা ${s.bestStreak} দিন`} highlight={s.activeToday} />
-        <Tile icon="📅" value={`${s.daysDone}/${TOTAL_DAYS}`} label="দিন সম্পূর্ণ" sub={`এখন Day ${next}`} />
+        <Tile icon="🔥" value={s.streak} label="দিনের streak" sub={`সেরা ${bnNum(s.bestStreak)} দিন`} highlight={s.activeToday} />
+        <Tile icon="📖" value={user.done.chapter?.length ?? 0} label="অধ্যায় শেষ" sub={at} href="/levels" />
         <Tile icon="⏱️" value={s.totalHours} label="মোট ঘণ্টা" sub="চেকলিস্টে লেখা" />
-        <Tile icon="📚" value={s.wordsLearned} label="শব্দ শেখা" sub={`তালিকায় ${s.wordsStarted}টা`} />
+        <Tile icon="📚" value={s.wordsLearned} label="শব্দ শেখা" sub={`তালিকায় ${bnNum(s.wordsStarted)}টা`} />
         <Tile icon="🏅" value={s.wordsMastered} label="শব্দ আয়ত্তে" sub="৩০ দিনের বাক্সে" />
         <Tile icon="🔁" value={s.wordsDue} label="আজ রিভিশন" sub="শব্দ বাকি" href="/review" />
       </section>
 
-      <SpeakingPlanCard userId={user.id} />
-
-      <SkillsCard userId={user.id} />
+      <ChapterMap />
 
       {error ? <p className="card text-bad">{error}</p> : null}
       {!data ? (
@@ -105,31 +103,19 @@ function Board({ user }: { user: User }) {
           <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
             <ActivityChart activity={data.activity} />
             <div className="card">
-              <h2 className="text-lg font-semibold">পরের কাজ</h2>
+              <h2 className="text-lg font-semibold">আজ যা বাকি</h2>
+              {todo.length === 0 ? <p className="bn mt-2 text-good">🏆 আজকের সেশনের সব ধাপ শেষ।</p> : null}
               <ul className="mt-3 space-y-2">
-                {s.wordsDue > 0 ? (
-                  <NextStep href="/review" icon="🔁" text={`${s.wordsDue}টা শব্দ রিভিশন করুন`} />
-                ) : null}
-                <NextStep href="/session" icon="▶" text="আজকের সেশন (সব ধাপ এক এক করে)" />
-                {(() => {
-                  const [wd, wt] = s.wordDays?.[String(next)] ?? [0, s.wordGoal ?? 10];
-                  return wt > 0 && wd < wt ? (
-                    <NextStep href="/daily-words" icon="📚" text={`আজকের শব্দ: ${wd}/${wt} শেখা হয়েছে`} />
-                  ) : null;
-                })()}
-                <NextStep href={`/teacher?lesson=day-${next}`} icon="👩‍🏫" text={`Day ${next}: শিক্ষকের সাথে ক্লাস`} />
-                <NextStep href={`/day/${next}`} icon="📖" text={`Day ${next}-এর পাঠ`} />
-                {skipped.length > 0 ? (
-                  <NextStep href={`/day/${skipped[0]}`} icon="⏪" text={`বাকি দিন: ${skipped.slice(0, 6).join(", ")}${skipped.length > 6 ? "…" : ""}`} />
-                ) : null}
-                {(s.today?.talk ?? 0) < 5 ? (
-                  <NextStep href={`/partner?day=${next}`} icon="📞" text="AI পার্টনারের সাথে ৫ মিনিট কথা" />
-                ) : null}
-                <NextStep href="/practice/listen" icon="🎧" text="১০ মিনিট শুনে লেখো" />
+                {todo.slice(0, 5).map((x) => (
+                  <NextStep key={x.id} href={x.href} icon={x.icon} text={x.title} />
+                ))}
+                <NextStep href="/session" icon="▶" text={todo.length > 5 ? `আরও ${bnNum(todo.length - 5)}টা ধাপ: আজকের সেশন` : "আজকের সেশন"} />
               </ul>
             </div>
           </div>
 
+          <SkillsCard userId={user.id} />
+          <SpeakingPlanCard userId={user.id} />
           <SpeakingProgressCard userId={user.id} />
           <HardSoundsCard userId={user.id} />
           <ReminderCard />
@@ -141,23 +127,25 @@ function Board({ user }: { user: User }) {
                 { href: "/grammar", icon: "🧠", label: "Grammar টপিক", n: user.done.grammar.length, total: data.libraryTotals.grammar },
                 { href: "/reading", icon: "📖", label: "গল্প পড়া", n: user.done.reading.length, total: data.libraryTotals.reading },
                 { href: "/conversations", icon: "🎭", label: "কথোপকথন", n: user.done.conversation.length, total: data.libraryTotals.conversations },
-                { href: "/basics", icon: "🔤", label: "শুরুর পাঠ", n: user.done.basics.length, total: 12 },
-                { href: "/sounds", icon: "🎙️", label: "উচ্চারণের পাঠ", n: user.done.sounds?.length ?? 0, total: data.libraryTotals.sounds ?? null, sub: "" },
-                { href: "/vocab", icon: "🗂️", label: "শব্দের প্যাক", n: user.done.words?.length ?? 0, total: data.libraryTotals.wordPacks ?? null, sub: "" },
-                { href: "/levels", icon: "🪜", label: "লেভেল পার", n: user.done.level?.length ?? 0, total: data.libraryTotals.levels ?? null, sub: "" },
-                { href: "/plan", icon: "✏️", label: "দিনের অনুশীলন", n: user.done.exercise?.length ?? 0, total: 45, sub: "" },
-                { href: "/partner", icon: "📞", label: "পার্টনারের সাথে কল", n: user.done.talk?.length ?? 0, total: null, sub: "যত দিন পুরো কল করেছেন" },
-                { href: "/journal", icon: "✍️", label: "ডায়েরিতে লেখা", n: data.journal.entries, total: null, sub: `মোট ${data.journal.words} শব্দ` },
+                { href: "/listening", icon: "🎧", label: "শুনে বোঝা", n: user.done.listening.length, total: data.libraryTotals.listening },
+                { href: "/basics", icon: "🔤", label: "শুরুর পাঠ", n: user.done.basics.length, total: data.libraryTotals.basics },
+                { href: "/vocab", icon: "🗂️", label: "শব্দের প্যাক", n: user.done.words.length, total: data.libraryTotals.wordPacks },
+                { href: "/phrases", icon: "🗨️", label: "কাজের বাক্য", n: user.done.phrases.length, total: data.libraryTotals.phraseGroups },
+                { href: "/sounds", icon: "🎙️", label: "উচ্চারণের পাঠ", n: user.done.sounds.length, total: data.libraryTotals.sounds },
+                { href: `/lesson/${user.path.lesson}`, icon: "📘", label: "পুরো পাঠ", n: s.daysDone, total: TOTAL_LESSONS },
+                { href: "/levels", icon: "🪜", label: "লেভেল পার", n: user.done.level.length, total: data.libraryTotals.levels },
+                { href: "/partner", icon: "📞", label: "পার্টনারের সাথে কল", n: user.done.talk.length, total: null, sub: "যত বিষয়ে পুরো কল করেছেন" },
+                { href: "/journal", icon: "✍️", label: "ডায়েরিতে লেখা", n: data.journal.entries, total: null, sub: `মোট ${bnNum(data.journal.words)} শব্দ` },
                 { href: "/mistakes", icon: "📕", label: "ভুলের খাতায় বাকি", n: user.stats.mistakesOpen ?? 0, total: null, sub: "ঠিক করে বলার অনুশীলন করুন" },
-                { href: "/chat", icon: "💬", label: "চ্যাটবটে মেসেজ", n: data.chat.messages, total: null, sub: `${data.chat.topics}টা বিষয়ে কথা বলেছেন` },
+                { href: "/chat", icon: "💬", label: "চ্যাটবটে মেসেজ", n: data.chat.messages, total: null, sub: `${bnNum(data.chat.topics)}টা বিষয়ে কথা বলেছেন` },
               ].map((x) => (
                 <Link key={x.href} href={x.href} className="rounded-xl border border-line p-3 transition hover:border-brand">
                   <p className="text-sm text-muted">
                     <span aria-hidden>{x.icon}</span> {x.label}
                   </p>
                   <p className="mt-1 text-2xl font-bold">
-                    {x.n}
-                    {x.total ? <span className="text-base font-normal text-muted">/{x.total}</span> : null}
+                    {bnNum(x.n)}
+                    {x.total ? <span className="text-base font-normal text-muted">/{bnNum(x.total)}</span> : null}
                   </p>
                   {x.total ? (
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper">
@@ -174,7 +162,7 @@ function Board({ user }: { user: User }) {
           <section className="card">
             <h2 className="text-lg font-semibold">Badge</h2>
             <p className="text-sm text-muted">
-              {data.badges.filter((b) => b.earned).length}/{data.badges.length}টা অর্জিত
+              {bnNum(data.badges.filter((b) => b.earned).length)}/{bnNum(data.badges.length)}টা অর্জিত
             </p>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {data.badges.map((b) => (
@@ -207,7 +195,7 @@ function Board({ user }: { user: User }) {
                         <span className="bn ml-2 text-muted">{w.bn}</span>
                       </span>
                       <span className="text-sm text-muted">
-                        ✗ {w.wrong} · ✓ {w.right}
+                        ✗ {bnNum(w.wrong)} · ✓ {bnNum(w.right)}
                       </span>
                     </li>
                   ))}
@@ -255,7 +243,7 @@ function Tile({
       <p className="text-sm text-muted">
         <span aria-hidden>{icon}</span> {label}
       </p>
-      <p className="mt-1 text-3xl font-bold">{value}</p>
+      <p className="mt-1 text-3xl font-bold">{typeof value === "number" ? bnNum(value) : value}</p>
       <p className="text-xs text-muted">{sub}</p>
     </>
   );
@@ -299,13 +287,13 @@ function ActivityChart({ activity }: { activity: Dashboard["activity"] }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">গত ২৮ দিনে প্রতিদিনের XP</h2>
         <p className="text-sm text-muted">
-          {activeDays} দিন পড়েছেন · মোট {total} XP
+          {bnNum(activeDays)} দিন পড়েছেন · মোট {bnNum(total)} XP
         </p>
       </div>
       <div className="relative mt-4 h-40">
         <div className="absolute inset-x-0 top-0 border-t border-dashed border-line" aria-hidden />
-        <span className="absolute -top-2.5 right-0 bg-white pl-1 text-[11px] text-muted">{max}</span>
-        <div className="absolute inset-0 flex items-end gap-[2px]" role="img" aria-label={`গত ২৮ দিনে ${activeDays} দিন পড়েছেন, মোট ${total} XP`}>
+        <span className="absolute -top-2.5 right-0 bg-white pl-1 text-[11px] text-muted">{bnNum(max)}</span>
+        <div className="absolute inset-0 flex items-end gap-[2px]" role="img" aria-label={`গত ২৮ দিনে ${bnNum(activeDays)} দিন পড়েছেন, মোট ${bnNum(total)} XP`}>
           {activity.map((a) => (
             <div key={a.date} className="group relative flex h-full flex-1 items-end">
               <div
@@ -313,7 +301,7 @@ function ActivityChart({ activity }: { activity: Dashboard["activity"] }) {
                 style={{ height: a.xp > 0 ? `${Math.max(4, (a.xp / max) * 100)}%` : "2px" }}
               />
               <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg bg-ink px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block">
-                {shortDate(a.date)}: {a.xp} XP
+                {shortDate(a.date)}: {bnNum(a.xp)} XP
               </div>
             </div>
           ))}
@@ -338,7 +326,7 @@ function ActivityChart({ activity }: { activity: Dashboard["activity"] }) {
               .map((a) => (
                 <tr key={a.date}>
                   <td>{shortDate(a.date)}</td>
-                  <td>{a.xp}</td>
+                  <td>{bnNum(a.xp)}</td>
                 </tr>
               ))}
           </tbody>
@@ -348,27 +336,27 @@ function ActivityChart({ activity }: { activity: Dashboard["activity"] }) {
   );
 }
 
-/** Best score on each weekly test, against the 80% pass line. */
+/** Best score on each test of the full lessons, against the 80% pass line. */
 function TestChart({ user }: { user: User }) {
   return (
     <section className="card">
-      <h2 className="text-lg font-semibold">টেস্টের সেরা স্কোর</h2>
+      <h2 className="text-lg font-semibold">পুরো পাঠের টেস্টে সেরা স্কোর</h2>
       <p className="text-sm text-muted">দাগটা ৮০% — এর উপরে মানে প্রস্তুত</p>
       <ul className="mt-4 space-y-2.5">
-        {Object.entries(TEST_DAYS).map(([id, day]) => {
+        {Object.entries(TEST_LESSONS).map(([id, lesson]) => {
           const t = user.tests[id];
           const pct = t ? Math.round((t.best / t.total) * 100) : 0;
           return (
-            <li key={id} className="grid grid-cols-[5.5rem_1fr_4.5rem] items-center gap-3 text-sm">
+            <li key={id} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-sm">
               <Link href={`/test/${id}`} className="font-medium hover:text-brand">
-                {id === "7" ? "Final" : `Test ${id}`} <span className="text-muted">D{day}</span>
+                {id === "7" ? "Final Test" : `টেস্ট ${bnNum(Number(id))}`} <span className="text-muted">পাঠ {bnNum(lesson)}</span>
               </Link>
-              <div className="relative h-3 rounded-full bg-paper" title={t ? `${t.best}/${t.total} · ${t.attempts} বার` : "এখনো দেননি"}>
+              <div className="relative h-3 rounded-full bg-paper" title={t ? `${bnNum(t.best)}/${bnNum(t.total)} · ${bnNum(t.attempts)} বার` : "এখনো দেননি"}>
                 <div className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${pct}%` }} />
                 <div className="absolute inset-y-[-3px] left-[80%] w-0.5 bg-ink/40" aria-hidden />
               </div>
               <span className={`text-right font-semibold ${!t ? "text-muted" : pct >= 80 ? "text-good" : "text-warn"}`}>
-                {t ? `${pct}%${pct >= 80 ? " ✓" : ""}` : "—"}
+                {t ? `${bnNum(pct)}%${pct >= 80 ? " ✓" : ""}` : "—"}
               </span>
             </li>
           );
@@ -387,32 +375,32 @@ const STATUS = {
 function DayTable({ user }: { user: User }) {
   return (
     <details className="card">
-      <summary className="cursor-pointer text-lg font-semibold">৪৫ দিনের বিস্তারিত হিসাব</summary>
+      <summary className="cursor-pointer text-lg font-semibold">পাঠ ধরে বিস্তারিত হিসাব</summary>
       <div className="mt-4 overflow-x-auto">
         <table className="table-plain">
           <thead>
             <tr>
-              <th>Day</th>
+              <th>পাঠ</th>
               <th>অবস্থা</th>
               <th>ঘণ্টা</th>
               <th>নোট</th>
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).map((d) => {
+            {Array.from({ length: TOTAL_LESSONS }, (_, i) => i + 1).map((d) => {
               const p = user.progress[d];
               const st = STATUS[p?.status ?? "not_started"];
               return (
                 <tr key={d}>
                   <td>
-                    <Link href={`/day/${d}`} className="font-semibold text-brand hover:underline">
-                      Day {d}
+                    <Link href={`/lesson/${d}`} className="font-semibold text-brand hover:underline">
+                      পাঠ {bnNum(d)}
                     </Link>
                   </td>
                   <td>
                     <span className={`chip ${st.cls}`}>{st.label}</span>
                   </td>
-                  <td>{p?.hours ?? "—"}</td>
+                  <td>{p?.hours != null ? bnNum(p.hours) : "—"}</td>
                   <td className="bn max-w-xs truncate text-muted">{p?.note || ""}</td>
                 </tr>
               );

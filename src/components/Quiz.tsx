@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { saveTest } from "@/lib/api";
 import type { Question, TestInfo } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
@@ -57,7 +58,7 @@ export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Qu
     try {
       const result = await saveTest(user.id, test.id, score, questions.length);
       setTestResult(test.id, result);
-      setSaveNote(`স্কোর সেভ হয়েছে · সেরা স্কোর ${result.best}/${result.total}`);
+      setSaveNote(`স্কোর সেভ হয়েছে · সেরা স্কোর ${bnNum(result.best)}/${bnNum(result.total)}`);
     } catch (e) {
       setSaveNote(e instanceof Error ? e.message : "স্কোর সেভ হয়নি");
     }
@@ -70,10 +71,10 @@ export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Qu
       <div className="space-y-4">
         <div className={`card text-center ${passed ? "bg-good-soft" : "bg-warn-soft"}`}>
           <p className="text-5xl font-bold">
-            {score}/{questions.length}
+            {bnNum(score)}/{bnNum(questions.length)}
           </p>
           <p className={`mt-2 text-xl font-semibold ${passed ? "text-good" : "text-warn"}`}>
-            {passed ? "চমৎকার! আপনি পরের সপ্তাহের জন্য প্রস্তুত।" : "আরেকটু রিভিশন দরকার — ভুল শব্দগুলো আবার দেখুন।"}
+            {passed ? "চমৎকার! আপনি সামনের পাঠের জন্য প্রস্তুত।" : "আরেকটু রিভিশন দরকার — ভুল শব্দগুলো আবার দেখুন।"}
           </p>
           {saveNote ? <p className="mt-2 text-sm text-muted">{saveNote}</p> : null}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -88,8 +89,8 @@ export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Qu
             >
               নতুন প্রশ্নে আবার দিন
             </button>
-            <Link href={`/day/${test.day}`} className="btn-ghost">
-              Day {test.day}-এ ফিরে যান
+            <Link href={`/lesson/${test.day}`} className="btn-ghost">
+              পাঠ {bnNum(test.day)}-এ ফিরে যান
             </Link>
           </div>
         </div>
@@ -118,9 +119,9 @@ export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Qu
     <div className="card">
       <div className="flex items-center justify-between text-sm text-muted">
         <span>
-          প্রশ্ন {index + 1}/{questions.length}
+          প্রশ্ন {bnNum(index + 1)}/{bnNum(questions.length)}
         </span>
-        <span>স্কোর {score}{index > 0 ? " · অগ্রগতি সেভ আছে" : ""}</span>
+        <span>স্কোর {bnNum(score)}{index > 0 ? " · অগ্রগতি সেভ আছে" : ""}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper">
         <div className="h-full bg-brand transition-all" style={{ width: `${(index / questions.length) * 100}%` }} />

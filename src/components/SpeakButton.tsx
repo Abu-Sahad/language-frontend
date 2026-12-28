@@ -11,6 +11,9 @@ function pickVoice() {
   );
 }
 
+/** "Hello / Hi" is read as two words, not "Hello slash Hi". */
+const sayable = (text: string) => text.replaceAll(" / ", ", ");
+
 /** Speaks English text; `onEnd` runs when it finishes (or at once if speech is unavailable). */
 export function speak(text: string, rate = 0.85, onEnd?: () => void) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -18,7 +21,7 @@ export function speak(text: string, rate = 0.85, onEnd?: () => void) {
     return;
   }
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(sayable(text));
   u.lang = "en-US";
   u.rate = rate;
   const voice = pickVoice();
@@ -45,7 +48,7 @@ export function speakSequence(lines: SpokenLine[], onLine?: (i: number) => void,
   window.speechSynthesis.cancel();
   const voice = pickVoice();
   lines.forEach((line, i) => {
-    const u = new SpeechSynthesisUtterance(line.text);
+    const u = new SpeechSynthesisUtterance(sayable(line.text));
     u.lang = "en-US";
     u.rate = line.rate ?? 0.85;
     u.pitch = line.pitch ?? 1;

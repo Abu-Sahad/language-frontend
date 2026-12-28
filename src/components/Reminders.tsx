@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { bnNum } from "@/lib/bn";
 import { deletePush, getEngagement, getPushKey, getPushSubs, savePush, testPush } from "@/lib/api";
 import type { StudyTime } from "@/lib/types";
 import { useLearner } from "./LearnerProvider";
@@ -217,7 +218,7 @@ export function ReminderCard() {
       {supported && learned?.suggested && learned.typical && learned.sure !== "low" && time !== learned.suggested ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-violet-soft p-3">
           <p className="bn min-w-0 flex-1 text-sm">
-            🧠 গত কয়েক সপ্তাহে আপনি সাধারণত {bnTime(learned.typical)}-এর দিকে পড়া শুরু করেন ({learned.share}% দিন)। তার একটু আগে, {bnTime(learned.suggested)}-এ মনে করালে সবচেয়ে কাজে দেবে।
+            🧠 গত কয়েক সপ্তাহে আপনি সাধারণত {bnTime(learned.typical)}-এর দিকে পড়া শুরু করেন ({bnNum(learned.share ?? 0)}% দিন)। তার একটু আগে, {bnTime(learned.suggested)}-এ মনে করালে সবচেয়ে কাজে দেবে।
           </p>
           <button type="button" className="btn-ghost text-sm" onClick={() => setTime(learned.suggested!)} disabled={busy}>
             এই সময় বেছে নিন

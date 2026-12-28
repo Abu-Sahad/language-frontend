@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MarkDoneButton } from "@/components/LessonQuiz";
 import { SpeakButton } from "@/components/SpeakButton";
-import { getBasics } from "@/lib/api";
+import { WordDrill } from "@/components/WordDrill";
+import { getBasics, getLevels } from "@/lib/api";
 
 export const metadata: Metadata = { title: "শুরুর পাঠ — A থেকে Z" };
 
@@ -58,16 +59,19 @@ function WordGrid({ words }: { words: [string, string][] }) {
 }
 
 export default async function BasicsPage() {
-  const b = await getBasics();
+  const [b, levels] = await Promise.all([getBasics(), getLevels()]);
+  const chapters = levels.flatMap((l) => l.chapters);
+  /** The chapter after the last one that uses this page. */
+  const next = (chapters.findLast((c) => c.steps.some((s) => s.kind === "basics"))?.n ?? 0) + 1;
 
   return (
     <div className="space-y-12">
       <header className="hero">
         <div className="relative max-w-3xl">
-          <p className="chip bg-white/15 text-white">Day 0 · একদম শুরু</p>
+          <p className="chip bg-white/15 text-white">একদম শুরু</p>
           <h1 className="page-title mt-3">শুরুর পাঠ: A থেকে Z</h1>
           <p className="bn mt-3 text-lg text-white/85">
-            ইংরেজি অক্ষর, উচ্চারণের নিয়ম, সংখ্যা, দিন-মাস আর রোজকার শব্দ। Day 1 শুরুর আগে এগুলো ২–৩ দিনে শিখে নিন।
+            ইংরেজি অক্ষর, উচ্চারণের নিয়ম, সংখ্যা, দিন-মাস আর রোজকার শব্দ। Starter লেভেলের অধ্যায়গুলোর ভিত্তি এগুলোই।
             প্রতিটা শব্দে 🔊 চাপ দিয়ে শুনুন, তারপর জোরে বলুন।
           </p>
           <nav className="mt-5 flex flex-wrap gap-2" aria-label="এই পাতায়">
@@ -122,7 +126,7 @@ export default async function BasicsPage() {
         </div>
       </Section>
 
-      <Section id="numbers" title="সংখ্যা" sub="দাম, সময়, ফোন নম্বর — সব জায়গায় লাগে" doneSlug="numbers">
+      <Section id="numbers" title="সংখ্যা" sub="দাম, সময়, ফোন নম্বর — সব জায়গায় লাগে">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {b.numbers.map((n) => (
             <div key={n.n} className="flex items-center justify-between rounded-xl border border-line bg-white px-3 py-2">
@@ -154,10 +158,13 @@ export default async function BasicsPage() {
             </div>
           ))}
         </div>
+        <div className="mt-6">
+          <WordDrill kind="basics" slug="numbers" words={b.drills.numbers} />
+        </div>
       </Section>
 
-      <Section id="time" title="দিন, মাস ও সময়" sub="সপ্তাহের দিন, ১২ মাস আর সময় বলার নিয়ম" doneSlug="time">
-        <div className="grid gap-6 lg:grid-cols-2">
+      <Section id="time" title="দিন, মাস ও সময়" sub="সপ্তাহের দিন, ১২ মাস আর সময় বলার নিয়ম">
+        <div className="space-y-5">
           <div>
             <h3 className="mb-2 font-semibold">সপ্তাহের ৭ দিন</h3>
             <WordGrid words={b.days} />
@@ -167,23 +174,24 @@ export default async function BasicsPage() {
             <WordGrid words={b.months} />
           </div>
         </div>
+        <div className="mt-4">
+          <WordDrill kind="basics" slug="time" words={b.drills.time} />
+        </div>
         <h3 className="mt-6 mb-2 font-semibold">সময় বলা</h3>
         <WordGrid words={b.time} />
       </Section>
 
       <section id="words" className="scroll-mt-20">
         <h2 className="text-2xl font-bold">রোজকার শব্দ</h2>
-        <p className="bn text-muted">বিষয় অনুযায়ী সাজানো — প্রতিটা ভাগ শেষ করে &quot;শিখেছি&quot; চাপুন।</p>
+        <p className="bn text-muted">বিষয় অনুযায়ী সাজানো। প্রতিটা ভাগ শুনে জোরে বলুন, তারপর নিচের অনুশীলনে মনে করে বলুন।</p>
         <div className="mt-4 space-y-6">
           {b.groups.map((g) => (
-            <div key={g.id} className="card">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold">
-                  <span aria-hidden>{g.icon}</span> {g.title}
-                </h3>
-                <MarkDoneButton kind="basics" slug={g.id} />
-              </div>
+            <div key={g.id} id={`w-${g.id}`} className="card scroll-mt-20 space-y-3">
+              <h3 className="text-lg font-semibold">
+                <span aria-hidden>{g.icon}</span> {g.title}
+              </h3>
               <WordGrid words={g.words} />
+              <WordDrill kind="basics" slug={g.id} words={b.drills[g.id]} />
             </div>
           ))}
         </div>
@@ -191,9 +199,9 @@ export default async function BasicsPage() {
 
       <div className="hero text-center">
         <h2 className="text-2xl font-bold">ভিত্তি তৈরি! এবার আসল যাত্রা শুরু</h2>
-        <p className="bn mt-2 text-white/85">Day 1-এ শিখবেন am / is / are দিয়ে নিজের পরিচয় দেওয়া।</p>
-        <Link href="/day/1" className="btn-primary mt-4 bg-white text-brand hover:bg-brand-soft">
-          Day 1 শুরু করুন →
+        <p className="bn mt-2 text-white/85">এরপর নিজের পরিচয় দেওয়া আর am / is / are দিয়ে প্রথম বাক্য।</p>
+        <Link href={`/chapter/${next}`} className="btn-primary mt-4 bg-white text-brand hover:bg-brand-soft">
+          অধ্যায় {next.toLocaleString("bn-BD")} খুলুন →
         </Link>
       </div>
     </div>

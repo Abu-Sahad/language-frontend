@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flashcards } from "@/components/Flashcards";
-import { MarkDoneButton } from "@/components/LessonQuiz";
-import { SpeakButton } from "@/components/SpeakButton";
-import { getWordPacks } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
+import { WordDrill } from "@/components/WordDrill";
+import { WordLine } from "@/components/WordLine";
+import { getWordPacks } from "@/lib/api";
+import { bnNum } from "@/lib/bn";
 
 async function load(id: string) {
   const packs = await getWordPacks();
@@ -29,37 +29,34 @@ export default async function VocabPackPage({ params }: PageProps<"/vocab/[id]">
         parent={{ href: "/vocab", label: "শব্দের প্যাক" }}
         icon={pack.icon}
         title={pack.titleBn}
-        sub={<>{pack.title} · লেভেল {pack.level} · {pack.words.length} শব্দ</>}
+        sub={<>{pack.title} · লেভেল {pack.level} · {bnNum(pack.words.length)}টা শব্দ</>}
       />
 
       <section className="card">
         <h2 className="text-xl font-semibold">১. শুনুন আর জোরে বলুন</h2>
         <ul className="mt-3 grid gap-x-6 sm:grid-cols-2">
           {pack.words.map((w) => (
-            <li key={w.en} className="flex items-center justify-between gap-2 border-b border-line py-2">
-              <span>
-                <span className="block font-semibold">{w.en}</span>
-                <span className="bn text-sm text-muted">{w.bn}</span>
-              </span>
-              <span className="flex">
-                <SpeakButton text={w.en} />
-                <SpeakButton text={w.en} slow />
-              </span>
+            <li key={w.en} className="border-b border-line py-1.5">
+              <WordLine say={w.en} example={w.example}>
+                <span className="font-semibold">{w.en}</span> <span className="bn text-muted">{w.bn}</span>
+              </WordLine>
             </li>
           ))}
         </ul>
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">২. Flashcard দিয়ে মুখস্থ করুন</h2>
-        <Flashcards key={pack.id} words={pack.words} title={pack.titleBn} />
+        <h2 className="text-xl font-semibold">২. মনে করে বলুন</h2>
+        <WordDrill key={pack.id} kind="words" slug={pack.id} words={pack.words} />
       </section>
 
       <section className="card flex flex-wrap items-center justify-between gap-3 bg-paper">
         <p className="bn">
-          ৩. প্রতিটা শব্দ দিয়ে নিজের জীবনের একটা বাক্য বানিয়ে বলুন বা ডায়েরিতে লিখুন। সব শব্দ মনে থাকলে প্যাকটা শেষ হিসেবে চিহ্নিত করুন।
+          <b>৩. নিজের কথায় বসান।</b> পাঁচটা শব্দ বেছে নিজের জীবনের পাঁচটা বাক্য বানান। ডায়েরিতে লিখলে AI ভুল ধরে দেবে।
         </p>
-        <MarkDoneButton kind="words" slug={pack.id} label="এই প্যাক শিখেছি ✓" />
+        <Link href="/journal" className="btn-ghost">
+          ✍️ ডায়েরিতে লিখুন
+        </Link>
       </section>
 
       <nav className="flex justify-between gap-3" aria-label="অন্য প্যাক">
@@ -76,7 +73,7 @@ export default async function VocabPackPage({ params }: PageProps<"/vocab/[id]">
           </Link>
         ) : (
           <Link href="/levels" className="btn-primary">
-            লেভেল রোডম্যাপ →
+            সূচিপত্র →
           </Link>
         )}
       </nav>

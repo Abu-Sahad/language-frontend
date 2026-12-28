@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { logPractice } from "@/lib/api";
 import type { Sentence } from "@/lib/types";
 import { useLearner } from "./LearnerProvider";
@@ -41,7 +42,7 @@ function Builder({ initialUpTo }: { initialUpTo: number }) {
     <div className="space-y-4">
       <DayRangePicker upTo={deck.upTo} setUpTo={deck.setUpTo} count={deck.count}>
         <span className="chip bg-good-soft text-good">
-          ✓ {score.right}/{score.total}
+          ✓ {bnNum(score.right)}/{bnNum(score.total)}
         </span>
       </DayRangePicker>
       <Round
@@ -85,7 +86,7 @@ function Round({
 
   return (
     <div className="card">
-      <p className="text-sm text-muted">বাংলা বাক্যটা ইংরেজিতে সাজান · Day {sentence.day}</p>
+      <p className="text-sm text-muted">বাংলা বাক্যটা ইংরেজিতে সাজান · পাঠ {bnNum(sentence.day)}</p>
       <p className="bn mt-1 text-2xl font-semibold">{sentence.bn}</p>
 
       <div

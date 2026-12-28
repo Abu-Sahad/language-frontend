@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLearner } from "./LearnerProvider";
 
 /**
- * Day page: the two ways to speak about today's lesson. First a class with
+ * Lesson page: the two ways to speak about today's lesson. First a class with
  * the AI teacher (she explains and drills), then a call with a speaking
  * partner (use it in a real chat).
  */

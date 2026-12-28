@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import type { DayMore as More } from "@/lib/types";
 import { useLearner } from "./LearnerProvider";
 
@@ -16,7 +17,7 @@ export function DayMore({ items }: { items: More[] }) {
         <h2 id="day-more" className="text-xl font-semibold">
           🎯 আজকের বাড়তি কাজ
         </h2>
-        <span className="chip bg-white text-violet">মোট ~{total} মিনিট</span>
+        <span className="chip bg-white text-violet">মোট ~{bnNum(total)} মিনিট</span>
       </div>
       <p className="bn mt-1 text-sm text-muted">আজকের বিষয়ের সাথে মিলিয়ে বাছাই করা। শেষ হলে ✓ পড়বে।</p>
       <ul className="mt-3 grid gap-2 md:grid-cols-3">
@@ -36,7 +37,7 @@ export function DayMore({ items }: { items: More[] }) {
                 <span>
                   <span className={`block font-semibold ${done ? "text-good" : ""}`}>{m.label}</span>
                   <span className="bn block text-sm text-muted">
-                    {m.labelBn} · {m.minutes} মিনিট
+                    {m.labelBn} · {bnNum(m.minutes)} মিনিট
                   </span>
                 </span>
               </Link>

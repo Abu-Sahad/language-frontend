@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSkills } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import type { SkillRec, SkillStatus, SkillsOverview } from "@/lib/types";
 
 const BAR: Record<SkillStatus, string> = { strong: "bg-good", learning: "bg-brand", weak: "bg-warn", new: "bg-line" };
@@ -11,11 +12,11 @@ export const KIND_BN: Record<SkillRec["kind"], string> = { practice: "অনু�
 /** A topic's mastery (the skill model's chance the learner knows it), as a bar. */
 export function MasteryBar({ mastery, status, label }: { mastery: number; status: SkillStatus; label?: string }) {
   return (
-    <div className="flex items-center gap-2" title={label ?? `আয়ত্ত ${mastery}%`}>
+    <div className="flex items-center gap-2" title={label ?? `আয়ত্ত ${bn(mastery)}%`}>
       <div className="h-2.5 min-w-0 flex-1 rounded-full bg-line/60" role="meter" aria-valuenow={mastery} aria-valuemin={0} aria-valuemax={100} aria-label={label ?? "আয়ত্ত"}>
         <div className={`h-2.5 rounded-full ${BAR[status]}`} style={{ width: `${Math.max(3, mastery)}%` }} />
       </div>
-      <span className="w-10 shrink-0 text-right text-sm tabular-nums">{mastery}%</span>
+      <span className="w-10 shrink-0 text-right text-sm tabular-nums">{bn(mastery)}%</span>
     </div>
   );
 }
@@ -41,7 +42,7 @@ export function SkillsCard({ userId }: { userId: string }) {
         </Link>
       </div>
       <p className="bn mt-1 text-sm text-muted">
-        আয়ত্তে {summary.strong} · শিখছেন {summary.learning} · দুর্বল {summary.weak} · শুরু হয়নি {summary.new}
+        আয়ত্তে {bn(summary.strong)} · শিখছেন {bn(summary.learning)} · দুর্বল {bn(summary.weak)} · শুরু হয়নি {bn(summary.new)}
       </p>
       {recommend.length ? (
         <ul className="mt-3 space-y-3">

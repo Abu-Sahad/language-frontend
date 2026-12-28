@@ -2,7 +2,7 @@
 // use the same names and the same places:
 //
 //   আজ          — home: today's session and plan
-//   কোর্স পথ     — what to study, in order (levels, the 45 days, tests)
+//   কোর্স        — what to study, in order (chapters, level tests)
 //   ৬টা দক্ষতা   — কথা বলা, শোনা, পড়া, লেখা, শব্দ, Grammar: each skill's
 //                  lessons and practice tools together on one page
 //   আমি          — your progress
@@ -53,24 +53,24 @@ export const TONE: Record<Tone, { text: string; soft: string; solid: string; bor
   navy: { text: "text-ink", soft: "bg-paper", solid: "bg-night", border: "border-ink/30" },
 };
 
-/** কোর্স পথ: the ordered path. */
+/** কোর্স: the ordered path. */
 export const COURSE: SiteLink[] = [
+  { href: "/levels", icon: "📖", title: "সূচিপত্র", body: "শূন্য থেকে C1: সব অধ্যায় ক্রম ধরে, প্রতিটার শেষে টেস্ট।", when: "পরের অধ্যায় খুলতে" },
   { href: "/level-test", icon: "🎯", title: "লেভেল টেস্ট", body: "৫–৮ মিনিটে আপনার লেভেল আর কোথা থেকে শুরু করবেন।", when: "প্রথম দিন, একবার" },
-  { href: "/basics", icon: "🔤", title: "শুরুর পাঠ (লেভেল ০)", body: "বর্ণমালা, উচ্চারণের নিয়ম, সংখ্যা, দিন-মাস।", when: "একদম নতুন হলে, Day 1-এর আগে" },
-  { href: "/plan", icon: "🗓️", title: "৪৫ দিনের পাঠ", body: "রোজ একটা Day: শোনা, grammar, ১০টা শব্দ, বলা ও লেখা। প্রতি ৭ম দিন টেস্ট।", when: "রোজ একটা করে" },
-  { href: "/levels", icon: "🗺️", title: "লেভেল রোডম্যাপ", body: "শূন্য থেকে C1 — পুরো পথ এক পাতায়, প্রতিটা লেভেল শেষে টেস্ট।", when: "কোথায় আছি দেখতে" },
-  { href: "/certificate", icon: "🎓", title: "সার্টিফিকেট", body: "Day 45-এর Final Test-এ ৮০% পেলে আপনার নামে।", when: "Day 45-এর পরে" },
+  { href: "/basics", icon: "🔤", title: "শুরুর পাঠ (লেভেল ০)", body: "বর্ণমালা, উচ্চারণের নিয়ম, সংখ্যা, দিন-মাস।", when: "একদম নতুন হলে, Starter-এর অধ্যায়গুলোর সাথে" },
+  { href: "/books", icon: "📗", title: "বই ধরে পড়ুন", body: "Essential Grammar in Use আর আরও দুটো শুরুর বইয়ের কোন Unit এখানে কোন পাঠে।", when: "হাতে বই নিয়ে পড়লে" },
+  { href: "/certificate", icon: "🎓", title: "সার্টিফিকেট", body: "পাঠ ৪৫-এর Final Test-এ ৮০% পেলে আপনার নামে।", when: "B1− লেভেলের শেষে" },
 ];
 
 export const AREAS: Area[] = [
   {
     id: "course",
     href: "/levels",
-    icon: "🗺️",
-    label: "কোর্স পথ",
-    tagline: "কী পড়বেন, কোন ক্রমে: লেভেল, ৪৫ দিনের পাঠ আর টেস্ট",
+    icon: "📖",
+    label: "কোর্স",
+    tagline: "কী পড়বেন, কোন ক্রমে: অধ্যায়, পাঠ আর টেস্ট",
     tone: "navy",
-    paths: ["/levels", "/plan", "/day", "/test", "/level-test", "/placement", "/basics", "/session", "/certificate"],
+    paths: ["/levels", "/chapter", "/lesson", "/test", "/level-test", "/placement", "/basics", "/books", "/session", "/certificate"],
     tools: COURSE,
     lessons: [],
   },
@@ -84,7 +84,7 @@ export const AREAS: Area[] = [
     paths: ["/skill/speaking", "/teacher", "/partner", "/speaking", "/sounds"],
     start: { href: "/partner", label: "পার্টনারের সাথে কথা বলুন" },
     tools: [
-      { href: "/teacher", icon: "👩‍🏫", title: "AI শিক্ষকের ক্লাস", body: "বাংলায় বুঝিয়ে, বোর্ডে লিখে মুখে অনুশীলন করান; ভুল সাথে সাথে ঠিক করেন।", when: "নতুন grammar বুঝতে (রোজ Day-এর ক্লাস)" },
+      { href: "/teacher", icon: "👩‍🏫", title: "AI শিক্ষকের ক্লাস", body: "বাংলায় বুঝিয়ে, বোর্ডে লিখে মুখে অনুশীলন করান; ভুল সাথে সাথে ঠিক করেন।", when: "নতুন grammar বুঝতে (রোজ)" },
       { href: "/partner", icon: "📞", title: "স্পিকিং পার্টনার", body: "ফোন কলের মতো মুখে কথা — বন্ধুর মতো গল্প করে, আপনার কথা মনে রাখে।", when: "শেখা জিনিস আসল কথায় বলতে, ভয় কাটাতে" },
       { href: "/speaking", icon: "📈", title: "কথা বলার অগ্রগতি", body: "কতটা বলছেন, কোথায় উন্নতি হচ্ছে — চার্ট আর রিপোর্ট।", when: "সপ্তাহে একবার" },
     ],
@@ -142,14 +142,14 @@ export const AREAS: Area[] = [
     tagline: "নতুন শব্দ শেখা, পুরনো ধরে রাখা, দরকারি বাক্য",
     tone: "teal",
     paths: ["/skill/vocabulary", "/daily-words", "/review", "/vocab", "/words", "/phrases", "/starter", "/practice/words"],
-    start: { href: "/daily-words", label: "আজকের ১০টা শব্দ" },
+    start: { href: "/daily-words", label: "আজকের শব্দ শিখুন" },
     tools: [
-      { href: "/daily-words", icon: "🆕", title: "আজকের শব্দ", body: "Day-এর ১০টা নতুন শব্দ ৪ ধাপে: দেখুন → চিনুন → মনে করে বলুন → বাক্যে।", when: "রোজ, নতুন শব্দ শিখতে" },
+      { href: "/daily-words", icon: "🆕", title: "আজকের শব্দ", body: "আজকের পাঠের নতুন শব্দ ৪ ধাপে: দেখুন → চিনুন → মনে করে বলুন → বাক্যে।", when: "রোজ, নতুন শব্দ শিখতে" },
       { href: "/review", icon: "🔁", title: "রিভিশন", body: "ভুলে যাওয়ার ঠিক আগে পুরনো শব্দ ফিরে আসে।", when: "রোজ শুরুতে, ৫ মিনিট" },
       { href: "/practice/words", icon: "🃏", title: "শব্দ কার্ড", body: "শেখা শব্দ থেকে এলোমেলো ২০টা, বাংলা দেখে ইংরেজি।", when: "হাতে ৫ মিনিট থাকলে" },
     ],
     lessons: [
-      { href: "/vocab", icon: "🗂️", title: "শব্দের প্যাক", body: "বিষয় অনুযায়ী শব্দ, A1 থেকে C1।" },
+      { href: "/vocab", icon: "🗂️", title: "শব্দের প্যাক", body: "বিষয় অনুযায়ী শব্দ, শুরু থেকে C1।" },
       { href: "/phrases", icon: "🗨️", title: "দরকারি বাক্য", body: "দোকান, ডাক্তার, অফিস, ফোন — রেডিমেড বাক্য।" },
       { href: "/starter", icon: "🧰", title: "Starter Kit", body: "১০০টা জরুরি verb, pronoun, প্রশ্নের শব্দ, formula।" },
       { href: "/words", icon: "📒", title: "ডিকশনারি", body: "সাইটের সব শব্দ; ইংরেজি বা বাংলায় খুঁজুন।" },
@@ -201,7 +201,7 @@ export const linksOf = (a: Area): SiteLink[] => [...a.tools, ...a.lessons];
 export function activeLink(a: Area, pathname: string): string | null {
   const match = linksOf(a).find((l) => pathname === l.href || pathname.startsWith(`${l.href}/`));
   if (match) return match.href;
-  if (pathname.startsWith("/day") || pathname.startsWith("/test") || pathname === "/session") return "/plan";
+  if (["/chapter", "/lesson", "/test", "/session"].some((p) => pathname.startsWith(p))) return "/levels";
   if (pathname === "/placement") return "/level-test";
   return null;
 }
@@ -209,9 +209,8 @@ export function activeLink(a: Area, pathname: string): string | null {
 /** The daily session, as the guide describes it (mirrors lib/session.ts). */
 export const DAILY_SESSION = [
   { icon: "🔁", title: "রিভিশন", minutes: 5, body: "আগের শব্দ যেগুলো আজ দেখার কথা।", href: "/review" },
-  { icon: "🆕", title: "আজকের শব্দ", minutes: 10, body: "Day-এর ১০টা নতুন শব্দ, ৪ ধাপে।", href: "/daily-words" },
+  { icon: "📖", title: "অধ্যায়ের নতুন পাঠ", minutes: 30, body: "মিলিয়ে কয়েকটা: একটা নিয়ম, কিছু শব্দ, আর শোনা, গল্প বা উচ্চারণ।", href: "/levels" },
   { icon: "👩‍🏫", title: "শিক্ষকের ক্লাস", minutes: 15, body: "আজকের grammar বাংলায় বুঝে মুখে অনুশীলন।", href: "/teacher" },
-  { icon: "📖", title: "Day-এর পাঠ", minutes: 20, body: "শোনা, exercise, tense, বলা ও লেখা; শেষে চেকলিস্ট।", href: "/plan" },
   { icon: "📞", title: "পার্টনারের সাথে কথা", minutes: 7, body: "আজ যা শিখলেন, আসল কথায় ব্যবহার।", href: "/partner" },
 ] as const;
 

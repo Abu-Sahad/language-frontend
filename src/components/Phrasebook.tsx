@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { markDone } from "@/lib/api";
 import type { PhraseGroup } from "@/lib/types";
+import { Flashcards } from "./Flashcards";
+import { useLearner } from "./LearnerProvider";
+import { MarkDoneButton } from "./LessonQuiz";
+import { NextStepAfter } from "./NextStepAfter";
 import { SpeakButton, speakSequence, stopSpeaking } from "./SpeakButton";
 
 /** Searchable phrase list with a category filter and "play all". */
@@ -65,7 +70,7 @@ export function Phrasebook({ groups }: { groups: PhraseGroup[] }) {
         {shown.map((g) => (
           <section key={g.id} className="card" aria-labelledby={`pg-${g.id}`}>
             <div className="flex items-center justify-between gap-2">
-              <h2 id={`pg-${g.id}`} className="text-lg font-semibold">
+              <h2 id={`pg-${g.id}`} className="scroll-mt-24 text-lg font-semibold">
                 <span aria-hidden>{g.icon}</span> {g.title} <span className="bn font-normal text-muted">· {g.titleBn}</span>
               </h2>
               <button type="button" className="btn-ghost shrink-0 px-3 py-1 text-sm" onClick={() => playAll(g)}>
@@ -86,9 +91,36 @@ export function Phrasebook({ groups }: { groups: PhraseGroup[] }) {
                 </li>
               ))}
             </ul>
+            {q ? null : <Practice group={g} />}
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The group's phrases said from memory; going through all the cards finishes the group. */
+function Practice({ group }: { group: PhraseGroup }) {
+  const { user, refresh } = useLearner();
+  const [open, setOpen] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const done = !!user?.done.phrases.includes(group.id);
+
+  function finish() {
+    setFinished(true);
+    if (user && !done) void markDone(user.id, "phrases", group.id).then(refresh, () => setFinished(false));
+  }
+
+  return (
+    <div className="mt-3 space-y-3 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? "কার্ড বন্ধ করুন" : "🧠 বাংলা দেখে বলুন"}
+        </button>
+        <MarkDoneButton kind="phrases" slug={group.id} label="মুখস্থ হয়েছে ✓" />
+        {finished ? <NextStepAfter kind="phrases" slug={group.id} /> : null}
+      </div>
+      {open ? <Flashcards words={group.phrases.map(([en, bn]) => ({ en, bn }))} title={group.titleBn} onFinish={finish} /> : null}
     </div>
   );
 }

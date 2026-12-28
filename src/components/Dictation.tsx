@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { bnNum } from "@/lib/bn";
 import { logPractice } from "@/lib/api";
 import { compareWords } from "@/lib/compare";
 import type { Sentence } from "@/lib/types";
@@ -32,7 +33,7 @@ function Listen({ initialUpTo }: { initialUpTo: number }) {
       <DayRangePicker upTo={deck.upTo} setUpTo={deck.setUpTo} count={deck.count}>
         {avg !== null ? (
           <span className="chip bg-brand-soft text-brand">
-            গড় {avg}% · {scores.length}টা
+            গড় {bnNum(avg)}% · {bnNum(scores.length)}টা
           </span>
         ) : null}
       </DayRangePicker>
@@ -75,7 +76,7 @@ function Round({
 
   return (
     <div className="card">
-      <p className="text-sm text-muted">বাক্যটা শুনুন, তারপর যা শুনলেন ইংরেজিতে লিখুন · Day {sentence.day}</p>
+      <p className="text-sm text-muted">বাক্যটা শুনুন, তারপর যা শুনলেন ইংরেজিতে লিখুন · পাঠ {bnNum(sentence.day)}</p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" onClick={() => play()} className="btn-primary px-6 py-3 text-lg">
           ▶ {plays === 0 ? "শুনুন" : "আবার শুনুন"}
@@ -121,7 +122,7 @@ function Round({
       {result ? (
         <div className="animate-pop mt-5 space-y-3">
           <p className={`text-lg font-semibold ${result.score >= PASS ? "text-good" : "text-warn"}`}>
-            {result.score}% ঠিক — {result.score === 100 ? "দারুণ! পুরোটা ধরেছেন।" : result.score >= PASS ? "খুব ভালো!" : "লাল শব্দগুলো আবার শুনুন।"}
+            {bnNum(result.score)}% ঠিক — {result.score === 100 ? "দারুণ! পুরোটা ধরেছেন।" : result.score >= PASS ? "খুব ভালো!" : "লাল শব্দগুলো আবার শুনুন।"}
           </p>
           <p className="flex flex-wrap gap-1.5 text-lg">
             {result.marks.map((m, i) => (

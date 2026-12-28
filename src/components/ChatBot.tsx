@@ -212,7 +212,7 @@ function TopicPicker({ topics, ai }: { topics: ChatTopic[]; ai: boolean }) {
               <p className="bn font-medium">{t.titleBn}</p>
               <p className="bn mt-1 flex-1 text-muted">{t.descBn}</p>
               <p className="mt-3 text-sm text-muted">
-                🤖 {t.bot} · <span className="bn">{t.roleBn}</span> · {t.questions}টা প্রশ্ন
+                🤖 {t.bot} · <span className="bn">{t.roleBn}</span> · {bn(t.questions)}টা প্রশ্ন
               </p>
             </Link>
           ))}
@@ -537,7 +537,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
                 className="chip animate-pop bg-accent-soft text-accent"
                 title="এই চ্যাট থেকে XP"
               >
-                +{xpFlash} XP
+                +{bn(xpFlash)} XP
               </span>
             ) : null}
             {checked.length ? (

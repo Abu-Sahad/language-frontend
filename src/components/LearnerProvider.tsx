@@ -9,7 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ApiError, createUser, getUser } from "@/lib/api";
+import { ApiError, createUser, getUser, setChapter } from "@/lib/api";
 import type { DayProgress, TestResult, User } from "@/lib/types";
 import { useStoredState, writeStored } from "@/lib/useStoredState";
 
@@ -18,8 +18,9 @@ const KEY = "english45.learnerId";
 const CACHE = "userCache";
 const RETRY_MS = 3000;
 
+/** A profile cached by an older version of the site has no `path`: wait for the server's. */
 const isUser = (v: unknown): v is User =>
-  typeof v === "object" && v !== null && typeof (v as User).id === "string" && typeof (v as User).stats === "object";
+  typeof v === "object" && v !== null && typeof (v as User).id === "string" && typeof (v as User).stats === "object" && typeof (v as User).path === "object";
 const listeners = new Set<() => void>();
 
 function subscribe(cb: () => void) {
@@ -47,6 +48,8 @@ type LearnerState = {
   signOut: () => void;
   setDayProgress: (day: number, progress: DayProgress) => void;
   setTestResult: (testId: number, result: TestResult) => void;
+  /** Makes this the learner's chapter: the daily lessons go on from here. */
+  goToChapter: (n: number) => Promise<void>;
   /** Re-reads the profile (XP, streak, word counts) after an activity. */
   refresh: () => void;
 };
@@ -110,6 +113,16 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     setStoredId(u.id);
   }, []);
 
+  const goToChapter = useCallback(
+    async (n: number) => {
+      if (!storedId) return;
+      const u = await setChapter(storedId, n);
+      setUser(u);
+      writeStored(CACHE, u);
+    },
+    [storedId]
+  );
+
   const signOut = useCallback(() => {
     setUser(null);
     writeStored(CACHE, undefined);
@@ -138,9 +151,10 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
       signOut,
       setDayProgress,
       setTestResult,
+      goToChapter,
       refresh,
     }),
-    [loading, current, storedId, error, signUp, signInWithCode, signOut, setDayProgress, setTestResult, refresh]
+    [loading, current, storedId, error, signUp, signInWithCode, signOut, setDayProgress, setTestResult, goToChapter, refresh]
   );
 
   return <LearnerContext value={value}>{children}</LearnerContext>;

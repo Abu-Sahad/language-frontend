@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { bnNum } from "@/lib/bn";
 import { DoneCheck, DoneCount } from "@/components/LessonQuiz";
 import { LevelJump } from "@/components/LevelGroups";
 import { getWordPacks } from "@/lib/api";
@@ -26,7 +27,7 @@ export default async function VocabPage() {
         path="/vocab"
         title="শব্দের প্যাক"
         aside={<DoneCount kind="words" total={packs.length} />}
-        intro={<>বিষয় অনুযায়ী সাজানো {packs.length}টা প্যাকে {total}টা শব্দ, সহজ থেকে কঠিন। প্রতিটা প্যাকে শব্দ শুনুন, তারপর flashcard দিয়ে মুখস্থ করুন। দিনে একটা প্যাক যথেষ্ট।</>}
+        intro={<>বিষয় অনুযায়ী সাজানো {bnNum(packs.length)}টা প্যাকে {bnNum(total)}টা শব্দ, সহজ থেকে কঠিন। প্রতিটা প্যাকে শব্দ আর উদাহরণ শুনুন, তারপর বাংলা দেখে ইংরেজিটা মনে করে বলুন। দিনে একটা প্যাক যথেষ্ট।</>}
       />
 
       <LevelJump id="pk" counts={Object.fromEntries(LEVELS.map(([l]) => [l, packs.filter((p) => p.level === l).length]))} />
@@ -53,7 +54,7 @@ export default async function VocabPage() {
                     <span className="bn mt-2 text-lg font-semibold group-hover:text-brand">{p.titleBn}</span>
                     <span className="text-sm text-muted">{p.title}</span>
                     <span className="mt-auto pt-2 text-xs text-muted">
-                      {p.words.length} শব্দ · {p.words.slice(0, 3).map((w) => w.en).join(", ")}…
+                      {bnNum(p.words.length)} শব্দ · {p.words.slice(0, 3).map((w) => w.en).join(", ")}…
                     </span>
                   </Link>
                 </li>
