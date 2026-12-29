@@ -130,7 +130,7 @@ function SkillMap({ userId }: { userId: string }) {
           if (!list.length) return null;
           const avg = Math.round(list.reduce((a, s) => a + s.mastery, 0) / list.length);
           return (
-            <details key={level} className="card group" open={level <= data.level + 1}>
+            <details key={level} className="card reveal group" open={level <= data.level + 1}>
               <summary className="flex cursor-pointer items-center justify-between gap-3">
                 <span className="text-lg font-bold">
                   {name} <span className="text-sm font-normal text-muted">· {bnNum(list.length)}টা টপিক</span>

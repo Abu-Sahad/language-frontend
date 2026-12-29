@@ -152,7 +152,7 @@ export default async function LearnPage() {
         <h2 className="text-2xl font-bold">প্রশ্ন ও উত্তর</h2>
         <div className="mt-4 grid gap-3">
           {tips.faq.map((f) => (
-            <details key={f.q} className="card group p-0 sm:p-0">
+            <details key={f.q} className="card reveal group p-0 sm:p-0">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-semibold">
                 {f.q}
                 <span className="text-xl text-brand transition group-open:rotate-45" aria-hidden>

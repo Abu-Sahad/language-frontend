@@ -46,7 +46,7 @@ const isGame = (v: unknown): v is Game =>
   typeof v === "object" && v !== null && "rounds" in v && Number.isInteger((v as Game).at) && Number.isInteger((v as Game).score);
 
 export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
-  const { user, refresh } = useLearner();
+  const { learnerId, refresh } = useLearner();
   const [game, setGame] = useStoredState<Game>(`drill.${lesson.id}`, NEW_GAME, isGame);
   const { rounds, at, chosen, score } = game;
   const [xp, setXp] = useState<number | null>(null);
@@ -69,8 +69,8 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
     setGame({ ...game, chosen: i, score: newScore });
     // On a miss, play both words so the difference is heard side by side.
     if (!right && isPairs) speakSequence(round.options.map((text) => ({ text, rate: 0.7 })));
-    if (rounds && at === rounds.length - 1 && user) {
-      void markDone(user.id, "sounds", lesson.id, newScore, rounds.length).then((r) => {
+    if (rounds && at === rounds.length - 1 && learnerId) {
+      void markDone(learnerId, "sounds", lesson.id, newScore, rounds.length).then((r) => {
         setXp(r.xp);
         refresh();
       }, () => {});
@@ -176,7 +176,7 @@ export function SoundDrill({ lesson }: { lesson: SoundLesson }) {
           <p className="bn text-sm text-muted">
             {score >= rounds.length * 0.8 ? "দারুণ কান! এবার নিচের বাক্যগুলো জোরে বলুন।" : "আরেকবার খেলুন — প্রতিবার কান একটু বেশি চিনবে।"}
           </p>
-          {!user ? <span className="text-sm text-muted">প্রোফাইল খুললে অগ্রগতি সেভ হবে।</span> : null}
+          {!learnerId ? <span className="text-sm text-muted">প্রোফাইল খুললে অগ্রগতি সেভ হবে।</span> : null}
           <span className="ml-auto flex flex-wrap gap-2">
             <button type="button" className="btn-ghost" onClick={start}>
               আবার খেলুন

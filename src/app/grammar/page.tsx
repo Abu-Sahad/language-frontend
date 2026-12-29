@@ -28,7 +28,7 @@ export default async function GrammarListPage() {
       <ol className="grid gap-3 md:grid-cols-2">
         {topics.map((t, i) => (
           <li key={t.slug}>
-            <Link href={`/grammar/${t.slug}`} className="card group flex h-full items-start gap-4 transition hover:border-brand">
+            <Link href={`/grammar/${t.slug}`} className="card reveal group flex h-full items-start gap-4 transition hover:border-brand">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft font-bold text-brand">
                 {bnNum(i + 1)}
               </span>

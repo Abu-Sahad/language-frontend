@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GrammarScene } from "@/components/GrammarScene";
 import { LessonQuiz } from "@/components/LessonQuiz";
 import { SpeakButton } from "@/components/SpeakButton";
 import { bnNum } from "@/lib/bn";
@@ -39,6 +40,8 @@ export default async function GrammarTopicPage({ params }: PageProps<"/grammar/[
           </p>
         ))}
       </section>
+
+      <GrammarScene key={`scene-${t.slug}`} slug={t.slug} />
 
       <section className="card">
         <h2 className="text-xl font-semibold">নিয়ম (Formula)</h2>

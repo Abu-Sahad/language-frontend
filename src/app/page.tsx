@@ -152,7 +152,7 @@ export default async function Home() {
       </section>
 
       <GuestOnly>
-        <section aria-labelledby="how" className="card p-6 sm:p-8">
+        <section aria-labelledby="how" className="card reveal p-6 sm:p-8">
           <p className="eyebrow">কীভাবে চলে</p>
           <h2 id="how" className="mt-1 text-3xl font-bold">
             ৪টা ধাপ — এর বেশি কিছু মনে রাখতে হবে না
@@ -177,7 +177,7 @@ export default async function Home() {
           <section aria-label="সাইটে যা আছে" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               [overview.levels, "লেভেল (শূন্য → C1)"],
-              [overview.words + overview.packWords + overview.verbs, "জরুরি শব্দ ও verb"],
+              [overview.vocabulary, "শব্দ, শূন্য থেকে C1"],
               [overview.sentences + overview.phrasebook, "তৈরি বাক্য"],
               [overview.grammar, "grammar টপিক"],
               [overview.reading, "লেভেল অনুযায়ী গল্প"],
@@ -198,7 +198,7 @@ export default async function Home() {
           <h2 className="mt-1 text-3xl font-bold">কেন ইংরেজি বলতে পারেন না — আর সমাধান</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             {problems.map((p) => (
-              <div key={p.title} className="card">
+              <div key={p.title} className="card reveal">
                 <p className="text-3xl" aria-hidden>
                   {p.icon}
                 </p>
@@ -225,7 +225,7 @@ export default async function Home() {
             {journey.map((j, i) => {
               const level = levels?.[i];
               return (
-              <li key={j.code} className="card grid gap-4 p-5 sm:grid-cols-[5rem_1fr_1.2fr] sm:items-center sm:p-5">
+              <li key={j.code} className="card reveal grid gap-4 p-5 sm:grid-cols-[5rem_1fr_1.2fr] sm:items-center sm:p-5">
                 <span className="text-2xl font-extrabold text-brand">{j.code}</span>
                 <div>
                   {level ? (

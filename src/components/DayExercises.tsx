@@ -43,7 +43,7 @@ const KIND_BN: Record<DayExercise["type"], string> = {
  * exercises as done with the score.
  */
 export function DayExercises({ day, exercises }: { day: number; exercises: DayExercise[] }) {
-  const { user, refresh } = useLearner();
+  const { learnerId, refresh } = useLearner();
   const [run, setRun, clearRun] = useStoredState<Run>(`dayex.${day}`, { at: 0, answers: [] }, isRun(exercises.length));
   const [xp, setXp] = useState<number | null>(null);
 
@@ -57,9 +57,9 @@ export function DayExercises({ day, exercises }: { day: number; exercises: DayEx
     if (answeredNow) return;
     const next = [...answers, { ok, given }];
     setRun({ at, answers: next });
-    if (next.length === exercises.length && user) {
+    if (next.length === exercises.length && learnerId) {
       const s = next.filter((a) => a.ok).length;
-      void markDone(user.id, "exercise", `day-${day}`, s, exercises.length).then((r) => {
+      void markDone(learnerId, "exercise", `day-${day}`, s, exercises.length).then((r) => {
         setXp(r.xp);
         refresh();
       }, () => {});
@@ -120,7 +120,7 @@ export function DayExercises({ day, exercises }: { day: number; exercises: DayEx
             <p className="bn text-sm text-muted">
               {score >= exercises.length * 0.8 ? "দারুণ! আজকের পাঠ ভালোভাবে বুঝেছেন।" : "ভুলগুলো নিচে দেখুন, grammar আবার পড়ে আরেকবার চেষ্টা করুন।"}
             </p>
-            {!user ? <span className="text-sm text-muted">প্রোফাইল খুললে স্কোর সেভ হবে।</span> : null}
+            {!learnerId ? <span className="text-sm text-muted">প্রোফাইল খুললে স্কোর সেভ হবে।</span> : null}
             <button
               type="button"
               className="btn-ghost ml-auto"

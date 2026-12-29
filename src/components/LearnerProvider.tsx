@@ -42,6 +42,8 @@ type LearnerState = {
   /** true until we know whether this browser has a profile */
   loading: boolean;
   user: User | null;
+  /** The profile's id, known before the profile has loaded: what to save results with, so nothing is lost on a slow line. */
+  learnerId: string | null;
   error: string | null;
   signUp: (name: string) => Promise<void>;
   signInWithCode: (code: string) => Promise<void>;
@@ -145,6 +147,7 @@ export function LearnerProvider({ children }: { children: React.ReactNode }) {
     () => ({
       loading,
       user: current,
+      learnerId: storedId ?? null,
       error: storedId ? error : null,
       signUp,
       signInWithCode,

@@ -111,7 +111,7 @@ function Listen({ c }: { c: Conversation }) {
 }
 
 function RolePlay({ c }: { c: Conversation }) {
-  const { user, refresh } = useLearner();
+  const { learnerId, refresh } = useLearner();
   // How many lines are on screen, and whether the last "B" line is revealed.
   const [shown, setShown] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -134,8 +134,8 @@ function RolePlay({ c }: { c: Conversation }) {
   }
 
   function complete() {
-    if (!user) return;
-    void markDone(user.id, "conversation", c.slug).then((r) => {
+    if (!learnerId) return;
+    void markDone(learnerId, "conversation", c.slug).then((r) => {
       setXp(r.xp);
       refresh();
     }, () => {});

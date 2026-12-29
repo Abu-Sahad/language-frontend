@@ -23,7 +23,7 @@ const isSession = (v: unknown): v is Session => {
 
 export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Question[] }) {
   const router = useRouter();
-  const { user, setTestResult } = useLearner();
+  const { learnerId, setTestResult } = useLearner();
   const [session, setSession, clearSession] = useStoredState<Session>(
     `test.${test.id}`,
     { questions: fresh, index: 0, picked: null, score: 0, missed: [], finished: false },
@@ -51,12 +51,12 @@ export function Quiz({ test, questions: fresh }: { test: TestInfo; questions: Qu
       return;
     }
     setSession({ ...session, finished: true });
-    if (!user) {
+    if (!learnerId) {
       setSaveNote("স্কোর সেভ করতে হোম পেজে নাম দিয়ে শুরু করুন।");
       return;
     }
     try {
-      const result = await saveTest(user.id, test.id, score, questions.length);
+      const result = await saveTest(learnerId, test.id, score, questions.length);
       setTestResult(test.id, result);
       setSaveNote(`স্কোর সেভ হয়েছে · সেরা স্কোর ${bnNum(result.best)}/${bnNum(result.total)}`);
     } catch (e) {

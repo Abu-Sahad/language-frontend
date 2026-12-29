@@ -123,7 +123,7 @@ export default async function GuidePage() {
             { href: course.href, icon: course.icon, label: course.label, tagline: course.tagline },
             { href: "/dashboard", icon: "👤", label: "আমার অগ্রগতি", tagline: "Streak, XP, টেস্টের ফল আর অগ্রগতি।" },
           ].map((s) => (
-            <Link key={s.href} href={s.href} className="card group flex gap-4 transition hover:border-brand">
+            <Link key={s.href} href={s.href} className="card reveal group flex gap-4 transition hover:border-brand">
               <span className="text-3xl" aria-hidden>
                 {s.icon}
               </span>
@@ -318,7 +318,7 @@ export default async function GuidePage() {
           </ol>
         </div>
 
-        <details className="card group">
+        <details className="card reveal group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
             সাইটের বাইরে বাড়তি resource (ঐচ্ছিক)
             <span className="text-xl text-brand transition group-open:rotate-45" aria-hidden>

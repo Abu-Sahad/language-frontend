@@ -44,7 +44,7 @@ export default async function VocabPage() {
               .filter((p) => p.level === level)
               .map((p) => (
                 <li key={p.id}>
-                  <Link href={`/vocab/${p.id}`} className="card group flex h-full flex-col transition hover:border-brand">
+                  <Link href={`/vocab/${p.id}`} className="card reveal group flex h-full flex-col transition hover:border-brand">
                     <span className="flex items-start justify-between gap-2">
                       <span className="text-3xl" aria-hidden>
                         {p.icon}

@@ -273,6 +273,8 @@ export type Overview = {
   sounds: number;
   wordPacks: number;
   packWords: number;
+  /** Every word of the vocabulary page. */
+  vocabulary: number;
   levels: number;
 };
 
@@ -400,7 +402,6 @@ export type Basics = {
   drills: Record<string, Word[]>;
 };
 
-export type DictEntry = { en: string; bn: string; tags: string[]; day: number | null; past: string | null; example: string | null };
 
 export type PlacementQuestion = { section: "basics" | "phase1" | "phase2"; q: string; options: string[] };
 export type PlacementResult = {
@@ -727,6 +728,50 @@ export type WordDaysOverview = {
   learnt: number;
 };
 export type WordProgress = { xp: number; learntNow: boolean; done: number; target: number; complete: boolean; stage: WordStage };
+// ---------- The vocabulary page (backend/src/vocabulary.js) ----------
+
+export type VocabWord = {
+  en: string;
+  bn: string;
+  /** Index in Vocabulary.levels: 0 Starter … 5 C1. */
+  level: number;
+  topic: string;
+  pos: string | null;
+  day: number | null;
+  past: string | null;
+  example: string | null;
+};
+export type VocabTopic = { id: string; icon: string; titleBn: string; level: number; count: number };
+export type VocabularyList = { levels: { code: string; count: number }[]; topics: VocabTopic[]; words: VocabWord[] };
+/** learning = in the revision, strong = five times right, known = knew it before. */
+export type WordStatus = "learning" | "strong" | "known";
+/** Status, chance of remembering now (%), due today, times right, times wrong. */
+export type WordState = [WordStatus, number | null, boolean, number, number];
+export type VocabShelf = {
+  ai: boolean;
+  level: number;
+  /** By lower-case word; a word not here is new. */
+  words: Record<string, WordState>;
+  due: number;
+  size: { words: number; from: number; to: number; answers: number } | null;
+  next: { en: string; chance: number }[];
+};
+export type VocabQuestion = {
+  en: string;
+  bn: string;
+  /** What the voice reads. */
+  say: string;
+  example: string | null;
+  kind: "mean" | "listen" | "gap" | "recall" | "check";
+  level: number;
+  gap: string | null;
+  options?: { en: string; bn: string }[];
+};
+export type VocabAnswer = { xp: number; days: number | null; status: WordStatus | null; added: boolean };
+type EnBn = { en: string; bn: string };
+export type WordNote = { when: string; examples: EnBn[]; partners: EnBn[]; family: EnBn[]; trick: string };
+export type WordStory = { title: string; lines: EnBn[]; questions: { q: string; options: string[]; answer: number }[]; used: string[]; missed: string[] };
+
 export type WordUseCheck = { usedRight: boolean; correct: boolean; corrected: string; tipBn: string; betterBn: string; ai: boolean; xp: number };
 
 // ---------- Speaking analysis (backend/src/speaking.js) ----------

@@ -89,7 +89,7 @@ export function LevelRoadmap({ levels }: { levels: Level[] }) {
         const passed = levelPassed(user, l);
         const donePassed = l.chapters.filter((c) => chapterPassed(user, c.n)).length;
         return (
-          <section key={l.id} id={`level-${l.id}`} aria-labelledby={`level-${l.id}-title`} className="card scroll-mt-20">
+          <section key={l.id} id={`level-${l.id}`} aria-labelledby={`level-${l.id}-title`} className="card reveal scroll-mt-20">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="max-w-3xl">
                 <h2 id={`level-${l.id}-title`} className="text-2xl font-bold">

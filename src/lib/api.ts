@@ -37,7 +37,6 @@ import type {
   PhraseGroup,
   Conversation,
   ConversationSummary,
-  DictEntry,
   DoneKind,
   GrammarSummary,
   GrammarTopic,
@@ -85,6 +84,12 @@ import type {
   ListeningState,
   ListeningSummary,
   TodayMLPlan,
+  VocabAnswer,
+  VocabQuestion,
+  VocabShelf,
+  VocabularyList,
+  WordNote,
+  WordStory,
 } from "./types";
 
 export const API_URL = (
@@ -100,13 +105,31 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/**
+ * Calls the backend. A moment's trouble with the line or the server shouldn't
+ * cost the learner their work, so a call that does no harm twice is made again:
+ * reading, setting a value, and others marked `again`.
+ */
+async function request<T>(path: string, { again, ...init }: RequestInit & { again?: boolean } = {}): Promise<T> {
+  const safe = again ?? (!init.method || init.method === "GET" || init.method === "PUT");
+  for (let tries = 1; ; tries++) {
+    try {
+      return await send<T>(path, init);
+    } catch (e) {
+      const passing = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+      if (!safe || !passing || tries === 3) throw e;
+      await new Promise((r) => setTimeout(r, tries * 700));
+    }
+  }
+}
+
+async function send<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
       cache: "no-store",
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
   } catch (e) {
     // fetch rejects with TypeError only for network failures; anything else
@@ -194,7 +217,6 @@ export const getConversation = (slug: string) =>
   request<Conversation>(`/api/conversations/${encodeURIComponent(slug)}`);
 export const getStories = () => request<StorySummary[]>("/api/reading");
 export const getStory = (slug: string) => request<Story>(`/api/reading/${encodeURIComponent(slug)}`);
-export const getDictionary = () => request<DictEntry[]>("/api/dictionary");
 export const getPlacement = () => request<PlacementQuestion[]>("/api/placement");
 export const submitPlacement = (answers: number[], userId?: string) =>
   request<PlacementResult>("/api/placement", { method: "POST", body: JSON.stringify({ answers, userId }) });
@@ -213,6 +235,7 @@ export const deleteJournal = (id: string, entryId: number) =>
 export const markDone = (id: string, kind: DoneKind, slug: string, score?: number, total?: number) =>
   request<{ xp: number }>(`${userPath(id)}/done`, {
     method: "POST",
+    again: true, // the server counts a finished lesson once
     body: JSON.stringify({ kind, slug, score, total }),
   });
 
@@ -413,6 +436,23 @@ export const setWordGoal = (id: string, goal: number) =>
   request<{ goal: number }>(`${userPath(id)}/word-goal`, { method: "PUT", body: JSON.stringify({ goal }) });
 export const checkWordUse = (body: { userId: string; day: number; en: string; sentence: string }) =>
   request<WordUseCheck>("/api/words/use", { method: "POST", body: JSON.stringify(body) });
+
+// The vocabulary page
+/** Every word from zero to C1. The browser may keep it for a while: it is the same for everyone. */
+export const getVocabulary = () => request<VocabularyList>("/api/vocabulary", { cache: "default" });
+export const getShelf = (id: string) => request<VocabShelf>(`${userPath(id)}/vocabulary`);
+export const markVocab = (id: string, words: string[], mark: "read" | "known" | null) =>
+  request<{ marked: number }>(`${userPath(id)}/vocabulary/mark`, { method: "PUT", body: JSON.stringify({ words, mark }) });
+export const getVocabPractice = (id: string, from: string, n = 10) =>
+  request<{ from: string; items: VocabQuestion[] }>(`${userPath(id)}/vocabulary/practice?${new URLSearchParams({ from, n: String(n) })}`);
+export const answerVocab = (id: string, body: { en: string; ok: boolean; kind: VocabQuestion["kind"]; picked?: string }) =>
+  request<VocabAnswer>(`${userPath(id)}/vocabulary/answer`, { method: "POST", body: JSON.stringify(body) });
+export const explainWord = (id: string, en: string) =>
+  request<WordNote>(`${userPath(id)}/vocabulary/explain`, { method: "POST", body: JSON.stringify({ en }) });
+export const makeWordStory = (id: string, words: string[]) =>
+  request<WordStory>(`${userPath(id)}/vocabulary/story`, { method: "POST", body: JSON.stringify({ words }) });
+export const checkWordSentence = (id: string, en: string, sentence: string) =>
+  request<WordUseCheck>(`${userPath(id)}/vocabulary/sentence`, { method: "POST", body: JSON.stringify({ en, sentence }) });
 
 export const checkTense = (body: { userId: string; tense: string; prompt: string; sentence: string }) =>
   request<TenseCheck>("/api/tense/check", { method: "POST", body: JSON.stringify(body) });

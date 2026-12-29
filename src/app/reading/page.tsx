@@ -26,7 +26,7 @@ export default async function ReadingPage() {
         cols="sm:grid-cols-2 lg:grid-cols-4"
         render={(s) => (
           <li key={s.slug}>
-            <Link href={`/reading/${s.slug}`} className="card group flex h-full flex-col transition hover:-translate-y-0.5 hover:border-brand">
+            <Link href={`/reading/${s.slug}`} className="card reveal group flex h-full flex-col transition hover:-translate-y-0.5 hover:border-brand">
               <div className="flex items-start justify-between">
                 <span className="text-4xl" aria-hidden>
                   {s.icon}

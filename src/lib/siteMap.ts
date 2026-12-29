@@ -142,8 +142,9 @@ export const AREAS: Area[] = [
     tagline: "নতুন শব্দ শেখা, পুরনো ধরে রাখা, দরকারি বাক্য",
     tone: "teal",
     paths: ["/skill/vocabulary", "/daily-words", "/review", "/vocab", "/words", "/phrases", "/starter", "/practice/words"],
-    start: { href: "/daily-words", label: "আজকের শব্দ শিখুন" },
+    start: { href: "/words", label: "শব্দভান্ডার খুলুন" },
     tools: [
+      { href: "/words", icon: "📒", title: "শব্দভান্ডার", body: "শূন্য থেকে C1: সব শব্দ লেভেল ধরে। পড়ে দাগ দিন, অনুশীলন করুন, রিভিশন করুন।", when: "নতুন শব্দ শিখতে বা কোনো শব্দ খুঁজতে" },
       { href: "/daily-words", icon: "🆕", title: "আজকের শব্দ", body: "আজকের পাঠের নতুন শব্দ ৪ ধাপে: দেখুন → চিনুন → মনে করে বলুন → বাক্যে।", when: "রোজ, নতুন শব্দ শিখতে" },
       { href: "/review", icon: "🔁", title: "রিভিশন", body: "ভুলে যাওয়ার ঠিক আগে পুরনো শব্দ ফিরে আসে।", when: "রোজ শুরুতে, ৫ মিনিট" },
       { href: "/practice/words", icon: "🃏", title: "শব্দ কার্ড", body: "শেখা শব্দ থেকে এলোমেলো ২০টা, বাংলা দেখে ইংরেজি।", when: "হাতে ৫ মিনিট থাকলে" },
@@ -152,7 +153,6 @@ export const AREAS: Area[] = [
       { href: "/vocab", icon: "🗂️", title: "শব্দের প্যাক", body: "বিষয় অনুযায়ী শব্দ, শুরু থেকে C1।" },
       { href: "/phrases", icon: "🗨️", title: "দরকারি বাক্য", body: "দোকান, ডাক্তার, অফিস, ফোন — রেডিমেড বাক্য।" },
       { href: "/starter", icon: "🧰", title: "Starter Kit", body: "১০০টা জরুরি verb, pronoun, প্রশ্নের শব্দ, formula।" },
-      { href: "/words", icon: "📒", title: "ডিকশনারি", body: "সাইটের সব শব্দ; ইংরেজি বা বাংলায় খুঁজুন।" },
     ],
   },
   {

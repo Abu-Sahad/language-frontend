@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
-import { bnNum } from "@/lib/bn";
-import { Dictionary } from "@/components/Dictionary";
-import { getDictionary } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
+import { Vocabulary, type VocabTab } from "@/components/vocabulary/Vocabulary";
 
-export const metadata: Metadata = { title: "শব্দভান্ডার (ডিকশনারি)" };
+export const metadata: Metadata = { title: "শব্দভান্ডার: শূন্য থেকে C1" };
+
+const TABS: VocabTab[] = ["words", "practice", "review", "ai"];
 
 export default async function WordsPage({ searchParams }: PageProps<"/words">) {
-  const [entries, sp] = await Promise.all([getDictionary(), searchParams]);
+  const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.slice(0, 60) : "";
+  const tab = TABS.find((t) => t === sp.tab) ?? "words";
 
   return (
     <div className="space-y-6">
       <PageHeader
         path="/words"
-        title="শব্দভান্ডার (ডিকশনারি)"
-        intro={<>এই সাইটের সব {bnNum(entries.length)}টা শব্দ এক জায়গায়: পাঠের শব্দ, ১০০টা জরুরি verb (past form সহ), শব্দের প্যাক আর রোজকার শব্দ। ইংরেজি বা বাংলা যেকোনোটা লিখে খুঁজুন।</>}
+        icon="📒"
+        title="শব্দভান্ডার"
+        intro="শূন্য থেকে C1: সব শব্দ এক জায়গায়। পড়ুন, দাগ দিন, অনুশীলন করুন। দাগ দেওয়া শব্দ ভোলার ঠিক আগে নিজে থেকেই রিভিশনে ফিরে আসবে।"
       />
-      <Dictionary key={q} entries={entries} initialQuery={q} />
+      <Vocabulary key={`${q}|${tab}`} initialQuery={q} initialTab={tab} />
     </div>
   );
 }

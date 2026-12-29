@@ -18,7 +18,7 @@ export function hubExtra(o: Overview | null): HubExtra {
     "/starter": { count: `${bnNum(o.verbs)}টা verb` },
     "/vocab": { count: `${bnNum(o.wordPacks)}টা প্যাক · ${bnNum(o.packWords)} শব্দ`, done: { kind: "words", total: o.wordPacks } },
     "/phrases": { count: `${bnNum(o.phrasebook)}টা বাক্য` },
-    "/words": { count: `${bnNum(o.words + o.packWords)}+ শব্দ` },
+    "/words": { count: `${bnNum(o.vocabulary)}টা শব্দ` },
     "/listening": { count: `${bnNum(o.listening ?? 15)}টা অংশ` },
     "/conversations": { count: `${bnNum(o.conversations)}টা`, done: { kind: "conversation", total: o.conversations } },
     "/reading": { count: `${bnNum(o.reading)}টা গল্প`, done: { kind: "reading", total: o.reading } },
@@ -53,7 +53,7 @@ export function SkillGrid({ compact = false }: { compact?: boolean }) {
       {SKILLS.map((s) => {
         const tone = TONE[s.tone];
         return (
-          <div key={s.id} className="card group flex flex-col transition hover:border-brand/40 hover:shadow-md">
+          <div key={s.id} className="card reveal group flex flex-col transition hover:border-brand/40 hover:shadow-md">
             <Link href={s.href} className="flex items-start gap-3">
               <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-2xl ${tone.soft}`}>
                 {s.icon}
@@ -91,7 +91,7 @@ export function SkillGrid({ compact = false }: { compact?: boolean }) {
 export function LinkCard({ link, area, extra }: { link: SiteLink; area: Area; extra?: HubExtra[string] }) {
   const tone = TONE[area.tone];
   return (
-    <Link href={link.href} className="card group flex flex-col transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
+    <Link href={link.href} className="card reveal group flex flex-col transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <span className={`flex h-11 w-11 items-center justify-center rounded-xl text-xl ${tone.soft}`} aria-hidden>
           {link.icon}

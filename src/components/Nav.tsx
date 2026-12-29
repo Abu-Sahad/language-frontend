@@ -98,13 +98,14 @@ function SiteMenu({ onNavigate }: { onNavigate?: () => void }) {
           {item(course.href, course.icon, course.label, current?.id === "course")}
           {sub(course)}
         </li>
+        <li>{item("/words", "📒", "শব্দভান্ডার", pathname === "/words", "teal", due)}</li>
       </ul>
       <div>
         <p className="px-2.5 pb-1.5 text-xs font-bold tracking-wider text-muted/80">দক্ষতা</p>
         <ul className="space-y-0.5">
           {SKILLS.map((s) => (
             <li key={s.id}>
-              {item(s.href, s.icon, s.label, current?.id === s.id, s.tone, s.id === "vocabulary" ? due : 0)}
+              {item(s.href, s.icon, s.label, current?.id === s.id && pathname !== "/words", s.tone)}
               {sub(s)}
             </li>
           ))}

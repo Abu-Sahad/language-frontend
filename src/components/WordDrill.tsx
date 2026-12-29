@@ -309,7 +309,7 @@ function inSets(words: DrillWord[]) {
  * reached is kept in the browser.
  */
 export function WordDrill({ kind, slug, words }: { kind: "words" | "basics"; slug: string; words: DrillWord[] }) {
-  const { user, refresh } = useLearner();
+  const { user, learnerId, refresh } = useLearner();
   const [known, setKnown] = useStoredState<Known>(`drill.${kind}.${slug}`, NONE, isKnown);
   const [run, setRun] = useState<{ n: number; phase: "recognize" | "recall"; words: DrillWord[] } | null>(null);
   const [end, setEnd] = useState<{ xp: number } | null>(null);
@@ -329,8 +329,8 @@ export function WordDrill({ kind, slug, words }: { kind: "words" | "basics"; slu
 
   function finish() {
     setProblem(false);
-    if (!user || done) return setEnd({ xp: 0 });
-    markDone(user.id, kind, slug).then(
+    if (!learnerId || done) return setEnd({ xp: 0 });
+    markDone(learnerId, kind, slug).then(
       (r) => {
         setEnd({ xp: r.xp });
         refresh();

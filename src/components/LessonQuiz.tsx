@@ -32,10 +32,11 @@ export function LessonQuiz({
   /** Chapter tests: where to go once it is passed. */
   after?: { href: string; label: string };
 }) {
-  const { user, refresh } = useLearner();
+  const { user, learnerId, refresh } = useLearner();
   const blank: Picked = questions.map(() => null);
   const [picked, setPicked, clearPicked] = useStoredState<Picked>(`quiz.${kind}.${slug}`, blank, fitsQuestions(questions));
   const [xp, setXp] = useState<number | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   const answered = picked.filter((p) => p !== null).length;
   const score = picked.filter((p, i) => p === questions[i].answer).length;
@@ -48,17 +49,24 @@ export function LessonQuiz({
     const next = picked.map((p, i) => (i === qi ? oi : p));
     setPicked(next);
     // A grammar lesson's quiz answer is evidence for the skill model (দক্ষতার মানচিত্র).
-    if (kind === "grammar" && user) void answerPractice(user.id, `q-${slug}-${qi}`, oi, "quiz").catch(() => {});
+    if (kind === "grammar" && learnerId) void answerPractice(learnerId, `q-${slug}-${qi}`, oi, "quiz").catch(() => {});
     // Chapter tests use questions of the practice bank, which feed the same model.
     const item = questions[qi].item;
-    if (item && user) void answerPractice(user.id, item, oi, "quiz").catch(() => {});
+    if (item && learnerId) void answerPractice(learnerId, item, oi, "quiz").catch(() => {});
     const s = next.filter((p, i) => p === questions[i].answer).length;
-    if (next.every((p) => p !== null) && user && (passMark === undefined || s >= passMark)) {
-      void markDone(user.id, kind, slug, s, questions.length).then((r) => {
+    if (next.every((p) => p !== null) && (passMark === undefined || s >= passMark)) save(s);
+  }
+
+  function save(right: number) {
+    if (!learnerId) return;
+    setUnsaved(false);
+    markDone(learnerId, kind, slug, right, questions.length).then(
+      (r) => {
         setXp(r.xp);
         refresh();
-      }, () => {});
-    }
+      },
+      () => setUnsaved(true)
+    );
   }
 
   return (
@@ -88,7 +96,15 @@ export function LessonQuiz({
               {passed ? (kind === "chapter" ? "পাস! 🎉 এই অধ্যায় শেষ।" : "পাস! 🎉 পরের লেভেলে যেতে পারেন।") : `পাস করতে অন্তত ${passMark.toLocaleString("bn-BD")}টা সঠিক লাগবে। ভুলগুলো আবার পড়ে চেষ্টা করুন।`}
             </span>
           ) : null}
-          {!user ? <span className="text-sm text-muted">প্রোফাইল খুললে অগ্রগতি সেভ হবে।</span> : null}
+          {!learnerId ? <span className="text-sm text-muted">প্রোফাইল খুললে অগ্রগতি সেভ হবে।</span> : null}
+          {unsaved ? (
+            <span className="flex flex-wrap items-center gap-2 text-bad" role="alert">
+              সেভ হয়নি, ইন্টারনেট দেখে নিন।
+              <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => save(score)}>
+                আবার সেভ করুন
+              </button>
+            </span>
+          ) : null}
           <span className="ml-auto flex flex-wrap items-center gap-2">
             {kind === "chapter" ? (
               passed && after ? (
@@ -112,6 +128,7 @@ export function LessonQuiz({
             onClick={() => {
               clearPicked();
               setXp(null);
+              setUnsaved(false);
             }}
           >
             আবার চেষ্টা করুন

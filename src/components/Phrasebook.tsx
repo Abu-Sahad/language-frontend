@@ -101,14 +101,14 @@ export function Phrasebook({ groups }: { groups: PhraseGroup[] }) {
 
 /** The group's phrases said from memory; going through all the cards finishes the group. */
 function Practice({ group }: { group: PhraseGroup }) {
-  const { user, refresh } = useLearner();
+  const { user, learnerId, refresh } = useLearner();
   const [open, setOpen] = useState(false);
   const [finished, setFinished] = useState(false);
   const done = !!user?.done.phrases.includes(group.id);
 
   function finish() {
     setFinished(true);
-    if (user && !done) void markDone(user.id, "phrases", group.id).then(refresh, () => setFinished(false));
+    if (learnerId && !done) void markDone(learnerId, "phrases", group.id).then(refresh, () => setFinished(false));
   }
 
   return (

@@ -158,7 +158,7 @@ export default async function ChapterPage({ params }: PageProps<"/chapter/[n]">)
         <p className="bn mt-2 text-sm text-muted">আগে থেকেই জানেন? সরাসরি টেস্ট দিন; পাস করলে অধ্যায়টা শেষ ধরা হবে।</p>
       </div>
 
-      <details className="card group">
+      <details className="card reveal group">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold">
           বই থেকে আরও পড়তে চাইলে
           <span className="text-muted transition group-open:rotate-180" aria-hidden>

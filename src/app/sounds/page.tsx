@@ -39,7 +39,7 @@ export default async function SoundsPage() {
               .filter((s) => s.level === level)
               .map((s) => (
                 <li key={s.id}>
-                  <Link href={`/sounds/${s.id}`} className="card group flex h-full items-start gap-4 transition hover:border-brand">
+                  <Link href={`/sounds/${s.id}`} className="card reveal group flex h-full items-start gap-4 transition hover:border-brand">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-paper text-2xl" aria-hidden>
                       {s.icon}
                     </span>

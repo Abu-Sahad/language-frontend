@@ -200,7 +200,7 @@ function TopicPicker({ topics, ai }: { topics: ChatTopic[]; ai: boolean }) {
               key={t.id}
               href={`/chat?topic=${t.id}`}
               style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-              className="card group flex animate-rise flex-col transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
+              className="card reveal group flex animate-rise flex-col transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-paper text-2xl transition group-hover:scale-110" aria-hidden>

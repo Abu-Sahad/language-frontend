@@ -17,7 +17,7 @@ export function StarterBookUnits({ book }: { book: StarterBook }) {
   const done = tracked.filter(Boolean).length;
 
   return (
-    <details className="card group">
+    <details className="card reveal group">
       <summary className="flex cursor-pointer list-none items-start justify-between gap-4">
         <span className="min-w-0">
           <span className="block text-xl font-bold group-hover:text-brand">{book.title}</span>
