@@ -12,15 +12,19 @@ import {
   sendChat,
   type ChatHelp,
 } from "@/lib/api";
-import type { ChatMessage, ChatMode, ChatTopic } from "@/lib/types";
-import { useLearner } from "./LearnerProvider";
-import { speak, SpeakButton, stopSpeaking } from "./SpeakButton";
-import { useStoredState } from "@/lib/useStoredState";
-import { getRecognition, type Recognition } from "./SpeechCheck";
+import { bnNum as bn } from "@/lib/bn";
 import { logBrowserSpeech, useListen } from "@/lib/listen";
+import type { ChatMessage, ChatMode, ChatTopic } from "@/lib/types";
+import { useStoredState } from "@/lib/useStoredState";
+import { Choices, Switch } from "./Controls";
+import { Icon } from "./Icon";
+import { useLearner } from "./LearnerProvider";
+import { PageHeader } from "./PageHeader";
+import { speak, SpeakButton, stopSpeaking } from "./SpeakButton";
+import { getRecognition, type Recognition } from "./SpeechCheck";
+import { Avatar, Dots, Fixes, Problem } from "./talk/parts";
 
 const noop = () => () => {};
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const GUEST_KEY = (topic: string) => `english45.chat.${topic}`;
 const PREFS_KEY = "english45.chatPrefs";
 
@@ -52,9 +56,9 @@ export function ChatBot() {
     getChatTopics().then(setData, (e: Error) => setError(e.message));
   }, []);
 
-  if (error) return <p className="card text-bad">{error}</p>;
+  if (error) return <Problem>{error}</Problem>;
   if (!data)
-    return <div className="card h-96 animate-pulse" aria-busy="true" />;
+    return <div className="h-96 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
   const topic = data.topics.find((t) => t.id === topicId);
   return topic ? (
@@ -66,18 +70,6 @@ export function ChatBot() {
 
 // ---------- Topic picker ----------
 
-const SCENARIOS: [string, string][] = [
-  ["🏦", "Opening a bank account"],
-  ["🏖️", "Asking my boss for a day off"],
-  ["✈️", "At the airport immigration desk abroad"],
-  ["🏨", "Booking a hotel room on the phone"],
-  ["📱", "Calling customer care about a broken phone"],
-  ["🧳", "Helping a foreign tourist find a place in Dhaka"],
-  ["💼", "A job interview for a sales job"],
-  ["🏠", "Talking to a landlord about renting a flat"],
-  ["🍽️", "Ordering food and asking about the bill"],
-  ["🎓", "Talking to a teacher about my child's results"],
-];
 const SCENARIO_BN: Record<string, string> = {
   "Opening a bank account": "ব্যাংকে অ্যাকাউন্ট খোলা",
   "Asking my boss for a day off": "বসের কাছে ছুটি চাওয়া",
@@ -102,123 +94,105 @@ function TopicPicker({ topics, ai }: { topics: ChatTopic[]; ai: boolean }) {
   const roleplay = (sc: string) => router.push(`/chat?topic=free&scenario=${encodeURIComponent(sc)}`);
 
   return (
-    <div className="space-y-8">
-      <header className="hero">
-        <p className="eyebrow">💬 চ্যাটবট</p>
-        <h1 className="page-title mt-2">বটের সাথে ইংরেজিতে কথা বলুন 💬</h1>
-        <p className="bn mt-2 max-w-3xl text-lg text-white/85">
-          লজ্জা নেই, ভয় নেই — যত খুশি ভুল করুন। বট উত্তর দেবে, ভুল হলে বাংলায় বুঝিয়ে দেবে। বটের যেকোনো শব্দে চাপ দিলে মানে দেখাবে, আর
-          এক চাপে রিভিশনে সেভ করা যাবে।
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {ai ? (
-            <Link href="/chat?topic=free" className="flex items-center gap-3 rounded-2xl bg-white p-4 text-ink shadow-sm transition hover:-translate-y-0.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-soft text-2xl">✨</span>
-              <span>
-                <span className="block font-bold">যেকোনো বিষয়ে আড্ডা (AI)</span>
-                <span className="bn text-sm text-muted">যা খুশি জিজ্ঞেস করুন — grammar, শব্দ, গল্প</span>
-              </span>
-            </Link>
-          ) : null}
-          <Link href="/partner" className="flex items-center gap-3 rounded-2xl bg-white p-4 text-ink shadow-sm transition hover:-translate-y-0.5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-good-soft text-2xl">📞</span>
-            <span>
-              <span className="block font-bold">মুখে কথা বলতে চান?</span>
-              <span className="bn text-sm text-muted">AI স্পিকিং পার্টনারকে কল করুন</span>
-            </span>
-          </Link>
-        </div>
-        <p className="bn mt-4 text-sm text-white/85">
-          {ai ? "✨ AI চালু আছে।" : "এখন গাইডেড মোড চলছে — ইন্টারনেট বা খরচ ছাড়াই।"}{" "}
-          {user ? "প্রতিটা ইংরেজি উত্তরে +২ XP।" : "প্রোফাইল খুললে চ্যাট সেভ থাকবে আর XP পাবেন।"}
-        </p>
-      </header>
-
-      {ai ? (
-        <section aria-labelledby="roleplay" className="card border-violet/30">
-          <h2 id="roleplay" className="text-2xl font-bold">🎭 বাস্তব পরিস্থিতি অনুশীলন</h2>
-          <p className="bn mt-1 text-muted">
-            যে পরিস্থিতিতে ইংরেজি বলতে ভয় লাগে, সেটা এখানে আগে অনুশীলন করে নিন। বট অন্য মানুষটির ভূমিকায় থাকবে।
+    <div>
+      <PageHeader
+        path="/chat"
+        title="চ্যাট"
+        intro={
+          <p>
+            লিখে ইংরেজিতে কথা বলুন। ভুল হলে বাংলায় বুঝিয়ে দেওয়া হবে, আর যেকোনো ইংরেজি শব্দে চাপ দিলে তার মানে দেখাবে।{" "}
+            {user ? "প্রতিটা ইংরেজি উত্তরে ২ XP।" : "নাম দিলে চ্যাট জমা থাকবে আর XP পাবেন।"}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {SCENARIOS.map(([icon, sc]) => (
-              <button
-                key={sc}
-                type="button"
-                onClick={() => roleplay(sc)}
-                className="bn rounded-full border border-violet/30 bg-violet-soft px-3 py-1.5 text-sm font-medium text-violet transition hover:border-violet hover:bg-white"
-              >
-                {icon} {SCENARIO_BN[sc]}
-              </button>
-            ))}
-          </div>
-          <form
-            className="mt-4 flex flex-col gap-2 sm:flex-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (own.trim().length >= 3) roleplay(own.trim());
-            }}
-          >
-            <input
-              value={own}
-              onChange={(e) => setOwn(e.target.value)}
-              maxLength={150}
-              aria-label="নিজের পরিস্থিতি"
-              placeholder="নিজের পরিস্থিতি লিখুন (বাংলা বা ইংরেজি) — যেমন: অফিসে নতুন সহকর্মীর সাথে পরিচয়"
-              className="bn min-w-0 flex-1 rounded-xl border border-line px-4 py-2.5 outline-none focus:border-violet"
-            />
-            <button type="submit" className="btn-primary" disabled={own.trim().length < 3}>
-              🎬 শুরু করুন
-            </button>
-          </form>
-        </section>
-      ) : null}
+        }
+      >
+        {ai ? (
+          <Link href="/chat?topic=free" className="btn-primary mt-5 px-5 py-3 text-lg">
+            <Icon name="chat" />
+            যা খুশি নিয়ে গল্প শুরু করি
+          </Link>
+        ) : null}
+      </PageHeader>
 
-      <section aria-labelledby="topics">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="topics" className="text-2xl font-bold">🧭 ধাপে ধাপে কথোপকথন</h2>
-            <p className="bn text-muted">বট প্রশ্ন করবে, আপনি উত্তর দেবেন — নতুনদের জন্য সবচেয়ে সহজ।</p>
+      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[1.4fr_1fr]">
+        <section aria-labelledby="topics">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="topics" className="text-2xl">
+                বিষয় ধরে, ধাপে ধাপে
+              </h2>
+              <p>প্রশ্ন আসবে, আপনি উত্তর দেবেন। নতুনদের জন্য এটাই সহজ।</p>
+            </div>
+            <Choices label="লেভেল" value={level} options={LEVELS.map((l) => ({ id: l, label: l }))} onChange={setLevel} />
           </div>
-          <div className="inline-flex rounded-xl border border-line bg-white p-1" role="group" aria-label="লেভেল">
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLevel(l)}
-                aria-pressed={level === l}
-                className={`rounded-lg px-3 py-1 text-sm font-semibold ${level === l ? "bg-brand text-white" : "text-muted hover:text-ink"}`}
-              >
-                {l}
-              </button>
+          <ul className="mt-4 border-t-[1.5px] border-ink">
+            {shown.map((t) => (
+              <li key={t.id} className="border-b-[1.5px] border-line last:border-ink">
+                <Link href={`/chat?topic=${t.id}`} className="group flex items-center gap-4 px-1 py-3.5 transition-colors hover:bg-soft">
+                  <Avatar name={t.bot} className="size-11 text-lg" />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="flex flex-wrap items-center gap-x-2.5">
+                      <b className="text-lg">{t.titleBn}</b>
+                      <span className="text-sm text-muted">
+                        {t.level}, {bn(t.questions)}টা প্রশ্ন
+                      </span>
+                    </span>
+                    <span className="block">{t.descBn}</span>
+                    <span className="block text-sm text-muted">
+                      {t.bot}, {t.roleBn}
+                    </span>
+                  </span>
+                  <Icon name="right" className="text-muted transition group-hover:translate-x-1" />
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((t, i) => (
-            <Link
-              key={t.id}
-              href={`/chat?topic=${t.id}`}
-              style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
-              className="card reveal group flex animate-rise flex-col transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-paper text-2xl transition group-hover:scale-110" aria-hidden>
-                  {t.icon}
-                </span>
-                <span className="chip bg-brand-soft text-brand">{t.level}</span>
-              </div>
-              <h3 className="mt-3 text-lg font-semibold group-hover:text-brand">{t.title}</h3>
-              <p className="bn font-medium">{t.titleBn}</p>
-              <p className="bn mt-1 flex-1 text-muted">{t.descBn}</p>
-              <p className="mt-3 text-sm text-muted">
-                🤖 {t.bot} · <span className="bn">{t.roleBn}</span> · {bn(t.questions)}টা প্রশ্ন
-              </p>
+          </ul>
+          {shown.length === 0 ? <p className="mt-3">এই লেভেলে এখনো কোনো বিষয় নেই।</p> : null}
+        </section>
+
+        <div className="space-y-12">
+          {ai ? (
+            <section aria-labelledby="roleplay">
+              <h2 id="roleplay" className="text-2xl">
+                আসল পরিস্থিতির মহড়া
+              </h2>
+              <p>যেখানে ইংরেজি বলতে ভয় লাগে, সেটা এখানে আগে একবার করে নিন। অন্য মানুষটা হবে AI।</p>
+              <ul className="mt-4 border-t-[1.5px] border-ink">
+                {Object.entries(SCENARIO_BN).map(([sc, label]) => (
+                  <li key={sc} className="border-b-[1.5px] border-line last:border-ink">
+                    <button type="button" onClick={() => roleplay(sc)} className="group flex w-full items-center justify-between gap-3 px-1 py-2 text-left font-bold transition-colors hover:bg-soft">
+                      {label}
+                      <Icon name="right" className="size-4 text-muted transition group-hover:translate-x-1" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <form
+                className="mt-5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (own.trim().length >= 3) roleplay(own.trim());
+                }}
+              >
+                <label className="font-bold" htmlFor="own-scene">
+                  অথবা নিজের পরিস্থিতি লিখুন
+                </label>
+                <div className="mt-1.5 flex gap-2">
+                  <input id="own-scene" value={own} onChange={(e) => setOwn(e.target.value)} maxLength={150} placeholder="যেমন: অফিসে নতুন সহকর্মীর সাথে পরিচয়" className="field min-w-0 flex-1" />
+                  <button type="submit" className="btn-primary" disabled={own.trim().length < 3}>
+                    শুরু
+                  </button>
+                </div>
+              </form>
+            </section>
+          ) : null}
+          <p>
+            মুখে কথা বলতে চান?{" "}
+            <Link href="/partner" className="link font-bold">
+              পার্টনারকে কল করুন
             </Link>
-          ))}
-          {shown.length === 0 ? <p className="bn text-muted">এই লেভেলে কোনো বিষয় নেই।</p> : null}
+          </p>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
@@ -237,7 +211,7 @@ const ASK_PHRASES = [
 function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scenario: string | null }) {
   const { user, loading, refresh } = useLearner();
   const router = useRouter();
-  const [showReport, setShowReport] = useState(false);
+  const [panel, setPanel] = useState<"report" | "settings" | null>(null);
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const mode: ChatMode = topic.aiOnly
     ? "ai"
@@ -456,11 +430,11 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
     rec.onerror = (e) =>
       setError(
         e.error === "not-allowed"
-          ? "মাইক্রোফোনের অনুমতি দিন (address bar-এর মাইক আইকনে চাপ দিন)।"
+          ? "মাইকের অনুমতি দিন: ওপরে ঠিকানার ঘরের মাইক চিহ্নে চাপ দিন।"
           : e.error === "no-speech"
             ? autoSend
-              ? "কিছু শোনা যায়নি। নিচের বড় মাইক বোতামে চাপ দিয়ে আবার বলুন।"
-              : "কিছু শোনা যায়নি — আবার চেষ্টা করুন।"
+              ? "কিছু শোনা যায়নি। বড় মাইকে চাপ দিয়ে আবার বলুন।"
+              : "কিছু শোনা যায়নি। আবার বলুন।"
             : "শোনা গেল না। আবার চেষ্টা করুন।",
       );
     rec.onend = () => {
@@ -504,168 +478,107 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
     sendRef.current = send;
   });
 
+  const talkText = {
+    speaking: "শুনুন, বলা হচ্ছে…",
+    listening: "এবার আপনি ইংরেজিতে বলুন, শুনছি…",
+    thinking: "ভাবছে…",
+    idle: "বলতে মাইকে চাপ দিন",
+  }[phase];
+
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="card flex h-[calc(100dvh-11rem)] min-h-[460px] flex-col overflow-hidden p-0 md:h-[calc(100dvh-9rem)]">
-        {/* Header */}
-        <div className="shrink-0 border-b border-line px-3 py-2.5 sm:px-4">
-          <div className="flex items-center gap-2">
-            <Link
-              href="/chat"
-              className="rounded-lg px-2 py-1 text-muted hover:bg-paper hover:text-ink"
-              aria-label="সব বিষয়"
-            >
-              ←
-            </Link>
-            <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xl"
-              aria-hidden
-            >
-              {topic.icon}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h1 className="truncate font-semibold leading-tight">
-                {activeScenario ? "Role-play" : topic.title}
-              </h1>
-              <p className="bn truncate text-xs text-muted">
-                {activeScenario ? <>🎭 {SCENARIO_BN[activeScenario] ?? activeScenario}</> : <>🤖 {topic.bot} · {topic.roleBn}</>}
-              </p>
-            </div>
-            {xpFlash > 0 ? (
-              <span
-                key={xpFlash}
-                className="chip animate-pop bg-accent-soft text-accent"
-                title="এই চ্যাট থেকে XP"
-              >
-                +{bn(xpFlash)} XP
-              </span>
-            ) : null}
-            {checked.length ? (
-              <button
-                type="button"
-                onClick={() => setShowReport((v) => !v)}
-                aria-expanded={showReport}
-                className={`chip transition ${showReport ? "bg-brand text-white" : "bg-good-soft text-good hover:brightness-95"}`}
-                title="এই চ্যাটের ভুল আর সঠিক উত্তর"
-              >
-                {streak >= 2 ? `🔥 ${bn(streak)}` : "📋"} {bn(checked.length - fixedCount)}/{bn(checked.length)} ঠিক
-              </button>
-            ) : null}
+    <div className="mx-auto -my-3 max-w-3xl">
+      <div className="flex h-[calc(100dvh-13rem)] min-h-[460px] flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white lg:h-[calc(100dvh-10.5rem)]">
+        <div className="flex shrink-0 items-center gap-2.5 border-b-[1.5px] border-ink bg-flag px-3 py-2.5">
+          <Link href="/chat" className="-ml-1 rounded-lg p-1.5 hover:bg-white/50" aria-label="সব বিষয়">
+            <Icon name="arrow-left" />
+          </Link>
+          <Avatar name={topic.bot} className="size-10 !bg-white text-lg" />
+          <div className="min-w-0 flex-1 leading-snug">
+            <h1 className="truncate text-lg">{activeScenario ? (SCENARIO_BN[activeScenario] ?? activeScenario) : topic.titleBn}</h1>
+            <p className="truncate text-sm">
+              {activeScenario ? "মহড়া" : `${topic.bot}, ${topic.roleBn}`}
+              {xpFlash > 0 ? <b key={xpFlash} className="ml-2 inline-block animate-pop">+{bn(xpFlash)} XP</b> : null}
+            </p>
+          </div>
+          {checked.length ? (
             <button
               type="button"
-              onClick={restart}
-              className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-paper hover:text-ink"
-              title="নতুন করে শুরু"
+              onClick={() => setPanel(panel === "report" ? null : "report")}
+              aria-expanded={panel === "report"}
+              className={`rounded-lg border-[1.5px] border-ink px-2.5 pb-0.5 text-sm font-bold ${panel === "report" ? "bg-ink text-white" : "bg-white"}`}
+              title="এই চ্যাটের ভুল আর ঠিক উত্তর"
             >
-              ↺
+              {bn(checked.length - fixedCount)}/{bn(checked.length)} ঠিক
             </button>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            {ai && !topic.aiOnly ? (
-              <div
-                className="inline-flex rounded-lg border border-line p-0.5"
-                role="group"
-                aria-label="মোড"
-              >
-                {(["guided", "ai"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => updatePrefs({ mode: m })}
-                    aria-pressed={mode === m}
-                    className={`rounded-md px-2 py-1 font-medium ${mode === m ? "bg-brand text-white" : "text-muted hover:text-ink"}`}
-                  >
-                    {m === "guided" ? "🧭 গাইডেড" : "✨ AI"}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <Toggle
-              on={prefs.showBn}
-              onClick={() => updatePrefs({ showBn: !prefs.showBn })}
-              label="বাংলা অর্থ"
-            />
-            <Toggle
-              on={prefs.autoSpeak}
-              onClick={() => updatePrefs({ autoSpeak: !prefs.autoSpeak })}
-              label="🔊 নিজে পড়ে শোনাবে"
-            />
-            <details className="relative">
-              <summary className="cursor-pointer list-none rounded-md border border-line px-2 py-1 font-medium text-muted hover:text-ink">
-                ❓ সাহায্য
-              </summary>
-              <div className="bn absolute left-0 z-10 mt-1 w-72 space-y-1 rounded-xl border border-line bg-white p-3 text-sm shadow-lg">
-                <p>
-                  <b>what does happy mean?</b> — শব্দের মানে
-                </p>
-                <p>
-                  <b>repeat</b> — প্রশ্নটা আবার, <b>skip</b> — বাদ দিন
-                </p>
-                <p>
-                  <b>বাংলায় লিখুন</b> — ইংরেজি বাক্য দেখিয়ে দেবে
-                </p>
-                <p>
-                  <b>bye</b> — শেষ করুন
-                </p>
-                <p className="text-muted">
-                  নমুনা উত্তরে চাপ দিলে লেখার ঘরে বসে যাবে — একটু বদলে নিজের মতো
-                  করে পাঠান।
-                </p>
-              </div>
-            </details>
-          </div>
+          ) : null}
+          <button type="button" onClick={() => setPanel(panel === "settings" ? null : "settings")} aria-expanded={panel === "settings"} aria-label="সেটিংস আর সাহায্য" className={`rounded-lg p-1.5 ${panel === "settings" ? "bg-ink text-white" : "hover:bg-white/50"}`}>
+            <Icon name="sliders" />
+          </button>
         </div>
 
-        {showReport ? (
-          <div className="max-h-[45%] shrink-0 animate-rise overflow-y-auto border-b border-line bg-white px-4 py-3">
-            <div className="flex items-center justify-between">
-              <p className="font-bold">📋 এই চ্যাটের হিসাব</p>
-              <button type="button" onClick={() => setShowReport(false)} className="text-muted hover:text-ink" aria-label="বন্ধ">
-                ✕
-              </button>
+        {panel === "settings" ? (
+          <div className="max-h-[60%] shrink-0 animate-rise space-y-4 overflow-y-auto border-b-[1.5px] border-ink p-4">
+            {ai && !topic.aiOnly ? (
+              <Choices
+                label="কে উত্তর দেবে"
+                value={mode}
+                options={[
+                  { id: "ai", label: "AI, খোলা গল্প" },
+                  { id: "guided", label: "ধাপে ধাপে প্রশ্ন" },
+                ]}
+                onChange={(m) => updatePrefs({ mode: m })}
+              />
+            ) : null}
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              <Switch on={prefs.showBn} onChange={(showBn) => updatePrefs({ showBn })}>
+                বাংলা মানে দেখাও
+              </Switch>
+              <Switch on={prefs.autoSpeak} onChange={(autoSpeak) => updatePrefs({ autoSpeak })}>
+                উত্তর পড়ে শোনাও
+              </Switch>
             </div>
-            <p className="bn mt-1 text-sm text-muted">
-              {bn(checked.length)}টা উত্তরের মধ্যে {bn(checked.length - fixedCount)}টা একদম ঠিক
-              {streak >= 2 ? ` · এখন পরপর ${bn(streak)}টা ঠিক 🔥` : ""}।
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {[
+                ["what does happy mean?", "শব্দের মানে"],
+                ["repeat", "প্রশ্নটা আবার"],
+                ["skip", "এই প্রশ্ন বাদ"],
+                ["বাংলায় লিখুন", "ইংরেজি বাক্যটা দেখিয়ে দেবে"],
+                ["bye", "চ্যাট শেষ"],
+              ].map(([a, b]) => (
+                <div key={a} className="contents">
+                  <dt className="font-bold">{a}</dt>
+                  <dd>{b}</dd>
+                </div>
+              ))}
+            </dl>
+            <button type="button" onClick={() => void restart()} className="inline-flex items-center gap-1.5 text-sm font-bold text-bad hover:underline">
+              <Icon name="trash" className="size-4" />
+              মুছে নতুন করে শুরু করি
+            </button>
+          </div>
+        ) : panel === "report" ? (
+          <div className="max-h-[60%] shrink-0 animate-rise overflow-y-auto border-b-[1.5px] border-ink p-4">
+            <p className="font-bold">
+              {bn(checked.length)}টা উত্তরের {bn(checked.length - fixedCount)}টা একদম ঠিক{streak >= 2 ? `, এখন পরপর ${bn(streak)}টা` : ""}
             </p>
             {report.length ? (
-              <ul className="mt-2 space-y-2">
-                {report.map(({ said, bot }, i) => (
-                  <li key={i} className="rounded-xl bg-paper p-2.5 text-sm">
-                    <p className="text-muted line-through decoration-bad/50">{said}</p>
-                    {bot.corrected ? (
-                      <p className="flex items-center gap-1 font-semibold text-good">
-                        ✓ {bot.corrected} <SpeakButton text={bot.corrected} />
-                      </p>
-                    ) : null}
-                    {bot.feedback?.map((fb) => (
-                      <p key={fb.excerpt + fb.tip} className="bn text-ink/80">
-                        • {fb.tip}
-                      </p>
-                    ))}
-                  </li>
-                ))}
-              </ul>
+              <>
+                <Fixes items={report.map(({ said, bot }) => ({ said, better: bot.corrected, tips: bot.feedback?.map((f) => f.tip) }))} />
+                <p className="mt-3 text-sm">
+                  ঠিক বাক্যগুলো শুনে দুই তিনবার জোরে বলুন। সব জমা থাকে{" "}
+                  <Link href="/mistakes" className="link font-bold">
+                    ভুলের খাতায়
+                  </Link>
+                  ।
+                </p>
+              </>
             ) : (
-              <p className="bn mt-2 text-sm text-good">এখনো কোনো ভুল নেই — চমৎকার! 👏</p>
+              <p className="mt-1 text-good">এখনো একটাও ভুল নেই।</p>
             )}
-            {report.length ? (
-              <p className="bn mt-2 text-xs text-muted">
-                সঠিক বাক্যগুলো 🔊 চেপে শুনুন আর জোরে ২–৩ বার বলুন।{" "}
-                <Link href="/mistakes" className="font-semibold text-brand underline">
-                  📕 ভুলের খাতায় সব জমা থাকে
-                </Link>
-              </p>
-            ) : null}
           </div>
         ) : null}
 
-        {/* Messages */}
-        <div
-          ref={scroller}
-          className="flex-1 space-y-4 overflow-y-auto bg-paper/60 px-3 py-4 sm:px-5"
-          aria-live="polite"
-        >
+        <div ref={scroller} className="thin-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-5 sm:px-5" aria-live="polite">
           {messages.map((m, i) =>
             m.role === "user" ? (
               <UserBubble key={i} message={m} reply={messages[i + 1]} checkedByAi={mode === "ai"} />
@@ -673,7 +586,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
               <BotBubble
                 key={i}
                 message={m}
-                icon={topic.icon}
+                name={topic.bot}
                 showBn={prefs.showBn}
                 canAsk={ai}
                 onAsk={(q) => {
@@ -681,144 +594,82 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
                   inputRef.current?.focus();
                 }}
               />
-            ),
+            )
           )}
           {busy ? (
-            <div className="flex items-center gap-2">
-              <span
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-lg"
-                aria-hidden
-              >
-                {topic.icon}
-              </span>
-              <span className="rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-3 text-muted">
-                <span className="inline-flex gap-1" aria-label="লিখছে">
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:150ms]" />
-                  <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:300ms]" />
-                </span>
-              </span>
+            <div className="flex items-center gap-3">
+              <Avatar name={topic.bot} className="size-9" />
+              <Dots />
             </div>
           ) : null}
           {!user && !loading && messages.length <= 1 ? (
-            <p className="bn mx-auto max-w-md rounded-xl bg-white p-3 text-center text-sm text-muted">
-              প্রোফাইল ছাড়া চ্যাট শুধু এই ব্রাউজারে থাকবে, XP যোগ হবে না।{" "}
-              <Link href="/" className="font-semibold text-brand underline">
-                প্রোফাইল খুলুন
+            <p className="text-center text-sm text-muted">
+              নাম না দিলে চ্যাট শুধু এই ব্রাউজারে থাকবে।{" "}
+              <Link href="/#start" className="link">
+                নাম দিই
               </Link>
             </p>
           ) : null}
         </div>
 
-        {/* Suggestions + input */}
-        <div className="shrink-0 border-t border-line bg-white px-3 py-2.5 sm:px-4">
+        <div className="shrink-0 space-y-2.5 border-t-[1.5px] border-ink p-3">
           {lastBot?.done && !busy ? (
-            <div className="mb-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => void send("again")}
-              >
-                🔁 আবার করি
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => void send("again")}>
+                আবার করি
               </button>
               <Link href="/chat" className="btn-ghost">
-                অন্য বিষয় বেছে নিন
+                অন্য বিষয়
               </Link>
             </div>
-          ) : lastBot?.suggestions?.length && !busy ? (
-            <div className="mb-2">
-              <p className="bn mb-1 text-xs text-muted">
-                {talk
-                  ? "💡 এভাবে বলতে পারেন (চাপ দিলে শুনিয়ে দেবে):"
-                  : "💡 এভাবে বলতে পারেন (চাপ দিলে লেখার ঘরে বসবে):"}
-              </p>
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-                {lastBot.suggestions.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => {
-                      if (talk) {
-                        // Hear it first; then the mic opens for the learner to say it.
-                        recRef.current?.stop();
-                        sayThenListen(s);
-                        return;
-                      }
-                      setInput(s);
-                      inputRef.current?.focus();
-                    }}
-                    className="shrink-0 rounded-full border border-brand/30 bg-brand-soft px-3 py-1.5 text-sm text-brand hover:border-brand"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
+          ) : !busy && (lastBot?.suggestions?.length || (mode === "ai" && !talk)) ? (
+            <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 no-scrollbar" aria-label={talk ? "শুনে নিয়ে বলুন" : "এভাবে বলতে পারেন"}>
+              {(lastBot?.suggestions ?? []).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => {
+                    if (talk) {
+                      // Hear it first; then the mic opens for the learner to say it.
+                      recRef.current?.stop();
+                      sayThenListen(s);
+                      return;
+                    }
+                    setInput(s);
+                    inputRef.current?.focus();
+                  }}
+                  className="shrink-0 rounded-lg bg-soft px-3 pt-0.5 pb-1 font-bold hover:bg-flag"
+                >
+                  {s}
+                </button>
+              ))}
+              {mode === "ai" && !talk
+                ? ASK_PHRASES.map((p) => (
+                    <button key={p} type="button" onClick={() => void send(p)} className="shrink-0 rounded-lg border-[1.5px] border-line px-3 pb-0.5 text-muted hover:border-ink hover:text-ink">
+                      {p}
+                    </button>
+                  ))
+                : null}
             </div>
           ) : null}
-          {mode === "ai" && !talk && !busy && !lastBot?.done ? (
-            <details className="group mb-2">
-              <summary className="bn cursor-pointer list-none text-xs font-medium text-muted hover:text-ink">
-                🙋 বুঝতে পারছেন না? বটকে এভাবে বলুন <span className="group-open:hidden">▸</span>
-                <span className="hidden group-open:inline">▾</span>
-              </summary>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {ASK_PHRASES.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => void send(p)}
-                    className="rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink hover:border-brand hover:text-brand"
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            </details>
-          ) : null}
-          {error || aiMic.error ? (
-            <p className="bn mb-2 rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">
-              {error ?? aiMic.error}
-            </p>
-          ) : null}
+          {error || aiMic.error ? <Problem>{error ?? aiMic.error}</Problem> : null}
           {talk ? (
-            <div className="flex items-center gap-3 rounded-2xl bg-violet-soft p-3">
+            <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => (phase === "idle" ? listen(true) : undefined)}
                 disabled={phase !== "idle"}
                 aria-label="বলুন"
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-3xl text-white shadow-md ${
-                  phase === "listening"
-                    ? "animate-pulse bg-bad"
-                    : phase === "idle"
-                      ? "bg-violet hover:bg-brand"
-                      : "bg-violet/50"
-                }`}
+                className={`grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-ink ${phase === "listening" ? "animate-pulse bg-flag" : phase === "idle" ? "bg-ink text-white" : "bg-white"}`}
               >
-                {phase === "speaking"
-                  ? "🔊"
-                  : phase === "thinking"
-                    ? "💭"
-                    : "🎙️"}
+                {phase === "thinking" ? <Dots /> : <Icon name={phase === "speaking" ? "speaker" : "mic"} className="size-7" />}
               </button>
-              <p
-                className="bn flex-1 font-medium text-violet"
-                aria-live="polite"
-              >
-                {phase === "speaking"
-                  ? "বট বলছে… শুনুন"
-                  : phase === "listening"
-                    ? "এবার আপনার পালা — ইংরেজিতে বলুন, শুনছি…"
-                    : phase === "thinking"
-                      ? "ভাবছে…"
-                      : "বলতে মাইকে চাপ দিন"}
+              <p className="flex-1 text-lg font-bold" aria-live="polite">
+                {talkText}
               </p>
-              <button
-                type="button"
-                onClick={stopTalk}
-                className="btn-ghost shrink-0 px-3 py-1.5 text-sm"
-              >
-                ⌨️ লিখে বলি
+              <button type="button" onClick={stopTalk} className="btn-ghost shrink-0">
+                <Icon name="keyboard" />
+                লিখি
               </button>
             </div>
           ) : (
@@ -834,43 +685,27 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 maxLength={500}
-                placeholder={aiMic.busy ? "AI লিখে নিচ্ছে…" : micOn ? "বলুন… শুনছি 🎙️" : "ইংরেজিতে লিখুন…"}
+                placeholder={aiMic.busy ? "লেখা হচ্ছে…" : micOn ? "বলুন, শুনছি…" : "ইংরেজিতে লিখুন"}
                 aria-label="আপনার উত্তর"
-                className="min-w-0 flex-1 rounded-xl border border-line px-4 py-2.5 text-base outline-none focus:border-brand"
+                className="field min-w-0 flex-1 text-lg"
                 autoComplete="off"
                 autoCapitalize="sentences"
               />
               {canMic ? (
-                <button
-                  type="button"
-                  onClick={() => listen()}
-                  aria-pressed={micOn}
-                  title="মাইকে বলুন"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-lg ${
-                    micOn
-                      ? "animate-pulse border-bad bg-bad-soft"
-                      : "border-line hover:border-brand"
-                  }`}
-                >
-                  🎙️
+                <button type="button" onClick={() => listen()} aria-pressed={micOn} aria-label="মাইকে বলে লিখুন" title="মাইকে বলে লিখুন" className={`btn-ghost px-3 ${micOn ? "animate-pulse !bg-flag" : ""}`}>
+                  <Icon name="mic" />
                 </button>
               ) : null}
-              <button
-                type="submit"
-                disabled={busy || !input.trim()}
-                className="btn-primary h-11 shrink-0 px-4 disabled:opacity-50"
-              >
-                পাঠান
+              <button type="submit" disabled={busy || !input.trim()} className="btn-primary px-3 sm:px-4" aria-label="পাঠান">
+                <Icon name="send" />
+                <span className="max-sm:hidden">পাঠান</span>
               </button>
             </form>
           )}
           {canMic && !talk ? (
-            <button
-              type="button"
-              onClick={startTalk}
-              className="bn mt-2 w-full rounded-xl border border-violet/30 bg-violet-soft py-2 text-sm font-semibold text-violet hover:border-violet"
-            >
-              🗣️ মুখে কথা বলুন — বট বলবে, তারপর আপনি বলবেন (টাইপ লাগবে না)
+            <button type="button" onClick={startTalk} className="flex w-full items-center justify-center gap-2 text-sm font-bold text-brand hover:underline">
+              <Icon name="talk" className="size-4" />
+              না লিখে মুখে কথা বলি
             </button>
           ) : null}
         </div>
@@ -879,63 +714,32 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
   );
 }
 
-function Toggle({
-  on,
-  onClick,
-  label,
-}: {
-  on: boolean;
-  onClick: () => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={`rounded-md border px-2 py-1 font-medium ${on ? "border-brand/40 bg-brand-soft text-brand" : "border-line text-muted hover:text-ink"}`}
-    >
-      {on ? "✓ " : ""}
-      {label}
-    </button>
-  );
-}
-
-/** The learner's message, with the bot's corrections for it underneath. */
-function UserBubble({
-  message,
-  reply,
-  checkedByAi,
-}: {
-  message: ChatMessage;
-  reply?: ChatMessage;
-  checkedByAi: boolean;
-}) {
+/** The learner's message, with the corrections for it underneath. */
+function UserBubble({ message, reply, checkedByAi }: { message: ChatMessage; reply?: ChatMessage; checkedByAi: boolean }) {
   const fixes = reply?.role === "bot" ? (reply.feedback ?? []) : [];
   const corrected = reply?.role === "bot" ? reply.corrected : null;
   const allGood = reply?.role === "bot" && checkedByAi && reply.source === "ai" && !fixes.length && !corrected;
   return (
     <div className="flex animate-rise flex-col items-end gap-1.5">
-      <p className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-brand to-brand-dark px-4 py-2.5 text-lg text-white shadow-sm">
-        {message.text}
-      </p>
-      {allGood ? <span className="bn chip animate-pop bg-good-soft text-xs text-good">✓ একদম ঠিক</span> : null}
+      <p className="max-w-[85%] rounded-2xl rounded-br-sm bg-ink px-4 pt-1.5 pb-2 text-lg text-white">{message.text}</p>
+      {allGood ? (
+        <span className="inline-flex animate-pop items-center gap-1 text-sm font-bold text-good">
+          <Icon name="check" className="size-4" />
+          একদম ঠিক
+        </span>
+      ) : null}
       {fixes.length || corrected ? (
-        <div className="max-w-[85%] rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm">
-          <p className="font-semibold text-warn">✏️ একটু ঠিক করে নিই</p>
-          <ul className="bn mt-1 space-y-1">
-            {fixes.map((fx) => (
-              <li key={fx.excerpt + fx.tip}>
-                <span className="font-mono text-bad line-through decoration-1">{fx.excerpt}</span> — {fx.tip}
-              </li>
-            ))}
-          </ul>
+        <div className="max-w-[85%] space-y-1 text-right">
           {corrected ? (
-            <p className="mt-1.5 flex items-center gap-1">
-              <span className="text-good">✓</span> <span className="font-semibold">{corrected}</span>
-              <SpeakButton text={corrected} />
+            <p className="font-bold text-good">
+              {corrected} <SpeakButton text={corrected} className="align-middle" />
             </p>
           ) : null}
+          {fixes.map((fx) => (
+            <p key={fx.excerpt + fx.tip} className="text-sm">
+              <span className="text-bad line-through">{fx.excerpt}</span> {fx.tip}
+            </p>
+          ))}
         </div>
       ) : null}
     </div>
@@ -944,19 +748,7 @@ function UserBubble({
 
 type HelpState = { kind: "word" | "simpler" | "explain"; key: string; data?: ChatHelp; error?: string; saved?: boolean };
 
-function BotBubble({
-  message,
-  icon,
-  showBn,
-  canAsk,
-  onAsk,
-}: {
-  message: ChatMessage;
-  icon: string;
-  showBn: boolean;
-  canAsk: boolean;
-  onAsk: (question: string) => void;
-}) {
+function BotBubble({ message, name, showBn, canAsk, onAsk }: { message: ChatMessage; name: string; showBn: boolean; canAsk: boolean; onAsk: (question: string) => void }) {
   const { user } = useLearner();
   const [help, setHelp] = useState<HelpState | null>(null);
   // Every English word of the bot's message can be tapped for its meaning.
@@ -984,112 +776,85 @@ function BotBubble({
     }
   }
 
+  const quick = "text-sm font-bold hover:underline";
   return (
-    <div className="flex animate-rise items-start gap-2">
-      <span className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-lg shadow-sm ring-2 ring-brand-soft" aria-hidden>
-        {icon}
-      </span>
-      <div className="max-w-[85%] space-y-1.5">
-        <div className="rounded-2xl rounded-tl-sm border border-line bg-white px-4 py-2.5 shadow-sm">
-          <p className="text-lg leading-relaxed">
+    <div className="flex animate-rise items-start gap-2.5">
+      <Avatar name={name} className="size-9" />
+      <div className="max-w-[85%] min-w-0 space-y-2">
+        <div className="rounded-2xl rounded-tl-sm bg-paper px-4 pt-2 pb-2.5">
+          <p className="text-lg">
             {parts.map((p, i) =>
               /^[A-Za-z]/.test(p) ? (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => open("word", p)}
-                  className={`rounded decoration-brand/40 decoration-dotted underline-offset-4 hover:bg-brand-soft hover:underline ${help?.key === "word" + p ? "bg-brand-soft text-brand" : ""}`}
-                >
+                <button key={i} type="button" onClick={() => open("word", p)} className={`rounded-sm hover:bg-flag ${help?.key === "word" + p ? "bg-flag" : ""}`}>
                   {p}
                 </button>
               ) : (
                 <span key={i}>{p}</span>
-              ),
+              )
             )}
           </p>
-          {showBn && message.bn ? <p className="bn mt-0.5 text-muted">{message.bn}</p> : null}
-          <div className="-ml-2 mt-1 flex flex-wrap items-center gap-x-1">
-            <SpeakButton text={message.text} />
-            <SpeakButton text={message.text} slow />
-            {canAsk ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => open("simpler", message.text)}
-                  className={`bn rounded-md px-2 py-1 text-xs font-medium hover:bg-paper ${help?.kind === "simpler" ? "text-brand" : "text-muted"}`}
-                >
-                  🪄 সহজ করে
-                </button>
-                <button
-                  type="button"
-                  onClick={() => open("explain", message.text)}
-                  className={`bn rounded-md px-2 py-1 text-xs font-medium hover:bg-paper ${help?.kind === "explain" ? "text-brand" : "text-muted"}`}
-                >
-                  🇧🇩 বুঝিয়ে দাও
-                </button>
-              </>
-            ) : null}
-            {message.source === "ai" ? <span className="chip ml-1 bg-violet-soft text-xs text-violet">✨ AI</span> : null}
-          </div>
+          {showBn && message.bn ? <p className="text-muted">{message.bn}</p> : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 text-muted">
+          <SpeakButton text={message.text} className="-my-1 -ml-1" />
+          <SpeakButton text={message.text} slow className="-my-1" />
+          {canAsk ? (
+            <>
+              <button type="button" onClick={() => open("simpler", message.text)} className={`${quick} ${help?.kind === "simpler" ? "text-ink" : ""}`}>
+                সহজ করে
+              </button>
+              <button type="button" onClick={() => open("explain", message.text)} className={`${quick} ${help?.kind === "explain" ? "text-ink" : ""}`}>
+                বুঝিয়ে দিন
+              </button>
+            </>
+          ) : null}
         </div>
 
         {help ? (
-          <div className="animate-pop rounded-xl border border-brand/20 bg-brand-soft/60 px-3 py-2 text-sm">
+          <div className="animate-pop rounded-xl bg-soft px-4 py-2.5">
             {help.error ? (
-              <p className="bn text-bad">{help.error}</p>
+              <p className="text-bad">{help.error}</p>
             ) : !help.data ? (
-              <p className="bn animate-pulse text-muted">খুঁজছি…</p>
-            ) : help.kind === "word" ? (
-              <div className="space-y-1">
-                <p className="flex flex-wrap items-center gap-1">
-                  <span className="text-base font-bold">{help.data.en}</span>
-                  <SpeakButton text={help.data.en} />
-                  <span className="bn">— {help.data.bn}</span>
-                </p>
-                {help.data.example ? (
-                  <p className="flex items-center gap-1 text-muted">
-                    <span className="italic">{help.data.example}</span>
-                    <SpeakButton text={help.data.example} />
-                  </p>
-                ) : null}
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {user ? (
-                    <button type="button" onClick={() => void save()} disabled={help.saved} className="bn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-brand shadow-sm disabled:text-good">
-                      {help.saved ? "✓ রিভিশনে যোগ হয়েছে" : "📌 রিভিশনে সেভ করুন"}
-                    </button>
-                  ) : null}
-                  {canAsk ? (
-                    <button type="button" onClick={() => onAsk(`How do I use "${help.data!.en}" in a sentence?`)} className="bn rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-ink shadow-sm">
-                      💬 বটকে জিজ্ঞেস করুন
-                    </button>
-                  ) : null}
-                </div>
-              </div>
+              <Dots />
             ) : (
-              <div className="space-y-1">
-                {help.kind === "simpler" ? (
-                  <p className="flex items-center gap-1 text-base">
+              <>
+                {help.kind === "explain" ? null : (
+                  <p className="flex items-center gap-1 text-lg font-bold">
                     {help.data.en} <SpeakButton text={help.data.en} />
                   </p>
-                ) : null}
-                <p className="bn">{help.data.bn}</p>
+                )}
+                <p>{help.data.bn}</p>
                 {help.data.example ? (
-                  <p className="flex items-center gap-1 text-muted">
-                    <span className="bn not-italic">উদাহরণ:</span> <span className="italic">{help.data.example}</span>
-                    <SpeakButton text={help.data.example} />
+                  <p className="text-sm">
+                    {help.data.example} <SpeakButton text={help.data.example} className="align-middle" />
                   </p>
                 ) : null}
-              </div>
+                {help.kind === "word" ? (
+                  <div className="mt-1.5 flex flex-wrap gap-x-4">
+                    {user ? (
+                      <button type="button" onClick={() => void save()} disabled={help.saved} className={`${quick} inline-flex items-center gap-1 text-brand disabled:text-good`}>
+                        <Icon name={help.saved ? "check" : "bookmark"} className="size-4" />
+                        {help.saved ? "রিভিশনে আছে" : "রিভিশনে রাখি"}
+                      </button>
+                    ) : null}
+                    {canAsk ? (
+                      <button type="button" onClick={() => onAsk(`How do I use "${help.data!.en}" in a sentence?`)} className={`${quick} text-brand`}>
+                        বাক্যে কীভাবে বসে?
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         ) : null}
 
         {message.lookup?.length ? (
-          <ul className="divide-y divide-line rounded-xl border border-good/30 bg-good-soft">
+          <ul className="border-t-[1.5px] border-ink">
             {message.lookup.map((l) => (
-              <li key={l.en} className="flex items-center justify-between gap-2 px-3 py-1.5">
+              <li key={l.en} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line py-1">
                 <span>
-                  <span className="font-semibold">{l.en}</span> <span className="bn text-sm text-muted">— {l.bn}</span>
+                  <b>{l.en}</b> <span className="text-muted">{l.bn}</span>
                 </span>
                 <SpeakButton text={l.en} />
               </li>
@@ -1097,8 +862,9 @@ function BotBubble({
           </ul>
         ) : null}
         {(message.tips ?? []).map((t) => (
-          <p key={t} className="bn rounded-xl bg-violet-soft px-3 py-2 text-sm text-violet">
-            💡 {t}
+          <p key={t} className="flex gap-2 text-sm">
+            <Icon name="bulb" className="mt-0.5 text-deep" />
+            {t}
           </p>
         ))}
       </div>

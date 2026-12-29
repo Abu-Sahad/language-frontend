@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { answerVocab, getVocabPractice } from "@/lib/api";
-import { bnNum } from "@/lib/bn";
+import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
 import { judgeWord } from "@/lib/judgeWord";
 import type { VocabQuestion } from "@/lib/types";
-import { Ring } from "../Ring";
+import { Bar } from "../Bar";
+import { Icon, type IconName } from "../Icon";
+import { Options, QuestionLine, Sheet, Verdict } from "../Sheet";
 import { SpeakButton, speak } from "../SpeakButton";
 import type { Vocab } from "./Vocabulary";
 
@@ -18,11 +20,11 @@ type Item = VocabQuestion & { again?: boolean };
 type Result = { ok: boolean; close?: boolean; picked: string | null };
 
 const KIND_BN: Record<VocabQuestion["kind"], string> = {
-  mean: "মানে বাছুন",
+  mean: "মানে কোনটা?",
   listen: "শুনে মানে বাছুন",
-  gap: "ফাঁকা জায়গার শব্দ বাছুন",
-  recall: "ইংরেজিতে লিখুন",
-  check: "শব্দটা জানেন?",
+  gap: "ফাঁকা ঘরে কোন শব্দ?",
+  recall: "ইংরেজিতে কী?",
+  check: "এই শব্দটা জানেন?",
 };
 
 /** Pick what to practise, then a round of ten mixed questions. */
@@ -32,8 +34,7 @@ export function Practice({ vocab, learnerId, onRevise }: { vocab: Vocab; learner
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState<string | null>(null);
 
-  const states = Object.values(vocab.shelf?.words ?? {}).map((s) => s[0]);
-  const mine = states.filter((s) => s !== "known").length;
+  const mine = Object.values(vocab.shelf?.words ?? {}).filter((s) => s[0] !== "known").length;
   const here = level ?? vocab.list.levels[vocab.shelf?.level ?? 0].code;
 
   async function start(from: string) {
@@ -66,59 +67,51 @@ export function Practice({ vocab, learnerId, onRevise }: { vocab: Vocab; learner
       />
     );
 
-  const choices = [
-    { from: "mine", icon: "📚", title: "আমার পড়া শব্দ", body: mine ? `দাগ দেওয়া ${bnNum(mine)}টা থেকে মিশিয়ে` : "আগে কয়েকটা শব্দে “পড়েছি” দাগ দিন", off: mine < 1 },
-    { from: "weak", icon: "🧠", title: "যেগুলো ভুলে যাচ্ছি", body: "স্মৃতির মডেল যেগুলোকে সবচেয়ে দুর্বল মনে করছে", off: mine < 1 },
-    { from: "next", icon: "🧭", title: "ঠিক পরের নতুন শব্দ", body: "আপনার নাগালের মধ্যে, কিন্তু এখনো অজানা", off: false },
-    { from: "check", icon: "⚡", title: "শব্দ যাচাই", body: "১৫টা শব্দ, ২ মিনিট: কোনগুলো আগে থেকেই জানেন", off: false },
+  const choices: { from: string; icon: IconName; title: string; body: string; off?: boolean }[] = [
+    { from: "mine", icon: "words", title: "আমার পড়া শব্দ", body: mine ? `দাগ দেওয়া ${bn(mine)}টা থেকে মিশিয়ে দশটা` : "আগে কয়েকটা শব্দে “পড়েছি” দাগ দিন", off: mine < 1 },
+    { from: "weak", icon: "repeat", title: "যেগুলো ভুলে যাচ্ছি", body: "আপনার উত্তর দেখে সবচেয়ে কাঁচা শব্দগুলো", off: mine < 1 },
+    { from: "next", icon: "arrow-right", title: "ঠিক পরের নতুন শব্দ", body: "নাগালের মধ্যে, কিন্তু এখনো অজানা" },
+    { from: "check", icon: "target", title: "কতগুলো জানি, মাপি", body: "পনেরোটা শব্দ, দুই মিনিট" },
   ];
 
   return (
-    <div className="space-y-5">
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {choices.map((c, i) => (
-          <li key={c.from} className="animate-rise" style={{ animationDelay: `${i * 60}ms` }}>
-            <button
-              type="button"
-              disabled={c.off || !!busy}
-              onClick={() => void start(c.from)}
-              className="group flex h-full w-full items-center gap-4 rounded-2xl border border-line bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-teal hover:shadow-md disabled:pointer-events-none disabled:opacity-55"
-            >
-              <span aria-hidden className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-soft text-3xl transition group-hover:scale-110 ${busy === c.from ? "animate-pulse" : ""}`}>
-                {c.icon}
+    <div className="max-w-3xl">
+      <ul className="border-t-[1.5px] border-ink">
+        {choices.map((c) => (
+          <li key={c.from} className="border-b-[1.5px] border-line last:border-ink">
+            <button type="button" disabled={c.off || !!busy} onClick={() => void start(c.from)} className="group flex w-full items-center gap-4 px-1 py-4 text-left transition-colors not-disabled:hover:bg-soft disabled:opacity-50">
+              <Icon name={c.icon} className={`size-7 text-deep ${busy === c.from ? "animate-pulse" : ""}`} />
+              <span className="min-w-0 flex-1 leading-snug">
+                <b className="block text-lg">{c.title}</b>
+                {c.body}
               </span>
-              <span>
-                <span className="block text-lg font-bold">{c.title}</span>
-                <span className="bn block text-sm text-muted">{c.body}</span>
-              </span>
+              <Icon name="right" className="text-muted transition group-hover:translate-x-1" />
             </button>
           </li>
         ))}
       </ul>
-      <div className="card flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1">
-          <span className="block font-semibold">লেভেল বা বিষয় ধরে</span>
-          <select value={here} onChange={(e) => setLevel(e.target.value)} className="mt-2 w-full rounded-xl border border-line bg-white px-3 py-2.5">
-            {vocab.list.levels.map((l, i) => (
-              <optgroup key={l.code} label={l.code}>
-                <option value={l.code}>{l.code}: সব বিষয়</option>
-                {vocab.list.topics
-                  .filter((t) => t.level === i)
-                  .map((t) => (
-                    <option key={t.id} value={`topic:${t.id}`}>
-                      {t.icon} {t.titleBn}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+      <p className="mt-8 font-bold">অথবা লেভেল বা বিষয় ধরে</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <select aria-label="লেভেল বা বিষয়" value={here} onChange={(e) => setLevel(e.target.value)} className="field min-w-0 flex-1 basis-64">
+          {vocab.list.levels.map((l, i) => (
+            <optgroup key={l.code} label={l.code}>
+              <option value={l.code}>{l.code}: সব বিষয়</option>
+              {vocab.list.topics
+                .filter((t) => t.level === i)
+                .map((t) => (
+                  <option key={t.id} value={`topic:${t.id}`}>
+                    {t.titleBn}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
         <button type="button" disabled={!!busy} className="btn-primary" onClick={() => void start(here.startsWith("topic:") ? here : `level:${here}`)}>
-          অনুশীলন শুরু
+          শুরু করি
         </button>
       </div>
       {error ? (
-        <p role="alert" className="animate-shake text-bad">
+        <p role="alert" className="mt-3 text-bad">
           {error}
         </p>
       ) : null}
@@ -185,17 +178,15 @@ function Round({ items, check, learnerId, onAgain, onRevise, onClose }: { items:
   if (!q) return <RoundEnd done={done} xp={xp} check={check} unsaved={unsaved.length} onSave={() => void saveAgain()} onAgain={onAgain} onRevise={onRevise} onClose={onClose} />;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onClose} className="rounded-lg p-2 text-muted hover:bg-white hover:text-ink" aria-label="অনুশীলন বন্ধ করুন">
-          ✕
+    <div className="mx-auto max-w-2xl">
+      <div className="flex items-center gap-4">
+        <button type="button" onClick={onClose} className="-m-2 rounded-lg p-2 text-muted hover:text-ink" aria-label="অনুশীলন বন্ধ করুন">
+          <Icon name="close" />
         </button>
-        <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length} aria-label="কতটা হলো">
-          <div className="h-full rounded-full bg-gradient-to-r from-teal to-brand transition-[width] duration-500" style={{ width: `${(done.length / total) * 100}%` }} />
-        </div>
-        <span className="text-sm font-bold text-teal">+{bnNum(xp)} XP</span>
+        <Bar value={done.length / total} label="কতটা হলো" fill="bg-flag" className="h-3 flex-1" />
+        <b className="text-sm">{bn(xp)} XP</b>
       </div>
-      <div className={loading ? "pointer-events-none opacity-60 transition-opacity" : ""} aria-busy={loading}>
+      <div className={`mt-6 transition-opacity ${loading ? "pointer-events-none opacity-60" : ""}`} aria-busy={loading}>
         <Question key={`${q.en}|${q.again ?? ""}`} q={q} result={result} onAnswer={answer} onNext={() => void next()} />
       </div>
     </div>
@@ -212,133 +203,108 @@ function Question({ q, result, onAnswer, onNext }: { q: Item; result: Result | n
   useEffect(() => {
     if (result) nextRef.current?.focus();
   }, [result]);
+
+  const { options } = q;
+  const right = options?.findIndex((o) => o.en === q.en) ?? -1;
+  const pick = (i: number) => {
+    if (options?.[i]) onAnswer({ ok: i === right, picked: i === right ? null : options[i].en });
+  };
   // 1–4 choose an answer.
   useEffect(() => {
-    if (result || !q.options) return;
+    if (result || !options) return;
     const onKey = (e: KeyboardEvent) => {
-      const o = q.options?.[Number(e.key) - 1];
-      if (o && !e.ctrlKey && !e.metaKey && !e.altKey) onAnswer({ ok: o.en === q.en, picked: o.en === q.en ? null : o.en });
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) pick(Number(e.key) - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
   const inBangla = q.kind !== "gap";
+  // "I don't know" has no picked option: the right one alone is shown.
+  const picked = !result ? null : result.ok ? right : (options?.findIndex((o) => o.en === result.picked) ?? -1);
   return (
-    <div className="card animate-slide overflow-hidden">
-      <p className="text-center text-sm font-semibold text-muted">
-        {q.again ? "🔄 আরেকবার: " : ""}
+    <div>
+      <p className="font-bold">
+        {q.again ? "আরেকবার: " : ""}
         {KIND_BN[q.kind]}
       </p>
-
-      <div className="mt-5 text-center">
+      <Sheet>
         {q.kind === "listen" ? (
-          <>
-            <button
-              type="button"
-              onClick={() => speak(q.say)}
-              className="inline-flex h-24 w-24 items-center justify-center rounded-full bg-teal text-4xl text-white shadow-lg shadow-teal/30 transition hover:scale-105 active:scale-95"
-              aria-label="আবার শুনুন"
-            >
-              🔊
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" onClick={() => speak(q.say)} className="grid size-16 place-items-center rounded-full bg-ink text-white transition hover:bg-brand" aria-label="আবার শুনুন">
+              <Icon name="speaker" className="size-7" />
             </button>
-            <p className="mt-3">
-              <SpeakButton text={q.say} slow label="ধীরে" />
-            </p>
-            {result ? <p className="animate-pop text-3xl font-bold">{q.en}</p> : null}
-          </>
-        ) : q.kind === "gap" || q.kind === "recall" ? (
+            <SpeakButton text={q.say} slow label="ধীরে" />
+            {result ? <b className="animate-rise text-2xl">{q.en}</b> : null}
+          </div>
+        ) : q.kind === "gap" ? (
           <>
-            {q.gap ? <p className="text-2xl leading-relaxed font-semibold">{result ? q.example : q.gap}</p> : null}
-            <p className={`bn ${q.gap ? "mt-2 text-lg text-teal" : "text-3xl font-bold"}`}>{q.bn}</p>
+            <p className="ruled -mx-4 animate-slide px-4 text-[1.4375rem] font-bold">{result ? q.example : q.gap}</p>
+            <p className="mt-1.5">{q.bn}</p>
+          </>
+        ) : q.kind === "recall" ? (
+          <>
+            <p className="animate-slide pt-1 text-2xl font-bold">{q.bn}</p>
+            {q.gap && !result ? <p className="text-muted">{q.gap}</p> : null}
+            <form
+              className="-mx-4 mt-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const j = judgeWord(text, q);
+                if (text.trim() && !result) onAnswer({ ok: j !== "wrong", close: j === "close", picked: null });
+              }}
+            >
+              <input
+                 
+                autoFocus
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                readOnly={!!result}
+                lang="en"
+                autoCapitalize="none"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label="ইংরেজি শব্দ"
+                placeholder="এখানে লিখুন"
+                className={`ruled h-[1.6em] w-full px-4 text-[1.375rem] font-bold outline-none placeholder:font-normal placeholder:text-muted/60 ${result ? (result.ok ? "text-good" : "text-bad") : ""}`}
+              />
+              {result ? null : (
+                <button type="submit" disabled={!text.trim()} className="btn-primary mt-3 ml-4">
+                  মিলিয়ে দেখুন
+                </button>
+              )}
+            </form>
           </>
         ) : (
-          <p className="flex items-center justify-center gap-1 text-4xl font-bold">
-            {q.en}
+          <div className="flex items-center">
+            <div className="min-w-0 flex-1 animate-slide">
+              <QuestionLine q={q.en} />
+            </div>
             <SpeakButton text={q.say} />
-          </p>
+          </div>
         )}
-      </div>
+      </Sheet>
 
-      {q.options ? (
-        <ul className="mt-6 grid gap-2.5 sm:grid-cols-2">
-          {q.options.map((o, i) => {
-            const right = o.en === q.en;
-            const chosen = result?.picked === o.en;
-            const look = !result ? "border-line hover:-translate-y-0.5 hover:border-teal hover:shadow-md" : right ? "border-good bg-good-soft animate-pop" : chosen ? "border-bad bg-bad-soft animate-shake" : "border-line opacity-50";
-            return (
-              <li key={o.en}>
-                <button
-                  type="button"
-                  disabled={!!result}
-                  onClick={() => onAnswer({ ok: right, picked: right ? null : o.en })}
-                  className={`flex h-full w-full items-center gap-3 rounded-xl border-2 bg-white px-4 py-3 text-left font-semibold transition ${look}`}
-                >
-                  <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-paper text-xs text-muted">
-                    {result && right ? "✓" : result && chosen ? "✗" : bnNum(i + 1)}
-                  </span>
-                  <span className={inBangla ? "bn" : ""}>
-                    {inBangla ? o.bn : o.en}
-                    {/* After answering, what the other choice was. */}
-                    {result && chosen ? <span className="block text-sm font-normal text-muted">{inBangla ? o.en : o.bn}</span> : null}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <form
-          className="mt-6 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const j = judgeWord(text, q);
-            if (text.trim()) onAnswer({ ok: j !== "wrong", close: j === "close", picked: null });
-          }}
-        >
-          <input
-            autoFocus
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={!!result}
-            lang="en"
-            autoCapitalize="none"
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="ইংরেজি শব্দ"
-            placeholder="ইংরেজিতে লিখুন…"
-            className={`min-w-0 flex-1 rounded-xl border-2 px-4 py-3 text-lg ${result ? (result.ok ? "border-good bg-good-soft" : "animate-shake border-bad bg-bad-soft") : "border-line"}`}
-          />
-          {result ? null : (
-            <button type="submit" disabled={!text.trim()} className="btn-primary">
-              দেখুন
-            </button>
-          )}
-        </form>
-      )}
+      {options ? <Options className="grid gap-2 sm:grid-cols-2" options={options.map((o) => (inBangla ? o.bn : o.en))} right={right} picked={picked} onPick={pick} /> : null}
 
       {!result && (q.kind === "check" || q.kind === "recall") ? (
-        <button type="button" onClick={() => onAnswer({ ok: false, picked: null })} className="mx-auto mt-4 block text-sm font-semibold text-muted underline hover:text-ink">
+        <button type="button" onClick={() => onAnswer({ ok: false, picked: null })} className="mt-4 font-bold text-muted hover:text-ink hover:underline">
           জানি না
         </button>
       ) : null}
 
       {result ? (
-        <div role="status" className={`animate-rise -mx-5 mt-6 -mb-5 flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6 ${result.ok ? "bg-good-soft" : "bg-bad-soft"}`}>
-          <div className="min-w-0 flex-1">
-            <p className={`font-bold ${result.ok ? "text-good" : "text-bad"}`}>
-              {result.ok ? (result.close ? `প্রায় ঠিক! বানান: ${q.en}` : "ঠিক!") : `${q.en} = ${q.bn}`}
+        <div role="status" className="mt-5 animate-rise space-y-2">
+          <Verdict ok={result.ok}>{result.ok ? (result.close ? `প্রায় ঠিক, বানান ${q.en}` : "ঠিক হয়েছে") : `${q.en} মানে ${q.bn}`}</Verdict>
+          {q.example && q.kind !== "gap" ? (
+            <p>
+              {q.example} <SpeakButton text={q.example} className="align-middle" />
             </p>
-            {q.example ? (
-              <p className="text-sm text-ink/80">
-                {q.example}
-                <SpeakButton text={q.example} className="align-middle" />
-              </p>
-            ) : null}
-          </div>
-          <button ref={nextRef} type="button" onClick={onNext} className={result.ok ? "btn-good" : "btn-bad"}>
-            পরের →
+          ) : null}
+          <button ref={nextRef} type="button" onClick={onNext} className="btn-primary mt-1">
+            পরেরটা
+            <Icon name="arrow-right" />
           </button>
         </div>
       ) : null}
@@ -354,47 +320,47 @@ function RoundEnd({ done, xp, check, unsaved, onSave, onAgain, onRevise, onClose
     if (share >= 0.8) celebrate({ pieces: 70 });
   }, [share]);
   return (
-    <div className="card animate-pop mx-auto max-w-2xl text-center">
-      <Ring value={share} size={130} stroke={12} className={share >= 0.8 ? "text-good" : "text-teal"}>
-        <b className="text-3xl text-ink">
-          {bnNum(right)}/{bnNum(done.length)}
-        </b>
-      </Ring>
-      <h2 className="mt-4 text-2xl font-bold">{share >= 0.8 ? "দারুণ!" : share >= 0.5 ? "ভালো এগোচ্ছেন" : "সমস্যা নেই, এভাবেই শেখা হয়"}</h2>
-      <p className="bn mt-1 text-muted">
-        +{bnNum(xp)} XP ·{" "}
+    <div className="mx-auto max-w-2xl animate-rise">
+      <p className="text-6xl font-extrabold">
+        <span className="hl hl-draw px-1">
+          {bn(right)}/{bn(done.length)}
+        </span>
+      </p>
+      <h2 className="mt-4 text-2xl">{share >= 0.8 ? "দারুণ হয়েছে" : share >= 0.5 ? "ভালো এগোচ্ছেন" : "সমস্যা নেই, এভাবেই শেখা হয়"}</h2>
+      <p className="mt-1">
+        {xp ? `পেলেন ${bn(xp)} XP। ` : ""}
         {check
-          ? `${bnNum(right)}টা শব্দে “জানি” দাগ পড়েছে, ${bnNum(missed.length)}টা রিভিশনে গেছে।`
+          ? `${bn(right)}টা শব্দে “জানি” দাগ পড়েছে, ${bn(missed.length)}টা রিভিশনে গেছে।`
           : missed.length
-            ? "ভুল হওয়া শব্দগুলো রিভিশনে আছে, কাল আবার আসবে।"
+            ? "ভুল হওয়া শব্দগুলো কাল রিভিশনে আসবে।"
             : "একটাও ভুল হয়নি।"}
       </p>
       {unsaved ? (
-        <p role="alert" className="mt-3 rounded-xl bg-warn-soft px-4 py-2 text-warn">
-          {bnNum(unsaved)}টা উত্তর সেভ হয়নি।{" "}
-          <button type="button" className="font-semibold underline" onClick={onSave}>
-            আবার সেভ করুন
+        <p role="alert" className="mt-3 text-bad">
+          {bn(unsaved)}টা উত্তর সেভ হয়নি।{" "}
+          <button type="button" className="font-bold underline" onClick={onSave}>
+            আবার সেভ করি
           </button>
         </p>
       ) : null}
       {missed.length ? (
-        <ul className="mt-5 grid gap-2 text-left sm:grid-cols-2">
+        <ul className="mt-5 grid gap-x-8 border-t-[1.5px] border-ink sm:grid-cols-2">
           {missed.map(({ q }) => (
-            <li key={q.en} className="flex items-center justify-between gap-2 rounded-xl bg-paper px-3 py-2">
-              <span>
-                <b>{q.en}</b> <span className="bn block text-sm text-muted">{q.bn}</span>
-              </span>
+            <li key={q.en} className="flex items-center gap-1 border-b-[1.5px] border-line py-1.5">
               <SpeakButton text={q.say} />
+              <span className="leading-snug">
+                <b className="text-lg">{q.en}</b> <span className="text-muted">{q.bn}</span>
+              </span>
             </li>
           ))}
         </ul>
       ) : null}
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
+      <div className="mt-6 flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={onAgain}>
           আরেক দফা
         </button>
         <button type="button" className="btn-ghost" onClick={onRevise}>
-          🔁 আজকের রিভিশন
+          আজকের রিভিশন
         </button>
         <button type="button" className="btn-ghost" onClick={onClose}>
           অন্য অনুশীলন

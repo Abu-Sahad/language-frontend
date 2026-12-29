@@ -3,124 +3,124 @@
 import { useState } from "react";
 import { markDone } from "@/lib/api";
 import type { PhraseGroup } from "@/lib/types";
+import { PlayButton } from "./Controls";
+import { MarkDoneButton } from "./Done";
 import { Flashcards } from "./Flashcards";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
-import { MarkDoneButton } from "./LessonQuiz";
-import { NextStepAfter } from "./NextStepAfter";
-import { SpeakButton, speakSequence, stopSpeaking } from "./SpeakButton";
+import { Examples } from "./lesson/GrammarLesson";
+import { speakSequence, stopSpeaking } from "./SpeakButton";
 
-/** Searchable phrase list with a category filter and "play all". */
+/** Ready sentences by place: a list of the places, one of them open, and a line to search them all. */
 export function Phrasebook({ groups }: { groups: PhraseGroup[] }) {
+  const { user } = useLearner();
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState<string>("all");
-  const [playing, setPlaying] = useState<string | null>(null);
-
+  const [open, setOpen] = useState(groups[0]?.id ?? "");
   const q = query.trim().toLowerCase();
-  const shown = groups
-    .filter((g) => group === "all" || g.id === group)
-    .map((g) => ({ ...g, phrases: g.phrases.filter(([en, bn]) => !q || en.toLowerCase().includes(q) || bn.includes(query.trim())) }))
-    .filter((g) => g.phrases.length > 0);
-
-  function playAll(g: PhraseGroup) {
-    if (playing === g.id) {
-      stopSpeaking();
-      setPlaying(null);
-      return;
-    }
-    setPlaying(g.id);
-    speakSequence(
-      g.phrases.map(([en]) => ({ text: en })),
-      undefined,
-      () => setPlaying(null)
-    );
-  }
+  const found = q ? groups.map((g) => ({ ...g, phrases: g.phrases.filter(([en, bn]) => en.toLowerCase().includes(q) || bn.includes(query.trim())) })).filter((g) => g.phrases.length) : [];
+  const group = groups.find((g) => g.id === open) ?? groups[0];
 
   return (
-    <div className="space-y-5">
-      <div className="card space-y-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="খুঁজুন: price, ডাক্তার, ticket, ধন্যবাদ…"
-          aria-label="বাক্য খুঁজুন"
-          className="w-full rounded-xl border border-line px-4 py-2.5 text-base outline-none focus:border-brand"
-        />
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="বিষয়">
-          {[{ id: "all", icon: "🗂️", titleBn: "সব" }, ...groups].map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              role="tab"
-              aria-selected={group === g.id}
-              onClick={() => setGroup(g.id)}
-              className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium ${
-                group === g.id ? "border-brand bg-brand text-white" : "border-line bg-white text-muted hover:text-ink"
-              }`}
-            >
-              <span aria-hidden>{g.icon}</span> {g.titleBn}
-            </button>
+    <div>
+      <label className="relative block max-w-md">
+        <span className="sr-only">বাক্য খুঁজুন</span>
+        <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2" />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="খুঁজুন: price, ডাক্তার, ticket…" className="field pl-11" />
+      </label>
+
+      {q ? (
+        <div className="mt-8 max-w-3xl space-y-8">
+          {!found.length ? <p className="text-lg">কিছু পাওয়া যায়নি। অন্য শব্দ লিখে দেখুন।</p> : null}
+          {found.map((g) => (
+            <section key={g.id}>
+              <h2 className="mb-2 text-xl">{g.titleBn}</h2>
+              <Examples rows={g.phrases} />
+            </section>
           ))}
         </div>
-      </div>
-
-      {shown.length === 0 ? <p className="card bn text-muted">কিছু পাওয়া যায়নি। অন্য শব্দ লিখে দেখুন।</p> : null}
-
-      <div className="grid gap-5 lg:grid-cols-2">
-        {shown.map((g) => (
-          <section key={g.id} className="card" aria-labelledby={`pg-${g.id}`}>
-            <div className="flex items-center justify-between gap-2">
-              <h2 id={`pg-${g.id}`} className="scroll-mt-24 text-lg font-semibold">
-                <span aria-hidden>{g.icon}</span> {g.title} <span className="bn font-normal text-muted">· {g.titleBn}</span>
-              </h2>
-              <button type="button" className="btn-ghost shrink-0 px-3 py-1 text-sm" onClick={() => playAll(g)}>
-                {playing === g.id ? "⏹ থামান" : "▶ সব শুনুন"}
-              </button>
-            </div>
-            <ul className="mt-3 divide-y divide-line">
-              {g.phrases.map(([en, bn]) => (
-                <li key={en} className="flex items-center justify-between gap-3 py-2">
-                  <span>
-                    <span className="block font-semibold">{en}</span>
-                    <span className="bn text-sm text-muted">{bn}</span>
-                  </span>
-                  <span className="flex shrink-0">
-                    <SpeakButton text={en} />
-                    <SpeakButton text={en} slow />
-                  </span>
-                </li>
+      ) : (
+        <div className="mt-6 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <label className="lg:hidden">
+            <span className="mb-1 block text-sm font-bold">কোথায় বলবেন</span>
+            <select value={group.id} onChange={(e) => setOpen(e.target.value)} className="field">
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.titleBn}
+                </option>
               ))}
-            </ul>
-            {q ? null : <Practice group={g} />}
-          </section>
-        ))}
-      </div>
+            </select>
+          </label>
+          <ul className="hidden border-t-[1.5px] border-ink lg:block" aria-label="কোথায় বলবেন">
+            {groups.map((g) => (
+              <li key={g.id} className="border-b-[1.5px] border-line">
+                <button
+                  type="button"
+                  aria-current={g.id === group.id ? "true" : undefined}
+                  onClick={() => setOpen(g.id)}
+                  className={`flex w-full items-center justify-between gap-2 px-2.5 pt-1.5 pb-2 text-left leading-snug transition-colors ${g.id === group.id ? "bg-flag font-bold" : "hover:bg-soft"}`}
+                >
+                  {g.titleBn}
+                  {user?.done.phrases?.includes(g.id) ? <Icon name="check" className="size-4" /> : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Group key={group.id} g={group} />
+        </div>
+      )}
     </div>
   );
 }
 
-/** The group's phrases said from memory; going through all the cards finishes the group. */
-function Practice({ group }: { group: PhraseGroup }) {
+/** The sentences of one place; going through all the cards finishes it. */
+function Group({ g }: { g: PhraseGroup }) {
   const { user, learnerId, refresh } = useLearner();
-  const [open, setOpen] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const done = !!user?.done.phrases.includes(group.id);
+  const [playing, setPlaying] = useState(false);
+  const [cards, setCards] = useState(false);
 
-  function finish() {
-    setFinished(true);
-    if (learnerId && !done) void markDone(learnerId, "phrases", group.id).then(refresh, () => setFinished(false));
+  function toggle() {
+    if (playing) {
+      stopSpeaking();
+      setPlaying(false);
+      return;
+    }
+    setPlaying(true);
+    speakSequence(
+      g.phrases.map(([en]) => ({ text: en })),
+      undefined,
+      () => setPlaying(false)
+    );
   }
 
   return (
-    <div className="mt-3 space-y-3 border-t border-line pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          {open ? "কার্ড বন্ধ করুন" : "🧠 বাংলা দেখে বলুন"}
+    <section aria-labelledby="group-title">
+      <h2 id="group-title" className="text-2xl">
+        {g.titleBn}
+      </h2>
+      <p className="text-muted">{g.title}</p>
+      <div className="mt-3 mb-5 flex flex-wrap items-center gap-2">
+        <PlayButton playing={playing} onClick={toggle}>
+          সব শুনুন
+        </PlayButton>
+        <button type="button" className="btn-ghost" aria-expanded={cards} onClick={() => setCards(!cards)}>
+          <Icon name="cards" />
+          {cards ? "তালিকা দেখুন" : "বাংলা দেখে মনে করুন"}
         </button>
-        <MarkDoneButton kind="phrases" slug={group.id} label="মুখস্থ হয়েছে ✓" />
-        {finished ? <NextStepAfter kind="phrases" slug={group.id} /> : null}
+        <MarkDoneButton kind="phrases" slug={g.id} label="মুখস্থ হয়েছে" />
       </div>
-      {open ? <Flashcards words={group.phrases.map(([en, bn]) => ({ en, bn }))} title={group.titleBn} onFinish={finish} /> : null}
-    </div>
+      {cards ? (
+        <div className="max-w-xl">
+          <Flashcards
+            words={g.phrases.map(([en, bn]) => ({ en, bn }))}
+            title="বাংলা দেখে বলুন"
+            onFinish={() => {
+              if (learnerId && !user?.done.phrases?.includes(g.id)) void markDone(learnerId, "phrases", g.id).then(refresh, () => {});
+            }}
+          />
+        </div>
+      ) : (
+        <Examples rows={g.phrases} />
+      )}
+    </section>
   );
 }

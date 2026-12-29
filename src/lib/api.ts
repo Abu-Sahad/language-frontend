@@ -7,6 +7,7 @@ import type {
   SpeakingReport,
   SpeakingStats,
   TenseCheck,
+  AnswerCheck,
   Basics,
   WordDaysOverview,
   WordDayTask,
@@ -110,7 +111,7 @@ export class ApiError extends Error {
  * cost the learner their work, so a call that does no harm twice is made again:
  * reading, setting a value, and others marked `again`.
  */
-async function request<T>(path: string, { again, ...init }: RequestInit & { again?: boolean } = {}): Promise<T> {
+async function call<T>(path: string, { again, ...init }: RequestInit & { again?: boolean }): Promise<T> {
   const safe = again ?? (!init.method || init.method === "GET" || init.method === "PUT");
   for (let tries = 1; ; tries++) {
     try {
@@ -121,6 +122,21 @@ async function request<T>(path: string, { again, ...init }: RequestInit & { agai
       await new Promise((r) => setTimeout(r, tries * 700));
     }
   }
+}
+
+/** On the server: chapters, lessons and lists, the same for every learner, kept a moment so that pages come quickly. */
+const content = new Map<string, { body: Promise<unknown>; until: number }>();
+const KEEP_MS = process.env.NODE_ENV === "production" ? 60_000 : 3_000;
+
+function request<T>(path: string, options: RequestInit & { again?: boolean } = {}): Promise<T> {
+  const shared = typeof window === "undefined" && !options.method && !path.startsWith("/api/users/");
+  if (!shared) return call<T>(path, options);
+  const kept = content.get(path);
+  if (kept && kept.until > Date.now()) return kept.body as Promise<T>;
+  const body = call<T>(path, options);
+  content.set(path, { body, until: Date.now() + KEEP_MS });
+  body.catch(() => content.delete(path));
+  return body;
 }
 
 async function send<T>(path: string, init: RequestInit): Promise<T> {
@@ -454,6 +470,8 @@ export const makeWordStory = (id: string, words: string[]) =>
 export const checkWordSentence = (id: string, en: string, sentence: string) =>
   request<WordUseCheck>(`${userPath(id)}/vocabulary/sentence`, { method: "POST", body: JSON.stringify({ en, sentence }) });
 
+export const checkAnswer = (body: { userId: string; question: string; text: string; level: number }) =>
+  request<AnswerCheck>("/api/answer/check", { method: "POST", body: JSON.stringify(body) });
 export const checkTense = (body: { userId: string; tense: string; prompt: string; sentence: string }) =>
   request<TenseCheck>("/api/tense/check", { method: "POST", body: JSON.stringify(body) });
 

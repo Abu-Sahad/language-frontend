@@ -7,23 +7,27 @@ import { forgetTeacherNote, getTeacherLessons, teacherAssess, teacherEnd, teache
 import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
 import { talkLevel } from "@/lib/levelProgress";
-import type { LevelReport, TeacherBot, TeacherInfo, TeacherLine, TeacherStage, TeacherTask, User } from "@/lib/types";
+import { logBrowserSpeech, markSpan, newSpan } from "@/lib/listen";
 import { useRecorder } from "@/lib/recorder";
-import { useLevels } from "@/lib/useLevels";
+import type { LevelReport, TeacherBot, TeacherInfo, TeacherLine, TeacherStage, TeacherTask, User } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
 import { pickBanglaVoice, pickVoice, speakLine, speakParts, useBanglaVoices, useVoices } from "@/lib/voices";
-import { useLearner } from "./LearnerProvider";
 import { MicLevel, useWhisper } from "./AiPronounce";
-import { WeeklyPlan } from "./WeeklyPlan";
+import { Bar } from "./Bar";
+import { Switch, Waves } from "./Controls";
+import { useLevels } from "./CourseProvider";
+import { Figures } from "./Figures";
 import { HarvestCard } from "./HarvestCard";
+import { Icon } from "./Icon";
+import { useLearner } from "./LearnerProvider";
+import { PageHeader } from "./PageHeader";
 import { getRecognition, type Recognition } from "./SpeechCheck";
-import { logBrowserSpeech, markSpan, newSpan } from "@/lib/listen";
+import { Avatar, Dots, Fixes, Fold, Marks, Problem, Setting, TwoLists, type TalkPhase as Phase } from "./talk/parts";
+import { WeeklyPlan } from "./WeeklyPlan";
 
 // A live one-to-one class with an AI teacher. She explains in Bangla, writes
 // on a board, gives one small speaking task at a time and checks each answer;
 // the learner answers by voice (or typing), and can ask in Bangla any time.
-
-type Phase = "idle" | "connecting" | "speaking" | "listening" | "thinking" | "ended";
 
 type Class = {
   lesson: string;
@@ -69,19 +73,19 @@ const isNotes = (v: unknown): v is string[] => Array.isArray(v) && v.every((n) =
 const NO_NOTES: string[] = [];
 
 const LEVEL_NAMES = ["Starter (একদম শুরু)", "A1", "A2", "B1−", "B1", "B2", "C1"];
-const STAGE_BN: Record<TeacherStage, string> = { warmup: "শুরু", teach: "বোঝা", practice: "অনুশীলন", talk: "নিজের কথা", wrap: "শেষ" };
+const STAGE_BN: Record<TeacherStage, string> = { warmup: "শুরু", teach: "বোঝা", practice: "অনুশীলন", talk: "বলা", wrap: "শেষ" };
 const STAGE_ORDER: TeacherStage[] = ["warmup", "teach", "practice", "talk", "wrap"];
 const TASK_BN: Record<TeacherTask["kind"], string> = {
-  repeat: "🔁 শুনে বলুন",
-  translate: "🔄 ইংরেজিতে বলুন",
-  answer: "💬 উত্তর দিন",
-  free: "🗣️ নিজের মতো বলুন",
+  repeat: "শুনে বলুন",
+  translate: "ইংরেজিতে বলুন",
+  answer: "উত্তর দিন",
+  free: "নিজের মতো বলুন",
   none: "",
 };
 const QUICK = [
-  ["🤔 বুঝিনি", "বুঝিনি, আরেকটু সহজ করে বাংলায় বুঝিয়ে বলুন।"],
-  ["➕ আরেকটা উদাহরণ", "আরেকটা উদাহরণ দিন, প্লিজ।"],
-  ["❓ কেন এমন হয়?", "এটা কেন এমন হয়, বাংলায় বলবেন?"],
+  ["বুঝিনি", "বুঝিনি, আরেকটু সহজ করে বাংলায় বুঝিয়ে বলুন।"],
+  ["আরেকটা উদাহরণ", "আরেকটা উদাহরণ দিন, প্লিজ।"],
+  ["কেন এমন হয়?", "এটা কেন এমন হয়, বাংলায় বলবেন?"],
 ] as const;
 
 const noop = () => () => {};
@@ -273,7 +277,7 @@ export function TeacherClass() {
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         setMicBlocked(true);
-        setError("মাইক্রোফোন ব্যবহারের অনুমতি নেই। ঠিকানা-বারের 🔒 থেকে Microphone চালু করুন, অথবা নিচে লিখে উত্তর দিন।");
+        setError("মাইকের অনুমতি নেই। ঠিকানার পাশের তালা চিহ্ন থেকে Microphone চালু করুন, নয়তো নিচে লিখে উত্তর দিন।");
         recRef.current = null;
       }
     };
@@ -548,8 +552,8 @@ export function TeacherClass() {
 
   // ---------- Screens ----------
 
-  if (loadError && !info) return <p className="card bn text-bad">{loadError}</p>;
-  if (!info || !lessonInfo) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (loadError && !info) return <Problem>{loadError}</Problem>;
+  if (!info || !lessonInfo) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
   if (phase === "ended" && cls) {
     if (isCheck(cls)) return <CheckReport cls={cls} onAgain={() => newClass()} onRetry={() => void endClass(true)} />;
@@ -599,226 +603,191 @@ export function TeacherClass() {
 
   const unfinished = cls && !cls.endedAt && cls.lines.length > 1;
   const doneSet = new Set(user?.done.class ?? []);
+  const noteList = info.notes ?? guestNotes.map((note) => ({ id: null as number | null, note }));
+  const check = lessonInfo.id === CHECK_ID;
 
   return (
-    <div className="space-y-6">
-      <header className="hero">
-        <p className="eyebrow">👩‍🏫 AI শিক্ষকের লাইভ ক্লাস</p>
-        <h1 className="page-title mt-2">একজন শিক্ষক, শুধু আপনার জন্য: মুখে মুখে শিখুন</h1>
-        <p className="bn mt-2 max-w-2xl text-white/90">
-          {info.teacher.name} ম্যাডাম বাংলায় নিয়মটা বুঝিয়ে দেবেন, বোর্ডে লিখবেন, তারপর একটা একটা করে আপনাকে দিয়ে বলাবেন। ভুল হলে সাথে সাথে
-          ঠিক করে আবার বলাবেন। না বুঝলে বাংলায় জিজ্ঞেস করুন। প্রতিদিন ১৫ মিনিট।
-        </p>
-      </header>
+    <div>
+      <PageHeader path="/teacher" title="শিক্ষকের ক্লাস" intro={<p>{info.teacher.name} ম্যাডাম বাংলায় নিয়মটা বোঝাবেন, বোর্ডে লিখবেন, তারপর একটা একটা করে আপনাকে দিয়ে বলাবেন। ভুল হলে সাথে সাথে ঠিক করে দেবেন। দিনে ১৫ মিনিট।</p>} />
 
-      {!info.ai ? (
-        <div className="card bn border-warn/40 bg-warn-soft">
-          শিক্ষকের ক্লাসের জন্য AI চালু থাকা লাগবে। backend/.env-এ GROQ_API_KEY দিয়ে সার্ভার আবার চালু করুন।
-        </div>
-      ) : null}
-
-      {unfinished ? (
-        <div className="card flex flex-wrap items-center justify-between gap-3 border-good/40 bg-good-soft">
-          <p className="bn">
-            “{cls.title}” ক্লাসটা মাঝপথে থেমে গিয়েছিল ({bn(scoreOf(cls).answers)}টা উত্তর দিয়েছিলেন)।
-          </p>
-          <div className="flex gap-2">
-            <button type="button" className="btn-primary" onClick={resumeClass} disabled={!info.ai}>
-              ▶ ক্লাস চালিয়ে যান
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => newClass()}>
-              নতুন ক্লাস
-            </button>
+      <div className="space-y-4 not-empty:mb-8">
+        {!info.ai ? <Problem>AI এখন বন্ধ, তাই ক্লাস শুরু করা যাচ্ছে না। একটু পরে আবার আসুন।</Problem> : null}
+        {unfinished ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft p-4">
+            <p>
+              <b>{cls.title}</b> ক্লাসটা মাঝপথে থেমে গিয়েছিল। {bn(scoreOf(cls).answers)}টা উত্তর দিয়েছিলেন।
+            </p>
+            <div className="flex gap-2">
+              <button type="button" className="btn-primary" onClick={resumeClass} disabled={!info.ai}>
+                সেখান থেকে চালাই
+              </button>
+              <button type="button" className="btn-ghost" onClick={() => newClass()}>
+                নতুন ক্লাস
+              </button>
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
-      <section className="card flex flex-col items-center gap-3 text-center">
-        <span className="text-6xl" aria-hidden>
-          {info.teacher.icon}
-        </span>
-        <p className="eyebrow">{picked ? "আপনার বাছাই করা ক্লাস" : user?.path.class?.id === lessonInfo.id ? "আজকের ক্লাস" : "ক্লাস"}</p>
-        <h2 className="text-2xl font-bold">{lessonInfo.title}</h2>
-        <p className="bn text-muted">
-          {lessonInfo.titleBn} · {"chapter" in lessonInfo ? `অধ্যায় ${bn(lessonInfo.chapter)}` : `লেভেল ${lessonInfo.level}`}
-          {doneSet.has(lessonInfo.id) ? " · ✓ আগে করেছেন" : ""}
-        </p>
-        <button type="button" className="btn-primary px-8 py-3 text-lg" onClick={() => void startClass()} disabled={!info.ai}>
-          {lessonInfo.id === CHECK_ID ? "🎯 লেভেল চেক শুরু করুন" : "🎓 ক্লাস শুরু করুন"}
-        </button>
-        <ol className="bn mt-2 flex flex-wrap justify-center gap-2 text-sm text-muted">
-          {STAGE_ORDER.map((s, i) => (
-            <li key={s} className="chip bg-paper">
-              {bn(i + 1)}. {STAGE_BN[s]}
-            </li>
-          ))}
-        </ol>
-        <ul className="bn max-w-xl space-y-1 text-sm text-muted">
-          <li>🎧 হেডফোন দিলে সবচেয়ে ভালো কাজ করে। ম্যাডাম থামলেই মাইক নিজে চালু হবে।</li>
-          <li>🙋 না বুঝলে “বাংলায় জিজ্ঞেস” চাপুন বা লিখুন। ভুল করতে ভয় পাবেন না, ক্লাসটা অনুশীলনের জন্যই।</li>
-          {!bnVoice ? (
-            <li>🔈 এই ব্রাউজারে বাংলা কণ্ঠ নেই, তাই বাংলা ব্যাখ্যা লেখায় দেখাবে আর ইংরেজি অংশ শোনাবে। Microsoft Edge-এ বাংলাও শোনা যায়।</li>
+      <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <section id="class" className="rounded-2xl border-[1.5px] border-ink p-6 text-center lg:sticky lg:top-32 lg:order-last" aria-label="ক্লাস">
+          <Avatar name={info.teacher.name} className="mx-auto size-24 text-5xl" />
+          <p className="mt-3 text-sm text-muted">
+            {check ? "৫ মিনিট" : `${picked ? "আপনার বাছাই" : user?.path.class?.id === lessonInfo.id ? "আজকের ক্লাস" : "ক্লাস"}${"chapter" in lessonInfo ? `, অধ্যায় ${bn(lessonInfo.chapter)}` : ""}`}
+          </p>
+          <h2 className="text-2xl">{lessonInfo.title}</h2>
+          <p className="leading-snug">{lessonInfo.titleBn}</p>
+          {doneSet.has(lessonInfo.id) ? (
+            <p className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-good">
+              <Icon name="check" className="size-4" />
+              আগে করেছেন
+            </p>
           ) : null}
-          {!hasRecognition && !aiEar ? <li className="font-semibold text-warn">এই ব্রাউজারে কথা শোনার সুবিধা নেই (Chrome বা Edge লাগবে)। লিখে উত্তর দিতে পারবেন।</li> : null}
-          {!hasRecognition && aiEar ? <li>এই ব্রাউজারে আপনার কথা AI (Whisper) শুনবে: বলা শেষে একটু থামলেই চলে যাবে।</li> : null}
-        </ul>
-      </section>
-
-      <LessonPicker classes={classes} current={lessonInfo.id} here={user?.path.chapter ?? null} done={doneSet} onPick={setPicked} />
-
-      <section className="card flex flex-wrap items-center gap-4 border-violet/30 bg-gradient-to-r from-violet-soft to-white">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-violet text-2xl text-white" aria-hidden>
-          🎯
-        </span>
-        <span className="min-w-0 flex-[1_1_14rem]">
-          <span className="block text-lg font-bold">সাপ্তাহিক লেভেল চেক (৫ মিনিট)</span>
-          <span className="bn block text-sm text-muted">
-            ম্যাডাম {bn(info.check.questions)}টা প্রশ্ন করবেন, সহজ থেকে কঠিন। শেষে জানাবেন আপনি এখন কোন লেভেলে (A1, A2, B1…), কোথায় ভালো আর কোথায় কাজ করতে হবে। সপ্তাহে একবার দিন, উন্নতি নিজেই দেখবেন।
-          </span>
-        </span>
-        <button
-          type="button"
-          className="btn-primary shrink-0"
-          onClick={() => {
-            setPicked(CHECK_ID);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-        >
-          লেভেল চেক বেছে নিন
-        </button>
-      </section>
-
-      <section className="card">
-        <h2 className="text-lg font-bold">📝 ম্যাডাম যা খেয়াল করেছেন</h2>
-        {(info.notes ?? guestNotes.map((note) => ({ id: null as number | null, note }))).length ? (
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {(info.notes ?? guestNotes.map((note) => ({ id: null as number | null, note }))).map((n, i) => (
-              <li key={n.id ?? i} className="flex items-center gap-1 rounded-full bg-paper py-1 pr-1 pl-3 text-sm">
-                {n.note}
-                <button
-                  type="button"
-                  aria-label={`মুছুন: ${n.note}`}
-                  className="grid h-6 w-6 place-items-center rounded-full text-muted hover:bg-white hover:text-bad"
-                  onClick={() => void forget(n.id, n.note)}
-                >
-                  ×
-                </button>
+          <button type="button" className="btn-primary mt-4 w-full py-3 text-lg" onClick={() => void startClass()} disabled={!info.ai}>
+            <Icon name={check ? "target" : "board"} />
+            {check ? "লেভেল মাপা শুরু করি" : "ক্লাস শুরু করি"}
+          </button>
+          {error ? (
+            <div className="mt-3 text-left">
+              <Problem>{error}</Problem>
+            </div>
+          ) : null}
+          <ul className="mt-5 space-y-2 text-left text-sm">
+            {[
+              "হেডফোন থাকলে লাগিয়ে নিন। ম্যাডাম থামলেই মাইক চালু হবে।",
+              "না বুঝলে বাংলায় জিজ্ঞেস করুন।",
+              "ভুল করলে সমস্যা নেই, ক্লাসটা অনুশীলনের জন্যই।",
+              ...(!bnVoice ? ["এই ব্রাউজারে বাংলা কণ্ঠ নেই, বাংলা কথাগুলো লেখায় দেখাবে। Edge-এ শোনাও যায়।"] : []),
+              ...(!hasRecognition && aiEar ? ["এই ব্রাউজারে আপনার কথা AI শুনবে।"] : []),
+            ].map((t) => (
+              <li key={t} className="flex gap-2">
+                <Icon name="check" className="mt-0.5 size-4 text-deep" />
+                {t}
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="bn mt-2 text-sm text-muted">এখনো কিছু না। ক্লাসে যেগুলোতে বারবার আটকান, ম্যাডাম মনে রাখবেন আর পরের ক্লাসে সেগুলো বেশি অনুশীলন করাবেন।</p>
-        )}
-        {notes.length && !user ? <p className="mt-2 text-xs text-muted">প্রোফাইল ছাড়া এগুলো শুধু এই ব্রাউজারে থাকে।</p> : null}
-      </section>
+          {!hasRecognition && !aiEar ? <p className="mt-3 text-left text-sm font-bold text-bad">এই ব্রাউজার কথা শুনতে পারে না। Chrome বা Edge-এ খুলুন, নয়তো লিখে উত্তর দিন।</p> : null}
+        </section>
 
-      <details className="card">
-        <summary className="cursor-pointer font-semibold">⚙️ সেটিংস (গতি, লেভেল, কণ্ঠ)</summary>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm">
-            <span className="font-medium">ইংরেজি কত দ্রুত বলবেন</span>
-            <select className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2" value={settings.rate} onChange={(e) => setSettings((s) => ({ ...s, rate: Number(e.target.value) }))}>
-              <option value={0.7}>খুব ধীরে</option>
-              <option value={0.85}>ধীরে</option>
-              <option value={1}>স্বাভাবিক</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">আমার লেভেল</span>
-            <select className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2" value={settings.level} onChange={(e) => setSettings((s) => ({ ...s, level: Number(e.target.value) }))}>
-              <option value={-1}>নিজে থেকে ({LEVEL_NAMES[autoLevel]})</option>
-              {LEVEL_NAMES.map((n, i) => (
-                <option key={n} value={i}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">চুপ করার কতক্ষণ পর উত্তর যাবে</span>
-            <select className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2" value={settings.pause} onChange={(e) => setSettings((s) => ({ ...s, pause: Number(e.target.value) }))}>
-              <option value={1500}>দ্রুত</option>
-              <option value={2200}>স্বাভাবিক</option>
-              <option value={3200}>ধীরে (ভেবে ভেবে বলি)</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">আপনার উচ্চারণ বোঝার ধরন</span>
-            <select className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2" value={settings.accent} onChange={(e) => setSettings((s) => ({ ...s, accent: e.target.value }))}>
-              <option value="en-IN">দক্ষিণ এশীয় ইংরেজি (সুপারিশকৃত)</option>
-              <option value="en-US">আমেরিকান</option>
-              <option value="en-GB">ব্রিটিশ</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">ইংরেজি কণ্ঠ</span>
-            <span className="mt-1 flex gap-2">
-              <select
-                className="block w-full rounded-xl border border-line bg-white px-3 py-2"
-                value={enVoice?.voiceURI ?? ""}
-                onChange={(e) => setSettings((s) => ({ ...s, voices: { ...s.voices, en: e.target.value } }))}
-              >
-                {enVoices.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {v.name} ({v.lang})
-                  </option>
-                ))}
-              </select>
-              <button type="button" className="btn-ghost shrink-0" onClick={() => speakLine("Hello! Let's start our class.", enVoice, settings.rate, () => {})}>
-                🔊
-              </button>
-            </span>
-          </label>
-          <label className="block text-sm">
-            <span className="font-medium">বাংলা কণ্ঠ</span>
-            {bnVoices.length ? (
-              <span className="mt-1 flex gap-2">
-                <select
-                  className="block w-full rounded-xl border border-line bg-white px-3 py-2"
-                  value={bnVoice?.voiceURI ?? ""}
-                  disabled={!settings.speakBangla}
-                  onChange={(e) => setSettings((s) => ({ ...s, voices: { ...s.voices, bn: e.target.value } }))}
-                >
-                  {bnVoices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name}
-                    </option>
+        <div className="min-w-0 space-y-10">
+          <LessonPicker classes={classes} current={lessonInfo.id} here={user?.path.chapter ?? null} done={doneSet} onPick={setPicked} />
+
+          <section className="rounded-2xl bg-soft p-5" aria-labelledby="check-h">
+            <h2 id="check-h" className="text-xl">
+              মুখে বলার লেভেল মাপুন
+            </h2>
+            <p className="mt-1">ম্যাডাম সহজ থেকে কঠিন {bn(info.check.questions)}টা প্রশ্ন করবেন, পাঁচ মিনিট লাগবে। শেষে জানবেন আপনি কোন লেভেলে, কোথায় ভালো আর কোথায় কাজ বাকি। সপ্তাহে একবার দিন।</p>
+            <button
+              type="button"
+              className="btn-ghost mt-3"
+              onClick={() => {
+                setPicked(CHECK_ID);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            >
+              <Icon name="target" />
+              লেভেল মাপব
+            </button>
+          </section>
+
+          <div>
+            <Fold title={`ম্যাডাম যা খেয়াল করেছেন${noteList.length ? ` (${bn(noteList.length)})` : ""}`}>
+              {noteList.length ? (
+                <ul className="border-t-[1.5px] border-line">
+                  {noteList.map((n, i) => (
+                    <li key={n.id ?? i} className="flex items-center justify-between gap-3 border-b-[1.5px] border-line py-1.5">
+                      {n.note}
+                      <button type="button" aria-label={`মুছুন: ${n.note}`} className="rounded-lg p-1.5 text-muted hover:text-bad" onClick={() => void forget(n.id, n.note)}>
+                        <Icon name="close" className="size-4" />
+                      </button>
+                    </li>
                   ))}
-                </select>
-                <button type="button" className="btn-ghost shrink-0" onClick={() => speakLine("চলুন, আজকের ক্লাস শুরু করি।", bnVoice, 1, () => {})} disabled={!bnVoice}>
-                  🔊
-                </button>
-              </span>
-            ) : (
-              <span className="bn mt-1 block text-muted">এই ব্রাউজারে নেই। বাংলা ব্যাখ্যা লেখায় দেখাবে (Edge-এ পাবেন)।</span>
-            )}
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={settings.speakBangla} onChange={(e) => setSettings((s) => ({ ...s, speakBangla: e.target.checked }))} />
-            বাংলা ব্যাখ্যাও পড়ে শোনাবে
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={settings.handsFree} onChange={(e) => setSettings((s) => ({ ...s, handsFree: e.target.checked }))} />
-            হ্যান্ডস-ফ্রি: ম্যাডাম থামলেই মাইক চালু
-          </label>
-          {canAiEar ? (
-            <label className="block text-sm sm:col-span-2">
-              কে শুনবে আপনার কথা?
-              <select
-                className="mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2"
-                value={settings.ear ?? "auto"}
-                onChange={(e) => setSettings((s) => ({ ...s, ear: e.target.value as Settings["ear"] }))}
-              >
-                <option value="auto">স্বয়ংক্রিয় (ব্রাউজার; না পারলে AI)</option>
-                <option value="ai">🤖 AI (Whisper): বাংলাদেশি উচ্চারণ ভালো বোঝে</option>
-                <option value="browser">ব্রাউজারের নিজের শোনা (দ্রুত, লাইভ লেখা দেখায়)</option>
-              </select>
-            </label>
-          ) : null}
-        </div>
-      </details>
+                </ul>
+              ) : (
+                <p>এখনো কিছু না। যেখানে বারবার আটকান, ম্যাডাম মনে রাখবেন আর পরের ক্লাসে সেগুলো বেশি করাবেন।</p>
+              )}
+              {notes.length && !user ? <p className="mt-2 text-sm text-muted">নাম না দিলে এগুলো শুধু এই ব্রাউজারে থাকে।</p> : null}
+            </Fold>
 
-      {error ? <p className="bn rounded-xl bg-bad-soft p-3 text-bad">{error}</p> : null}
+            <Fold title="গতি, লেভেল আর কণ্ঠ">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Setting label="ইংরেজি কত দ্রুত বলবেন">
+                  <select className="field" value={settings.rate} onChange={(e) => setSettings((s) => ({ ...s, rate: Number(e.target.value) }))}>
+                    <option value={0.7}>খুব ধীরে</option>
+                    <option value={0.85}>ধীরে</option>
+                    <option value={1}>স্বাভাবিক</option>
+                  </select>
+                </Setting>
+                <Setting label="আমার লেভেল">
+                  <select className="field" value={settings.level} onChange={(e) => setSettings((s) => ({ ...s, level: Number(e.target.value) }))}>
+                    <option value={-1}>নিজে থেকে ({LEVEL_NAMES[autoLevel]})</option>
+                    {LEVEL_NAMES.map((n, i) => (
+                      <option key={n} value={i}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </Setting>
+                <Setting label="চুপ করার কতক্ষণ পর উত্তর যাবে">
+                  <select className="field" value={settings.pause} onChange={(e) => setSettings((s) => ({ ...s, pause: Number(e.target.value) }))}>
+                    <option value={1500}>দ্রুত</option>
+                    <option value={2200}>স্বাভাবিক</option>
+                    <option value={3200}>ধীরে (ভেবে ভেবে বলি)</option>
+                  </select>
+                </Setting>
+                <Setting label="কোন উচ্চারণ ধরে শুনবে">
+                  <select className="field" value={settings.accent} onChange={(e) => setSettings((s) => ({ ...s, accent: e.target.value }))}>
+                    <option value="en-IN">দক্ষিণ এশীয় ইংরেজি (আপনার জন্য ভালো)</option>
+                    <option value="en-US">আমেরিকান</option>
+                    <option value="en-GB">ব্রিটিশ</option>
+                  </select>
+                </Setting>
+                <Setting label="ইংরেজি কণ্ঠ">
+                  <select className="field min-w-0 flex-1" value={enVoice?.voiceURI ?? ""} onChange={(e) => setSettings((s) => ({ ...s, voices: { ...s.voices, en: e.target.value } }))}>
+                    {enVoices.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name} ({v.lang})
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="btn-ghost shrink-0 px-3" aria-label="ইংরেজি কণ্ঠটা শুনি" onClick={() => speakLine("Hello! Let's start our class.", enVoice, settings.rate, () => {})}>
+                    <Icon name="speaker" />
+                  </button>
+                </Setting>
+                {bnVoices.length ? (
+                  <Setting label="বাংলা কণ্ঠ">
+                    <select className="field min-w-0 flex-1" value={bnVoice?.voiceURI ?? ""} disabled={!settings.speakBangla} onChange={(e) => setSettings((s) => ({ ...s, voices: { ...s.voices, bn: e.target.value } }))}>
+                      {bnVoices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="btn-ghost shrink-0 px-3" aria-label="বাংলা কণ্ঠটা শুনি" onClick={() => speakLine("চলুন, আজকের ক্লাস শুরু করি।", bnVoice, 1, () => {})} disabled={!bnVoice}>
+                      <Icon name="speaker" />
+                    </button>
+                  </Setting>
+                ) : null}
+                {canAiEar ? (
+                  <Setting label="কে শুনবে আপনার কথা">
+                    <select className="field" value={settings.ear ?? "auto"} onChange={(e) => setSettings((s) => ({ ...s, ear: e.target.value as Settings["ear"] }))}>
+                      <option value="auto">নিজে থেকে বেছে নিক</option>
+                      <option value="ai">AI: বাংলাদেশি উচ্চারণ ভালো বোঝে</option>
+                      <option value="browser">ব্রাউজার: দ্রুত, সাথে সাথে লেখা দেখায়</option>
+                    </select>
+                  </Setting>
+                ) : null}
+                <Switch on={settings.speakBangla} onChange={(speakBangla) => setSettings((s) => ({ ...s, speakBangla }))}>
+                  বাংলা কথাও পড়ে শোনাবেন
+                </Switch>
+                <Switch on={settings.handsFree} onChange={(handsFree) => setSettings((s) => ({ ...s, handsFree }))}>
+                  ম্যাডাম থামলেই মাইক চালু হবে
+                </Switch>
+              </div>
+            </Fold>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -839,55 +808,72 @@ function LessonPicker({
   done: Set<string>;
   onPick: (id: string) => void;
 }) {
-  const titles = new Map(useLevels()?.flatMap((l) => l.chapters).map((c) => [c.n, c.titleBn]));
+  const titles = new Map(useLevels().flatMap((l) => l.chapters).map((c) => [c.n, c.titleBn]));
   const chapters = [...new Set(classes.map((c) => c.chapter))];
   const [picked, setPicked] = useState<number | null>(null);
   // The chapter of the class shown above, until the learner looks into another one.
   const chapter = picked ?? classes.find((c) => c.id === current)?.chapter ?? here ?? chapters[0];
   const list = classes.filter((c) => c.chapter === chapter);
   return (
-    <section className="card">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">📚 অন্য ক্লাস বেছে নিন</h2>
-        <label className="w-full text-sm sm:w-auto">
-          <span className="sr-only">অধ্যায়</span>
-          <select className="w-full rounded-xl border border-line bg-white px-3 py-2" value={chapter} onChange={(e) => setPicked(Number(e.target.value))}>
-            {chapters.map((n) => (
-              <option key={n} value={n}>
-                অধ্যায় {bn(n)}
-                {titles.has(n) ? `: ${titles.get(n)}` : ""}
-                {n === here ? " (এখন)" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {list.map((l) => (
-          <li key={l.id}>
-            <button
-              type="button"
-              onClick={() => {
-                onPick(l.id);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              aria-pressed={l.id === current}
-              className={`flex w-full items-center gap-2 rounded-xl border p-2.5 text-left text-sm transition ${
-                l.id === current ? "border-brand bg-brand-soft" : "border-line hover:border-brand"
-              }`}
-            >
-              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${done.has(l.id) ? "bg-good text-white" : "bg-paper text-muted"}`}>
-                {done.has(l.id) ? "✓" : l.id.startsWith("g-") ? "🧠" : "📘"}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{l.title}</span>
-                <span className="bn block truncate text-muted">{l.titleBn}</span>
-              </span>
-            </button>
-          </li>
+    <section aria-labelledby="pick-h">
+      <h2 id="pick-h" className="text-2xl">
+        কোন ক্লাস করবেন?
+      </h2>
+      <select aria-label="অধ্যায়" className="field mt-3" value={chapter} onChange={(e) => setPicked(Number(e.target.value))}>
+        {chapters.map((n) => (
+          <option key={n} value={n}>
+            Chapter {n}
+            {titles.has(n) ? `: ${titles.get(n)}` : ""}
+            {n === here ? " (এখন এখানে)" : ""}
+          </option>
         ))}
+      </select>
+      <ul className="mt-4 border-t-[1.5px] border-ink">
+        {list.map((l) => {
+          const on = l.id === current;
+          return (
+            <li key={l.id} className="border-b-[1.5px] border-line last:border-ink">
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(l.id);
+                  if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                aria-pressed={on}
+                className={`flex w-full items-center gap-3 px-3 py-2.5 text-left leading-snug transition-colors ${on ? "bg-flag" : "hover:bg-soft"}`}
+              >
+                <Icon name={l.id.startsWith("g-") ? "blocks" : "book"} className={`size-6 ${on ? "" : "text-deep"}`} />
+                <span className="min-w-0 flex-1">
+                  <b className="block">{l.title}</b>
+                  <span className="text-sm">{l.titleBn}</span>
+                </span>
+                {done.has(l.id) ? <Icon name="check" className="text-good" /> : null}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
+  );
+}
+
+/** The teacher's board: the rule on the first line, then her examples. */
+function Board({ text }: { text: string }) {
+  return (
+    <div className="min-h-28 bg-ink px-5 py-4 text-lg text-white">
+      {text ? (
+        text
+          .split("\n")
+          .filter(Boolean)
+          .map((line, i) => (
+            <p key={line + i} className={`animate-fade ${i === 0 ? "text-2xl leading-snug font-bold text-flag" : "mt-1"}`}>
+              {line}
+            </p>
+          ))
+      ) : (
+        <p className="text-white/60">নিয়মটা এখানে লেখা হবে।</p>
+      )}
+    </div>
   );
 }
 
@@ -930,7 +916,6 @@ function InClass(props: {
   const judged = lastMine && lastMine.role === "user" && lastMine.check && lastMine.check !== "none" ? lastMine : null;
   const { answers, correct } = scoreOf(cls);
   const [showAnswer, setShowAnswer] = useState(false);
-  const [showLog, setShowLog] = useState(false);
   const [seenTask, setSeenTask] = useState(lastBot?.task.expected);
   // A new task hides the answer again.
   if (lastBot?.task.expected !== seenTask) {
@@ -940,277 +925,227 @@ function InClass(props: {
   const stageAt = STAGE_ORDER.indexOf(cls.stage);
   const task = lastBot?.task;
 
+  const canHear = !props.muted && !props.micBlocked;
   const status: Record<Phase, string> = {
     idle: "",
     ended: "",
     connecting: "ক্লাসে ঢুকছি…",
-    speaking: `${info.teacher.name} ম্যাডাম বলছেন…`,
-    thinking: "ম্যাডাম শুনছেন…",
-    listening: props.muted
-      ? "মাইক বন্ধ"
-      : props.micBlocked
-        ? "নিচে লিখে উত্তর দিন"
-        : props.transcribing
-          ? "AI লিখে নিচ্ছে…"
-          : props.banglaTurn
-            ? "বাংলায় বলুন 🙋"
-            : "আপনার পালা: ইংরেজিতে বলুন 🎙️",
+    speaking: "ম্যাডাম বলছেন",
+    thinking: "ম্যাডাম ভাবছেন…",
+    listening: props.muted ? "মাইক বন্ধ আছে" : props.micBlocked ? "নিচে লিখে উত্তর দিন" : props.transcribing ? "আপনার কথা লেখা হচ্ছে…" : props.banglaTurn ? "বাংলায় জিজ্ঞেস করুন" : "এবার আপনি ইংরেজিতে বলুন",
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="card overflow-hidden p-0">
-        <div className="flex items-center justify-between gap-2 bg-ink px-4 py-2 text-sm text-white/90">
-          <span className="min-w-0 truncate">
-            {info.teacher.icon} {cls.title}
+    <div className="mx-auto max-w-3xl space-y-6">
+      <section className="overflow-hidden rounded-2xl border-[1.5px] border-ink" aria-label="ক্লাস চলছে">
+        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-flag px-4 py-2 font-bold">
+          <span className="min-w-0 truncate">{cls.title}</span>
+          <span className="flex shrink-0 gap-3">
+            {isCheck(cls) ? `${bn(answers)}টা উত্তর` : answers ? `${bn(correct)}/${bn(answers)} ঠিক` : null}
+            <span className="tabular-nums">{formatTime(props.elapsed)}</span>
           </span>
-          <span className="shrink-0 tabular-nums">{formatTime(props.elapsed)}</span>
-          <span className="shrink-0">{isCheck(cls) ? `${bn(answers)}টা উত্তর` : `✓ ${bn(correct)}/${bn(answers)}`}</span>
         </div>
         {isCheck(cls) ? (
-          <div className="border-b border-line px-4 py-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="font-semibold">🎯 লেভেল চেক</span>
-              <span>
-                প্রশ্ন {bn(Math.min(info.check.questions, answers + 1))}/{bn(info.check.questions)}
-              </span>
+          <div className="space-y-3 border-b-[1.5px] border-ink p-4">
+            <div className="flex items-center gap-3 text-sm">
+              <Bar value={answers / info.check.questions} label="কয়টা প্রশ্ন হলো" fill="bg-flag" className="h-3 flex-1" />
+              প্রশ্ন {bn(Math.min(info.check.questions, answers + 1))}/{bn(info.check.questions)}
             </div>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-paper">
-              <div className="h-full rounded-full bg-violet transition-all" style={{ width: `${(answers / info.check.questions) * 100}%` }} />
-            </div>
+            <p>যতটা পারেন লম্বা করে, নিজের মতো বলুন। মাঝখানে কিছু ঠিক করা হবে না, শেষে পুরো রিপোর্ট পাবেন।</p>
           </div>
         ) : (
-        <ol className="flex border-b border-line text-center text-xs" aria-label="ক্লাসের ধাপ">
-          {STAGE_ORDER.map((s, i) => (
-            <li
-              key={s}
-              aria-current={i === stageAt ? "step" : undefined}
-              className={`flex-1 py-1.5 font-semibold ${i < stageAt ? "bg-good-soft text-good" : i === stageAt ? "bg-brand text-white" : "text-muted"}`}
-            >
-              {STAGE_BN[s]}
-            </li>
-          ))}
-        </ol>
+          <>
+            <ol className="flex border-b-[1.5px] border-ink text-center text-sm font-bold" aria-label="ক্লাসের ধাপ">
+              {STAGE_ORDER.map((s, i) => (
+                <li key={s} aria-current={i === stageAt ? "step" : undefined} className={`flex-1 border-ink pt-1 pb-1.5 not-first:border-l-[1.5px] ${i < stageAt ? "bg-soft" : i === stageAt ? "bg-flag" : "text-muted"}`}>
+                  {STAGE_BN[s]}
+                </li>
+              ))}
+            </ol>
+            <Board text={cls.board} />
+          </>
         )}
 
-        {/* Whiteboard */}
-        {isCheck(cls) ? (
-          <p className="bn m-3 rounded-xl bg-violet-soft p-3 text-center text-sm sm:m-4">
-            যতটা পারেন লম্বা করে, নিজের মতো বলুন। ভুল নিয়ে চিন্তা করবেন না, এখানে কিছু ঠিক করে দেওয়া হবে না; শেষে পুরো রিপোর্ট পাবেন।
-          </p>
-        ) : (
-        <div className="m-3 min-h-28 rounded-xl border-4 border-[#8b5e34] bg-[#1f3b2d] p-4 font-mono text-[#f4f1de] shadow-inner sm:m-4">
-          {cls.board ? (
-            cls.board.split("\n").filter(Boolean).map((line, i) => (
-              <p key={i} className={i === 0 ? "text-lg font-bold text-sun" : "mt-1"}>
-                {line}
-              </p>
-            ))
-          ) : (
-            <p className="bn text-[#f4f1de]/60">বোর্ড এখনো খালি — ম্যাডাম নিয়ম লিখবেন এখানে।</p>
-          )}
-        </div>
-        )}
-
-        {/* What the teacher is saying */}
-        <div className="flex items-start gap-3 px-4 pb-3">
-          <span
-            className={`grid h-12 w-12 shrink-0 place-items-center rounded-full bg-paper text-2xl ring-4 ${
-              phase === "speaking" ? "animate-pulse ring-good/60" : phase === "listening" && !props.muted ? "ring-brand/40" : "ring-line"
-            }`}
-            aria-hidden
-          >
-            {info.teacher.icon}
-          </span>
-          <div className="min-w-0 flex-1 space-y-1" aria-live="polite">
+        <div className="flex items-start gap-3 px-4 py-4">
+          <Avatar name={info.teacher.name} className="size-12 text-xl" />
+          <div className="min-w-0 flex-1 space-y-1 pt-1.5" aria-live="polite">
             {phase === "connecting" || phase === "thinking" ? (
-              <p className="text-2xl tracking-widest text-muted">• • •</p>
-            ) : lastBot ? (
-              lastBot.speech.map((p, i) =>
-                p.lang === "en" ? (
-                  <p key={i} className={`flex items-center gap-2 text-lg font-semibold ${props.speakingPart === i ? "text-brand" : ""}`}>
-                    <span>{p.text}</span>
-                    <button type="button" aria-label="আবার শুনুন" className="text-sm text-brand" onClick={() => speakLine(p.text, props.enVoice, props.rate, () => {})}>
-                      🔊
+              <Dots />
+            ) : (
+              lastBot?.speech.map((p, i) => {
+                const now = props.speakingPart === i;
+                return p.lang === "en" ? (
+                  <p key={i} className="flex items-center gap-1 text-xl font-bold">
+                    <span className={now ? "hl" : ""}>{p.text}</span>
+                    <button type="button" aria-label="আবার শুনুন" className="rounded-lg p-1.5 text-brand hover:bg-paper" onClick={() => speakLine(p.text, props.enVoice, props.rate, () => {})}>
+                      <Icon name="speaker" />
                     </button>
                   </p>
                 ) : (
-                  <p key={i} className={`bn ${props.speakingPart === i ? "text-brand" : "text-ink/85"}`}>
+                  <p key={i} className={now ? "bg-soft" : ""}>
                     {p.text}
                   </p>
-                )
-              )
-            ) : null}
+                );
+              })
+            )}
           </div>
         </div>
 
-        {/* How the last answer went */}
         {judged ? (
-          <div
-            className={`mx-4 mb-3 rounded-xl px-3 py-2 text-sm ${
-              judged.check === "correct" ? "bg-good-soft text-good" : judged.check === "close" ? "bg-warn-soft" : "bg-bad-soft"
-            }`}
-          >
-            <p className="font-semibold">
-              {judged.check === "correct" ? "✓ একদম ঠিক!" : judged.check === "close" ? "≈ প্রায় হয়েছে" : "✗ আরেকটু ঠিক করতে হবে"}{" "}
-              <span className="font-normal text-muted">আপনি বলেছেন: “{judged.text}”</span>
+          <div className="animate-rise px-4 pb-4">
+            <p className={`flex items-center gap-2 text-lg font-bold ${judged.check === "correct" ? "text-good" : judged.check === "close" ? "" : "text-bad"}`}>
+              <Icon name={judged.check === "correct" ? "check" : judged.check === "close" ? "repeat" : "close"} />
+              {judged.check === "correct" ? "একদম ঠিক" : judged.check === "close" ? "প্রায় হয়েছে" : "আরেকটু ঠিক করতে হবে"}
             </p>
-            {judged.corrected ? <p className="mt-0.5 font-semibold text-good">✏️ {judged.corrected}</p> : null}
-            {judged.tip ? <p className="bn mt-0.5 text-ink/80">💡 {judged.tip}</p> : null}
+            <p className={judged.corrected ? "text-muted line-through decoration-bad decoration-2" : "text-muted"}>{judged.text}</p>
+            {judged.corrected ? <p className="text-lg font-bold text-good">{judged.corrected}</p> : null}
+            {judged.tip ? <p>{judged.tip}</p> : null}
           </div>
         ) : null}
 
-        {/* The task */}
         {task && task.kind !== "none" && phase !== "connecting" ? (
-          <div className="mx-4 mb-4 rounded-2xl border-2 border-brand/30 bg-brand-soft/50 p-4">
-            <p className="text-xs font-bold tracking-wide text-brand uppercase">{TASK_BN[task.kind]}</p>
-            <p className="bn mt-1 text-xl font-semibold">{task.promptBn}</p>
+          <div className="border-t-[1.5px] border-ink bg-soft px-4 pt-3 pb-4">
+            <p className="flag">{TASK_BN[task.kind]}</p>
+            <p className="mt-1.5 text-xl leading-snug font-bold">{task.promptBn}</p>
             {task.expected && task.kind !== "repeat" ? (
               showAnswer ? (
-                <p className="mt-2 flex items-center gap-2 text-good">
+                <p className="mt-2 flex animate-rise items-center gap-1 text-lg font-bold text-good">
                   {task.expected}
-                  <button type="button" aria-label="শুনুন" onClick={() => speakLine(task.expected, props.enVoice, props.rate, () => {})}>
-                    🔊
+                  <button type="button" aria-label="শুনুন" className="rounded-lg p-1.5 hover:bg-white" onClick={() => speakLine(task.expected, props.enVoice, props.rate, () => {})}>
+                    <Icon name="speaker" />
                   </button>
                 </p>
               ) : (
-                <button type="button" className="mt-2 text-sm font-semibold text-brand underline" onClick={() => setShowAnswer(true)}>
-                  💡 উত্তর দেখে নিই
+                <button type="button" className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline" onClick={() => setShowAnswer(true)}>
+                  <Icon name="eye" className="size-4" />
+                  উত্তরটা দেখে নিই
                 </button>
               )
             ) : null}
           </div>
         ) : task?.kind === "none" && phase === "listening" && !lastBot?.done ? (
-          <p className="bn mx-4 mb-4 rounded-xl bg-paper p-3 text-center text-muted">বলুন “OK” বা “yes”, ম্যাডাম চালিয়ে যাবেন।</p>
+          <p className="border-t-[1.5px] border-ink bg-soft px-4 py-3">“OK” বা “yes” বললেই ম্যাডাম এগিয়ে যাবেন।</p>
         ) : null}
 
-        {/* Live mic */}
-        <div className="border-t border-line bg-paper/60 px-4 py-3 text-center">
-          <p className="flex items-center justify-center gap-2 font-semibold" aria-live="polite">
-            {phase === "listening" && props.aiEar && !props.muted && !props.micBlocked && !props.transcribing ? (
-              <span className="text-brand">
-                <MicLevel level={props.micLevel} />
-              </span>
-            ) : null}
+        <div className="border-t-[1.5px] border-ink p-4 text-center">
+          <p className="flex items-center justify-center gap-2.5 text-xl font-bold" aria-live="polite">
+            {phase === "speaking" ? <Waves /> : phase === "listening" && canHear && !props.transcribing ? props.aiEar ? <MicLevel level={props.micLevel} /> : <Icon name="mic" className="animate-pulse" /> : null}
             {status[phase]}
           </p>
-          {phase === "listening" && props.aiEar && !props.muted && !props.micBlocked ? (
-            <p className="bn mt-0.5 text-xs text-muted">🤖 AI (Whisper) শুনছে · বলা শেষে একটু থামলে নিজেই পাঠাবে</p>
-          ) : null}
           {phase === "listening" && (props.heard || props.interim) ? (
-            <p className="mx-auto mt-1 max-w-xl rounded-xl bg-white px-4 py-2 text-lg">
+            <p className="ruled mx-auto mt-2 max-w-xl px-4 text-xl font-bold">
               {props.heard} <span className="text-muted">{props.interim}</span>
             </p>
+          ) : phase === "listening" && props.aiEar && canHear ? (
+            <p className="text-sm text-muted">বলা শেষে একটু থামুন, নিজে থেকেই চলে যাবে।</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             {phase === "speaking" ? (
-              <button type="button" className="btn-ghost" onClick={props.onInterrupt}>
-                ✋ থামিয়ে আমি বলি
+              <button type="button" className="btn-primary" onClick={props.onInterrupt}>
+                <Icon name="mic" />
+                থামিয়ে আমি বলি
               </button>
             ) : null}
             {phase === "listening" && props.heard ? (
               <button type="button" className="btn-primary" onClick={props.onSendHeard}>
-                ➤ এখনই পাঠাও
+                <Icon name="send" />
+                এখনই পাঠাই
               </button>
             ) : null}
-            {phase === "listening" && props.aiEar && !props.muted && !props.micBlocked && !props.transcribing ? (
+            {phase === "listening" && props.aiEar && canHear && !props.transcribing ? (
               <button type="button" className="btn-primary" onClick={props.onDoneSpeaking}>
-                ➤ বলা শেষ
+                <Icon name="check" />
+                বলা শেষ
               </button>
             ) : null}
             {(phase === "listening" || phase === "speaking") && !props.micBlocked ? (
-              <button type="button" className={`btn-ghost ${props.banglaTurn ? "border-brand text-brand" : ""}`} onClick={props.onBangla}>
-                🙋 {props.banglaTurn ? "ইংরেজিতে ফিরি" : "বাংলায় জিজ্ঞেস"}
+              <button type="button" className="btn-ghost" onClick={props.onBangla} aria-pressed={props.banglaTurn}>
+                <Icon name="help" />
+                {props.banglaTurn ? "ইংরেজিতে ফিরি" : "বাংলায় জিজ্ঞেস করি"}
               </button>
             ) : null}
             {phase === "listening" && !props.micBlocked ? (
               <button type="button" className="btn-ghost" onClick={props.onMute}>
-                {props.muted ? "🎙️ মাইক চালু" : "🔇 মাইক বন্ধ"}
+                <Icon name="mic" />
+                {props.muted ? "মাইক চালু করি" : "মাইক বন্ধ করি"}
               </button>
             ) : null}
-            {phase === "listening" && !props.muted && !props.micBlocked && !props.heard && !props.aiEar ? (
-              <button type="button" className="btn-ghost" onClick={props.onListen} title="মাইক কাজ না করলে">
-                🔄 আবার শুনুন
+            {phase === "listening" && canHear && !props.heard && !props.aiEar ? (
+              <button type="button" className="btn-ghost" onClick={props.onListen}>
+                শুনছে না?
               </button>
             ) : null}
             {(phase === "listening" || phase === "speaking") && lastBot ? (
               <>
                 <button type="button" className="btn-ghost" onClick={props.onReplay}>
-                  🔁 আবার বলুন
+                  <Icon name="repeat" />
+                  আবার শুনি
                 </button>
                 <button type="button" className="btn-ghost" onClick={props.onSlower}>
-                  🐢 আস্তে
+                  আরও ধীরে
                 </button>
               </>
             ) : null}
-            <button type="button" className="rounded-full bg-bad px-5 py-2 font-semibold text-white hover:brightness-110" onClick={props.onEnd}>
-              ⏹ ক্লাস শেষ
+            <button type="button" className="btn-bad" onClick={props.onEnd}>
+              <Icon name="stop" />
+              ক্লাস শেষ করি
             </button>
           </div>
           {phase === "listening" && !isCheck(cls) ? (
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1">
               {QUICK.map(([label, text]) => (
-                <button key={label} type="button" className="chip bg-white hover:text-brand" onClick={() => props.onSend(text)}>
+                <button key={label} type="button" className="font-bold text-brand hover:underline" onClick={() => props.onSend(text)}>
                   {label}
                 </button>
               ))}
             </div>
           ) : null}
-          {!props.hasBanglaVoice && phase === "speaking" ? (
-            <p className="bn mt-2 text-xs text-muted">বাংলা অংশ উপরে পড়ে নিন; ইংরেজি অংশ শোনানো হচ্ছে।</p>
-          ) : null}
+          {!props.hasBanglaVoice && phase === "speaking" ? <p className="mt-2 text-sm text-muted">বাংলাটা ওপরে পড়ে নিন, ইংরেজিটা শোনানো হচ্ছে।</p> : null}
         </div>
-      </div>
+        <form
+          className="flex gap-2 border-t-[1.5px] border-ink p-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (props.typed.trim()) props.onSend(props.typed);
+          }}
+        >
+          <input
+            className="field min-w-0 flex-1"
+            aria-label="লিখে উত্তর দিন"
+            placeholder={props.micBlocked ? "ইংরেজিতে লিখুন, প্রশ্ন থাকলে বাংলায়" : "মাইক না ধরলে এখানে লিখুন"}
+            value={props.typed}
+            maxLength={500}
+            onChange={(e) => props.onTyped(e.target.value)}
+            disabled={phase === "thinking" || phase === "connecting"}
+          />
+          <button type="submit" className="btn-primary" disabled={!props.typed.trim() || phase === "thinking" || phase === "connecting"}>
+            পাঠাই
+          </button>
+        </form>
+      </section>
 
-      {props.error ? <p className="bn rounded-xl bg-bad-soft p-3 text-bad">{props.error}</p> : null}
+      {props.error ? <Problem>{props.error}</Problem> : null}
 
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (props.typed.trim()) props.onSend(props.typed);
-        }}
-      >
-        <input
-          className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2"
-          aria-label="লিখে উত্তর দিন"
-          placeholder={props.micBlocked ? "ইংরেজিতে লিখুন (প্রশ্ন থাকলে বাংলায়)…" : "মাইক না ধরলে এখানে লিখুন…"}
-          value={props.typed}
-          maxLength={500}
-          onChange={(e) => props.onTyped(e.target.value)}
-          disabled={phase === "thinking" || phase === "connecting"}
-        />
-        <button type="submit" className="btn-primary" disabled={!props.typed.trim() || phase === "thinking" || phase === "connecting"}>
-          পাঠাও
-        </button>
-      </form>
-
-      <div className="card">
-        <button type="button" className="font-semibold" onClick={() => setShowLog((v) => !v)} aria-expanded={showLog}>
-          {showLog ? "▾" : "▸"} পুরো ক্লাসের লেখা ({bn(cls.lines.length)})
-        </button>
-        {showLog ? (
-          <ul className="mt-3 max-h-[45vh] space-y-2 overflow-y-auto text-sm">
-            {cls.lines.map((l, i) =>
-              l.role === "bot" ? (
-                <li key={i} className="rounded-xl bg-paper p-2.5">
-                  {l.speech.map((p, k) => (
-                    <span key={k} className={p.lang === "en" ? "font-semibold" : "bn"}>
-                      {p.text}{" "}
-                    </span>
-                  ))}
-                </li>
-              ) : (
-                <li key={i} className="ml-8 rounded-xl bg-brand-soft p-2.5">
-                  {l.check === "correct" ? "✓ " : l.check === "close" ? "≈ " : l.check === "wrong" ? "✗ " : ""}
-                  {l.text}
-                  {l.corrected ? <span className="block font-semibold text-good">→ {l.corrected}</span> : null}
-                </li>
-              )
-            )}
-          </ul>
-        ) : null}
-      </div>
+      <Fold title={`পুরো ক্লাসের লেখা (${bn(cls.lines.length)})`}>
+        <ul className="thin-scrollbar max-h-[45vh] space-y-3 overflow-y-auto">
+          {cls.lines.map((l, i) =>
+            l.role === "bot" ? (
+              <li key={i} className="max-w-[85%] rounded-2xl rounded-tl-sm bg-paper px-4 py-2">
+                {l.speech.map((p, k) => (
+                  <span key={k} className={p.lang === "en" ? "font-bold" : ""}>
+                    {p.text}{" "}
+                  </span>
+                ))}
+              </li>
+            ) : (
+              <li key={i} className="ml-auto w-fit max-w-[85%] text-right">
+                <p className="ml-auto w-fit rounded-2xl rounded-br-sm bg-ink px-4 pt-1.5 pb-2 text-left text-white">{l.text}</p>
+                {l.corrected ? <p className="mt-0.5 font-bold text-good">{l.corrected}</p> : null}
+              </li>
+            )
+          )}
+        </ul>
+      </Fold>
     </div>
   );
 }
@@ -1223,60 +1158,60 @@ function Summary({ cls, info, chapter, onAgain, onNext }: { cls: Class; info: Te
   const fixes = cls.lines.filter((l): l is Extract<TeacherLine, { role: "user" }> => l.role === "user" && !!l.corrected);
   const minutes = Math.max(1, Math.round(((cls.endedAt ?? cls.startedAt) - cls.startedAt) / 60000));
   const pct = answers ? Math.round((correct / answers) * 100) : 0;
-  const lastBoard = cls.board;
   const day = /^day-(\d+)$/.exec(cls.lesson)?.[1];
+  const more = [
+    { href: `/partner${day ? `?day=${day}` : chapter ? `?chapter=${chapter}` : ""}`, icon: "phone" as const, title: "এটাই পার্টনারের সাথে কথায় লাগান", body: "আজ যা শিখলেন, গল্পে ব্যবহার করুন।" },
+    day
+      ? { href: `/lesson/${day}`, icon: "book" as const, title: `পাঠ ${bn(Number(day))} খুলুন`, body: "শব্দ আর অনুশীলন শেষ করুন।" }
+      : { href: `/grammar/${cls.lesson.replace(/^g-/, "")}`, icon: "blocks" as const, title: "এই নিয়মের পাঠ", body: "লেখায় আরেকবার দেখে নিজেকে যাচাই করুন।" },
+  ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="card text-center">
-        <p className="text-5xl" aria-hidden>
-          {cls.done ? "🎓" : info.teacher.icon}
+    <div className="mx-auto max-w-3xl space-y-10">
+      <header>
+        <h1 className="page-title">
+          <span className="mark">{cls.done ? "ক্লাস শেষ" : "ক্লাস থামল"}</span>
+        </h1>
+        <p className="mt-3 text-lg">
+          <b>{cls.title}</b>
+          {cls.done ? "। দারুণ করেছেন।" : `। ক্লাসটা পুরো হতে অন্তত ${bn(info.doneAnswers)}টা উত্তর লাগে।`}
         </p>
-        <h1 className="mt-2 text-2xl font-bold">{cls.done ? "ক্লাস শেষ, দারুণ করেছেন!" : "ক্লাস থামানো হলো"}</h1>
-        <p className="mt-1 text-muted">{cls.title}</p>
-        {!cls.done ? (
-          <p className="bn mt-1 text-sm text-muted">পুরো ক্লাস হিসেবে গণ্য হতে অন্তত {bn(info.doneAnswers)}টা উত্তর লাগে। আবার শুরু করলে আগের চেয়ে দ্রুত এগোবে।</p>
-        ) : null}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="মিনিট" value={bn(minutes)} />
-          <Stat label="উত্তর দিয়েছেন" value={bn(answers)} />
-          <Stat label="একবারেই ঠিক" value={`${bn(pct)}%`} />
-          <Stat label="XP" value={`+${bn(cls.xp)}`} />
-        </div>
-      </div>
+      </header>
+      <Figures
+        label="ক্লাসের হিসাব"
+        cols="grid-cols-2 sm:grid-cols-4"
+        items={[
+          { label: "মিনিট", value: bn(minutes) },
+          { label: "উত্তর", value: bn(answers) },
+          { label: "একবারেই ঠিক", value: `${bn(pct)}%` },
+          { label: "XP", value: bn(cls.xp) },
+        ]}
+      />
 
-      {lastBoard ? (
-        <div className="rounded-xl border-4 border-[#8b5e34] bg-[#1f3b2d] p-4 font-mono text-[#f4f1de]">
-          <p className="bn mb-1 text-xs text-[#f4f1de]/60">আজকের বোর্ড</p>
-          {lastBoard.split("\n").filter(Boolean).map((line, i) => (
-            <p key={i} className={i === 0 ? "font-bold text-sun" : ""}>
-              {line}
-            </p>
-          ))}
-        </div>
+      {cls.board ? (
+        <section>
+          <h2 className="mb-3 text-xl">আজকের বোর্ড</h2>
+          <div className="overflow-hidden rounded-2xl">
+            <Board text={cls.board} />
+          </div>
+        </section>
       ) : null}
 
-      <div className="card">
-        <h2 className="font-bold">✏️ যেগুলো ঠিক করে শিখলেন ({bn(fixes.length)})</h2>
-        {fixes.length ? (
-          <ul className="mt-3 space-y-2">
-            {fixes.map((l, i) => (
-              <li key={i} className="rounded-xl bg-paper p-3">
-                <p className="text-muted line-through decoration-bad/50">{l.text}</p>
-                <p className="font-semibold text-good">{l.corrected}</p>
-                {l.tip ? <p className="bn text-sm text-ink/80">💡 {l.tip}</p> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="bn mt-2 text-muted">কোনো ভুল সংশোধন লাগেনি। চমৎকার! 👏</p>
-        )}
-        {fixes.length && user ? (
-          <Link href="/mistakes" className="btn-ghost mt-3">
-            📕 ভুলের খাতায় জমা হয়েছে, পরে আবার অনুশীলন করুন
-          </Link>
-        ) : null}
-      </div>
+      {fixes.length ? (
+        <section>
+          <h2 className="text-xl">{bn(fixes.length)}টা বাক্য ঠিক করে শিখলেন</h2>
+          <Fixes items={fixes.map((l) => ({ said: l.text, better: l.corrected, tips: l.tip ? [l.tip] : [] }))} />
+          {user ? (
+            <p className="mt-3">
+              সব জমা আছে{" "}
+              <Link href="/mistakes" className="link font-bold">
+                ভুলের খাতায়
+              </Link>
+              ।
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <HarvestCard
         cacheKey={`class-${cls.startedAt}`}
@@ -1286,57 +1221,48 @@ function Summary({ cls, info, chapter, onAgain, onNext }: { cls: Class; info: Te
       />
 
       {cls.notes.length ? (
-        <div className="card">
-          <h2 className="font-bold">📝 ম্যাডাম নতুন যা খেয়াল করলেন</h2>
-          <ul className="mt-2 list-inside list-disc">
+        <section>
+          <h2 className="text-xl">ম্যাডাম যা খেয়াল করলেন</h2>
+          <ul className="mt-2 border-t-[1.5px] border-ink">
             {cls.notes.map((n) => (
-              <li key={n}>{n}</li>
+              <li key={n} className="border-b-[1.5px] border-line py-1.5">
+                {n}
+              </li>
             ))}
           </ul>
-          <p className="bn mt-1 text-sm text-muted">পরের ক্লাসে এগুলো বেশি অনুশীলন করাবেন।</p>
-        </div>
+          <p className="mt-2 text-sm text-muted">পরের ক্লাসে এগুলো বেশি করাবেন।</p>
+        </section>
       ) : null}
 
-      <div className="card">
-        <h2 className="font-bold">এরপর কী করবেন?</h2>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Link href={`/partner${day ? `?day=${day}` : chapter ? `?chapter=${chapter}` : ""}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
-            <span className="font-semibold">📞 বন্ধুর সাথে কথা বলে কাজে লাগান</span>
-            <span className="bn block text-sm text-muted">আজ যা শিখলেন, পার্টনারের সাথে গল্পে ব্যবহার করুন।</span>
-          </Link>
-          {day ? (
-            <Link href={`/lesson/${day}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
-              <span className="font-semibold">📖 পাঠ {bn(Number(day))} খুলুন</span>
-              <span className="bn block text-sm text-muted">শব্দ, অনুশীলন আর চেকলিস্ট শেষ করুন।</span>
-            </Link>
-          ) : (
-            <Link href={`/grammar/${cls.lesson.replace(/^g-/, "")}`} className="rounded-xl border border-line p-3 transition hover:border-brand">
-              <span className="font-semibold">🧠 এই টপিকের পাঠ আর quiz</span>
-              <span className="bn block text-sm text-muted">নিয়মটা লেখায় আর একবার দেখে নিজেকে যাচাই করুন।</span>
-            </Link>
-          )}
-        </div>
-      </div>
+      <section>
+        <h2 className="text-xl">এরপর</h2>
+        <ul className="mt-2 border-t-[1.5px] border-ink">
+          {more.map((m) => (
+            <li key={m.href} className="border-b-[1.5px] border-line last:border-ink">
+              <Link href={m.href} className="group flex items-center gap-3 px-1 py-3 transition-colors hover:bg-soft">
+                <Icon name={m.icon} className="size-6 text-deep" />
+                <span className="min-w-0 flex-1 leading-snug">
+                  <b className="block">{m.title}</b>
+                  <span className="text-sm">{m.body}</span>
+                </span>
+                <Icon name="right" className="text-muted transition group-hover:translate-x-1" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap gap-2.5">
         {onNext ? (
           <button type="button" className="btn-primary" onClick={onNext}>
-            পরের ক্লাস →
+            পরের ক্লাস
+            <Icon name="arrow-right" />
           </button>
         ) : null}
         <button type="button" className="btn-ghost" onClick={onAgain}>
-          🔁 আবার / অন্য ক্লাস
+          আবার বা অন্য ক্লাস
         </button>
       </div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-paper p-3">
-      <p className="text-2xl font-bold text-brand">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
     </div>
   );
 }
@@ -1362,131 +1288,81 @@ const SKILLS: [keyof LevelReport["scores"], string][] = [
 function CheckReport({ cls, onAgain, onRetry }: { cls: Class; onAgain: () => void; onRetry: () => void }) {
   const { answers } = scoreOf(cls);
   const r = cls.report;
-  if (!r) {
+  if (!r)
     return (
-      <div className="card mx-auto max-w-xl text-center">
+      <div className="mx-auto max-w-xl space-y-4">
+        <h1 className="page-title">
+          <span className="mark">{answers < 4 ? "মাপা শেষ হয়নি" : cls.reportError ? "ফল আনা গেল না" : "ফল তৈরি হচ্ছে"}</span>
+        </h1>
         {answers < 4 ? (
-          <>
-            <p className="text-4xl" aria-hidden>
-              🎯
-            </p>
-            <p className="mt-2 text-lg font-bold">লেভেল চেক অসম্পূর্ণ</p>
-            <p className="bn mt-1 text-muted">লেভেল জানাতে অন্তত ৪টা প্রশ্নের উত্তর লাগে। আবার শুরু করুন, ৫ মিনিটের ব্যাপার।</p>
-          </>
+          <p>লেভেল বলতে অন্তত চারটা উত্তর লাগে। আরেকবার শুরু করুন, পাঁচ মিনিটের ব্যাপার।</p>
         ) : cls.reportError ? (
-          <>
-            <p className="bn text-bad">{cls.reportError}</p>
-            <button type="button" className="btn-primary mt-3" onClick={onRetry}>
-              আবার চেষ্টা করুন
-            </button>
-          </>
+          <Problem>{cls.reportError}</Problem>
         ) : (
-          <>
-            <p className="text-4xl" aria-hidden>
-              📝
-            </p>
-            <p className="mt-2 text-lg font-bold">ফলাফল তৈরি হচ্ছে…</p>
-            <p className="bn mt-1 text-muted">ম্যাডাম আপনার সব উত্তর মিলিয়ে দেখছেন।</p>
-            <div className="mx-auto mt-4 h-1.5 w-40 overflow-hidden rounded-full bg-paper">
-              <div className="h-full w-1/2 animate-pulse rounded-full bg-violet" />
-            </div>
-          </>
+          <p className="flex items-center gap-3">
+            <Dots /> ম্যাডাম আপনার সব উত্তর মিলিয়ে দেখছেন।
+          </p>
         )}
-        <button type="button" className="btn-ghost mt-4" onClick={onAgain}>
-          ফিরে যান
-        </button>
+        <div className="flex gap-2.5">
+          {answers >= 4 && cls.reportError ? (
+            <button type="button" className="btn-primary" onClick={onRetry}>
+              আবার চেষ্টা করি
+            </button>
+          ) : null}
+          <button type="button" className="btn-ghost" onClick={onAgain}>
+            ফিরে যাই
+          </button>
+        </div>
       </div>
     );
-  }
   const at = LADDER.indexOf(r.level);
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <div className="card text-center">
-        <p className="eyebrow">মুখে বলার লেভেল</p>
-        <p className="mt-2 text-6xl font-black text-violet">{r.level}</p>
-        <p className="bn mt-1 font-semibold">{LADDER_BN[r.level]}</p>
-        <ol className="mx-auto mt-4 flex max-w-md gap-1" aria-label="লেভেলের সিঁড়ি">
+    <div className="mx-auto max-w-3xl space-y-10" data-l={[0, 1, 2, 4, 5, 6][at]}>
+      <header>
+        <p className="font-bold">মুখে বলার লেভেল</p>
+        <h1 className="mt-1 text-7xl leading-none font-extrabold">
+          <span className="hl hl-draw px-1">{r.level}</span>
+        </h1>
+        <p className="mt-3 text-xl font-bold">{LADDER_BN[r.level]}</p>
+        <ol className="mt-5 flex max-w-lg gap-1.5" aria-label="লেভেলের সিঁড়ি">
           {LADDER.map((l, i) => (
-            <li key={l} className="flex-1">
-              <div className={`h-2 rounded-full ${i <= at ? "bg-violet" : "bg-paper"}`} />
-              <p className={`mt-1 text-xs ${i === at ? "font-bold text-violet" : "text-muted"}`}>{l}</p>
+            <li key={l} aria-current={i === at ? "step" : undefined} className="flex-1 text-center text-sm">
+              <span className={`block h-3 rounded-sm border-[1.5px] border-ink ${i <= at ? "bg-flag" : "bg-white"}`} />
+              <span className={i === at ? "font-bold" : "text-muted"}>{l}</span>
             </li>
           ))}
         </ol>
-        <p className="bn mx-auto mt-4 max-w-xl text-ink/85">{r.summary}</p>
-        <p className="mt-2 text-sm text-muted">
-          {bn(r.answers)}টা উত্তর · গড়ে {bn(r.avgWords)}টা শব্দ{cls.xp ? ` · +${bn(cls.xp)} XP` : ""}
+        <p className="mt-5 text-lg">{r.summary}</p>
+        <p className="mt-1 text-sm text-muted">
+          {bn(r.answers)}টা উত্তর, গড়ে {bn(r.avgWords)}টা শব্দ{cls.xp ? `, ${bn(cls.xp)} XP` : ""}
         </p>
-      </div>
+      </header>
 
-      <div className="card">
-        <h2 className="font-bold">দক্ষতা (৫-এর মধ্যে)</h2>
-        <ul className="mt-3 space-y-2.5">
-          {SKILLS.map(([k, label]) => (
-            <li key={k} className="flex items-center gap-3">
-              <span className="bn w-28 shrink-0 text-sm">{label}</span>
-              <span className="flex flex-1 gap-1" aria-label={`${label}: ${r.scores[k]}/5`}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <span key={n} className={`h-2.5 flex-1 rounded-full ${n <= r.scores[k] ? "bg-violet" : "bg-paper"}`} />
-                ))}
-              </span>
-              <span className="w-8 text-right text-sm font-semibold">{bn(r.scores[k])}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="card">
-          <h2 className="font-bold text-good">👍 যেখানে ভালো</h2>
-          <ul className="bn mt-2 list-inside list-disc space-y-1 text-sm">
-            {r.strengths.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="card">
-          <h2 className="font-bold text-warn">🎯 যেখানে কাজ করবেন</h2>
-          <ul className="bn mt-2 list-inside list-disc space-y-1 text-sm">
-            {r.improve.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
+      <section>
+        <h2 className="mb-3 text-xl">পাঁচের মধ্যে</h2>
+        <Marks items={SKILLS.map(([k, label]) => ({ label, value: r.scores[k] }))} />
+      </section>
+      <TwoLists good={r.strengths} next={r.improve} />
       {r.fixes.length ? (
-        <div className="card">
-          <h2 className="font-bold">✏️ আপনার বাক্য, আরও ভালোভাবে</h2>
-          <ul className="mt-3 space-y-2">
-            {r.fixes.map((x) => (
-              <li key={x.said} className="rounded-xl bg-paper p-3">
-                <p className="text-muted line-through decoration-bad/50">{x.said}</p>
-                <p className="font-semibold text-good">{x.better}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <section>
+          <h2 className="text-xl">আপনার বাক্য, আরও ভালো করে</h2>
+          <Fixes items={r.fixes} />
+        </section>
       ) : null}
-
       {r.next ? (
-        <p className="card bn border-brand/30 bg-brand-soft">
-          <b>পরের সপ্তাহের জন্য:</b> {r.next}
+        <p className="rounded-2xl bg-soft p-5">
+          <b className="block">পরের সপ্তাহে</b>
+          {r.next}
         </p>
       ) : null}
+      {r.plan?.length ? <WeeklyPlan items={r.plan} /> : null}
 
-      {r.plan?.length ? (
-        <div className="card">
-          <WeeklyPlan items={r.plan} />
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap gap-2.5">
         <Link href="/dashboard" className="btn-primary">
-          📊 অগ্রগতি দেখুন
+          আমার খাতায় দেখি
         </Link>
         <button type="button" className="btn-ghost" onClick={onAgain}>
-          ক্লাসে ফিরে যান
+          ক্লাসে ফিরি
         </button>
       </div>
     </div>

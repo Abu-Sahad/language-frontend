@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Bar } from "@/components/Bar";
 import { ChapterMap } from "@/components/ChapterMap";
-import { useLearner } from "@/components/LearnerProvider";
-import { SpeakingProgressCard } from "@/components/SpeakingProgress";
-import { SpeakingPlanCard } from "@/components/SpeakingPlanCard";
-import { SkillsCard } from "@/components/SkillsCard";
+import { Figures } from "@/components/Figures";
 import { HardSoundsCard } from "@/components/HardSounds";
+import { Icon, type IconName } from "@/components/Icon";
+import { useLearner } from "@/components/LearnerProvider";
+import { NeedProfile } from "@/components/NeedProfile";
+import { PageHeader } from "@/components/PageHeader";
 import { ReminderCard } from "@/components/Reminders";
-import { bnNum } from "@/lib/bn";
+import { SkillsCard } from "@/components/SkillsCard";
+import { SpeakButton } from "@/components/SpeakButton";
+import { ColumnChart, shortDate } from "@/components/SpeakingCharts";
+import { SpeakingProgressCard } from "@/components/SpeakingProgress";
 import { deleteUser, getDashboard } from "@/lib/api";
-import { sessionSteps } from "@/lib/session";
-import type { Dashboard, User } from "@/lib/types";
+import { bnNum as bn } from "@/lib/bn";
+import type { Badge, Dashboard, User } from "@/lib/types";
 
 /** The full lessons, spread over chapters 6–31, and the ones that end with a test. */
 const TOTAL_LESSONS = 45;
@@ -20,344 +25,201 @@ const TEST_LESSONS: Record<number, number> = { 1: 7, 2: 14, 3: 21, 4: 28, 5: 35,
 
 export default function DashboardPage() {
   const { user, loading } = useLearner();
-
-  if (loading) return <div className="card h-64 animate-pulse" aria-busy="true" />;
-  if (!user) {
+  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
+  if (!user)
     return (
-      <div className="card mx-auto max-w-xl text-center">
-        <p className="text-4xl" aria-hidden>
-          📊
-        </p>
-        <h1 className="mt-2 text-2xl font-bold">ড্যাশবোর্ড দেখতে প্রোফাইল খুলুন</h1>
-        <p className="mt-1 text-muted">আপনার streak, XP, শব্দ আর টেস্টের ফলাফল এখানে দেখা যাবে।</p>
-        <Link href="/" className="btn-primary mt-4">
-          হোম পাতায় শুরু করুন
-        </Link>
-      </div>
+      <>
+        <PageHeader path="/dashboard" title="আমার খাতা" intro="কতদূর এলেন, কোন শব্দ শিখলেন, কোন টেস্টে কত পেলেন।" />
+        <NeedProfile why="অগ্রগতির হিসাব আপনার নামে জমা থাকে।" />
+      </>
     );
-  }
   return <Board key={user.id} user={user} />;
 }
 
 function Board({ user }: { user: User }) {
-  const { signOut } = useLearner();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const xp = user.stats.xp;
+  const s = user.stats;
 
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     getDashboard(user.id)
-      .then((d) => !cancelled && setData(d))
-      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "লোড হয়নি"));
+      .then((d) => alive && setData(d))
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : "লোড হয়নি"));
     return () => {
-      cancelled = true;
+      alive = false;
     };
-  }, [user.id, xp]);
-
-  const s = user.stats;
-  const todo = sessionSteps(user).filter((x) => !x.done && !x.bonus);
-  const at = user.path.chapter ? `এখন অধ্যায় ${bnNum(user.path.chapter)}` : user.path.level === null ? "পুরো কোর্স শেষ" : "এবার লেভেল-আপ টেস্ট";
+  }, [user.id, s.xp]);
 
   return (
-    <div className="space-y-6">
-      <header className="hero">
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="text-white/80">ড্যাশবোর্ড</p>
-            <h1 className="page-title">{user.name}</h1>
-            <p className="mt-1 text-white/80">
-              ⭐ XP স্তর {bnNum(s.level)} · মোট {bnNum(s.xp)} XP
-            </p>
-          </div>
-          <div className="w-full max-w-xs">
-            <div className="flex justify-between text-sm text-white/85">
-              <span>XP স্তর {bnNum(s.level + 1)} পর্যন্ত</span>
-              <span>
-                {bnNum(s.levelXp)}/{bnNum(s.levelSize)} XP
-              </span>
-            </div>
-            <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={s.levelXp} aria-valuemin={0} aria-valuemax={s.levelSize} aria-label="পরের লেভেলের অগ্রগতি">
-              <div className="h-full rounded-full bg-sun" style={{ width: `${(s.levelXp / s.levelSize) * 100}%` }} />
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6" aria-label="সংক্ষেপে">
-        <Tile icon="🔥" value={s.streak} label="দিনের streak" sub={`সেরা ${bnNum(s.bestStreak)} দিন`} highlight={s.activeToday} />
-        <Tile icon="📖" value={user.done.chapter?.length ?? 0} label="অধ্যায় শেষ" sub={at} href="/levels" />
-        <Tile icon="⏱️" value={s.totalHours} label="মোট ঘণ্টা" sub="চেকলিস্টে লেখা" />
-        <Tile icon="📚" value={s.wordsLearned} label="শব্দ শেখা" sub={`তালিকায় ${bnNum(s.wordsStarted)}টা`} />
-        <Tile icon="🏅" value={s.wordsMastered} label="শব্দ আয়ত্তে" sub="৩০ দিনের বাক্সে" />
-        <Tile icon="🔁" value={s.wordsDue} label="আজ রিভিশন" sub="শব্দ বাকি" href="/review" />
-      </section>
-
-      <ChapterMap />
-
-      {error ? <p className="card text-bad">{error}</p> : null}
-      {!data ? (
-        <div className="card h-56 animate-pulse" aria-busy="true" />
-      ) : (
-        <>
-          <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-            <ActivityChart activity={data.activity} />
-            <div className="card">
-              <h2 className="text-lg font-semibold">আজ যা বাকি</h2>
-              {todo.length === 0 ? <p className="bn mt-2 text-good">🏆 আজকের সেশনের সব ধাপ শেষ।</p> : null}
-              <ul className="mt-3 space-y-2">
-                {todo.slice(0, 5).map((x) => (
-                  <NextStep key={x.id} href={x.href} icon={x.icon} text={x.title} />
-                ))}
-                <NextStep href="/session" icon="▶" text={todo.length > 5 ? `আরও ${bnNum(todo.length - 5)}টা ধাপ: আজকের সেশন` : "আজকের সেশন"} />
-              </ul>
-            </div>
-          </div>
-
-          <SkillsCard userId={user.id} />
-          <SpeakingPlanCard userId={user.id} />
-          <SpeakingProgressCard userId={user.id} />
-          <HardSoundsCard userId={user.id} />
-          <ReminderCard />
-
-          <section className="card">
-            <h2 className="text-lg font-semibold">দক্ষতা অনুযায়ী অগ্রগতি</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { href: "/grammar", icon: "🧠", label: "Grammar টপিক", n: user.done.grammar.length, total: data.libraryTotals.grammar },
-                { href: "/reading", icon: "📖", label: "গল্প পড়া", n: user.done.reading.length, total: data.libraryTotals.reading },
-                { href: "/conversations", icon: "🎭", label: "কথোপকথন", n: user.done.conversation.length, total: data.libraryTotals.conversations },
-                { href: "/listening", icon: "🎧", label: "শুনে বোঝা", n: user.done.listening.length, total: data.libraryTotals.listening },
-                { href: "/basics", icon: "🔤", label: "শুরুর পাঠ", n: user.done.basics.length, total: data.libraryTotals.basics },
-                { href: "/vocab", icon: "🗂️", label: "শব্দের প্যাক", n: user.done.words.length, total: data.libraryTotals.wordPacks },
-                { href: "/phrases", icon: "🗨️", label: "কাজের বাক্য", n: user.done.phrases.length, total: data.libraryTotals.phraseGroups },
-                { href: "/sounds", icon: "🎙️", label: "উচ্চারণের পাঠ", n: user.done.sounds.length, total: data.libraryTotals.sounds },
-                { href: `/lesson/${user.path.lesson}`, icon: "📘", label: "পুরো পাঠ", n: s.daysDone, total: TOTAL_LESSONS },
-                { href: "/levels", icon: "🪜", label: "লেভেল পার", n: user.done.level.length, total: data.libraryTotals.levels },
-                { href: "/partner", icon: "📞", label: "পার্টনারের সাথে কল", n: user.done.talk.length, total: null, sub: "যত বিষয়ে পুরো কল করেছেন" },
-                { href: "/journal", icon: "✍️", label: "ডায়েরিতে লেখা", n: data.journal.entries, total: null, sub: `মোট ${bnNum(data.journal.words)} শব্দ` },
-                { href: "/mistakes", icon: "📕", label: "ভুলের খাতায় বাকি", n: user.stats.mistakesOpen ?? 0, total: null, sub: "ঠিক করে বলার অনুশীলন করুন" },
-                { href: "/chat", icon: "💬", label: "চ্যাটবটে মেসেজ", n: data.chat.messages, total: null, sub: `${bnNum(data.chat.topics)}টা বিষয়ে কথা বলেছেন` },
-              ].map((x) => (
-                <Link key={x.href} href={x.href} className="rounded-xl border border-line p-3 transition hover:border-brand">
-                  <p className="text-sm text-muted">
-                    <span aria-hidden>{x.icon}</span> {x.label}
-                  </p>
-                  <p className="mt-1 text-2xl font-bold">
-                    {bnNum(x.n)}
-                    {x.total ? <span className="text-base font-normal text-muted">/{bnNum(x.total)}</span> : null}
-                  </p>
-                  {x.total ? (
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper">
-                      <div className="h-full rounded-full bg-good" style={{ width: `${Math.min(100, (x.n / x.total) * 100)}%` }} />
-                    </div>
-                  ) : (
-                    <p className="mt-1 text-xs text-muted">{x.sub}</p>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          <section className="card">
-            <h2 className="text-lg font-semibold">Badge</h2>
-            <p className="text-sm text-muted">
-              {bnNum(data.badges.filter((b) => b.earned).length)}/{bnNum(data.badges.length)}টা অর্জিত
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {data.badges.map((b) => (
-                <div
-                  key={b.id}
-                  className={`rounded-2xl border p-3 text-center ${b.earned ? "border-accent/40 bg-accent-soft" : "border-line bg-paper"}`}
-                >
-                  <p className={`text-3xl ${b.earned ? "" : "opacity-30 grayscale"}`} aria-hidden>
-                    {b.icon}
-                  </p>
-                  <p className={`mt-1 text-sm font-semibold ${b.earned ? "" : "text-muted"}`}>{b.title}</p>
-                  <p className="text-xs text-muted">{b.earned ? "✓ অর্জিত" : b.hint}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <TestChart user={user} />
-            <div className="card">
-              <h2 className="text-lg font-semibold">যে শব্দগুলো বেশি ভুল হয়</h2>
-              {data.hardest.length === 0 ? (
-                <p className="mt-2 text-muted">এখনো নেই। রিভিশন করলে এখানে কঠিন শব্দগুলো দেখা যাবে।</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-line">
-                  {data.hardest.map((w) => (
-                    <li key={w.en} className="flex items-center justify-between py-2">
-                      <span>
-                        <span className="font-semibold">{w.en}</span>
-                        <span className="bn ml-2 text-muted">{w.bn}</span>
-                      </span>
-                      <span className="text-sm text-muted">
-                        ✗ {bnNum(w.wrong)} · ✓ {bnNum(w.right)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-
-      <DayTable user={user} />
-
-      <details className="card text-sm">
-        <summary className="cursor-pointer font-semibold">প্রোফাইল ও ডেটা</summary>
-        <p className="mt-2 text-muted">অন্য ডিভাইসে চালাতে এই কোড ব্যবহার করুন (গোপন রাখুন):</p>
-        <code className="mt-1 block truncate rounded-lg bg-paper px-3 py-2">{user.id}</code>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" onClick={signOut} className="btn-ghost">
-            এই ডিভাইস থেকে বের হন
-          </button>
-          <DeleteProfile user={user} onDeleted={signOut} />
-        </div>
-      </details>
-    </div>
-  );
-}
-
-function Tile({
-  icon,
-  value,
-  label,
-  sub,
-  highlight,
-  href,
-}: {
-  icon: string;
-  value: number | string;
-  label: string;
-  sub: string;
-  highlight?: boolean;
-  href?: string;
-}) {
-  const body = (
     <>
-      <p className="text-sm text-muted">
-        <span aria-hidden>{icon}</span> {label}
-      </p>
-      <p className="mt-1 text-3xl font-bold">{typeof value === "number" ? bnNum(value) : value}</p>
-      <p className="text-xs text-muted">{sub}</p>
+      <PageHeader path="/dashboard" title={`${user.name}-এর খাতা`} line={false}>
+        <div className="mt-4 max-w-md">
+          <p className="flex justify-between gap-4 font-bold">
+            XP স্তর {bn(s.level)}
+            <span className="font-normal text-muted">পরের স্তরে আর {bn(s.levelSize - s.levelXp)} XP</span>
+          </p>
+          <Bar value={s.levelXp / s.levelSize} label="পরের স্তরের অগ্রগতি" fill="bg-flag" className="mt-1.5 h-3.5" />
+        </div>
+      </PageHeader>
+      <div className="space-y-14">
+        <Figures
+          label="সংক্ষেপে"
+          items={[
+            { label: "পরপর পড়েছেন", value: `${bn(s.streak)} দিন`, sub: `সবচেয়ে বেশি ${bn(s.bestStreak)} দিন` },
+            { label: "অধ্যায় শেষ", value: bn(user.done.chapter?.length ?? 0), sub: user.path.chapter ? `এখন Chapter ${user.path.chapter}` : user.path.level === null ? "পুরো কোর্স শেষ" : "এবার লেভেল-আপ টেস্ট", href: "/levels" },
+            { label: "মোট XP", value: bn(s.xp) },
+            { label: "শব্দ শেখা", value: bn(s.wordsLearned), sub: `ধরেছেন ${bn(s.wordsStarted)}টা`, href: "/words" },
+            { label: "শব্দ পাকা", value: bn(s.wordsMastered), sub: "এক মাস পরেও মনে আছে" },
+            { label: "আজ রিভিশন", value: `${bn(s.wordsDue)}টা`, sub: "শব্দ বাকি", href: "/review" },
+          ]}
+        />
+        <ChapterMap />
+        {error ? <p className="text-bad">{error}</p> : null}
+        {data ? <Parts user={user} data={data} /> : error ? null : <div className="h-56 animate-pulse rounded-2xl bg-paper" aria-busy="true" />}
+        <ReminderCard />
+        <div className="border-b-[1.5px] border-ink">
+          <Lessons user={user} />
+          <Account user={user} />
+        </div>
+      </div>
     </>
   );
-  const cls = `card p-4 sm:p-4 ${highlight ? "border-accent/40 bg-accent-soft" : ""}`;
-  return href ? (
-    <Link href={href} className={`${cls} transition hover:border-brand`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
 }
 
-function NextStep({ href, icon, text }: { href: string; icon: string; text: string }) {
+function Parts({ user, data }: { user: User; data: Dashboard }) {
+  const days = data.activity.filter((a) => a.xp > 0);
+  const total = days.reduce((n, a) => n + a.xp, 0);
   return (
-    <li>
-      <Link href={href} className="flex items-center gap-3 rounded-xl border border-line p-3 transition hover:border-brand hover:bg-brand-soft">
-        <span className="text-xl" aria-hidden>
-          {icon}
-        </span>
-        <span className="font-medium">{text}</span>
-        <span className="ml-auto text-brand" aria-hidden>
-          →
-        </span>
-      </Link>
-    </li>
-  );
-}
-
-const shortDate = (date: string) =>
-  new Date(`${date}T00:00:00`).toLocaleDateString("bn-BD", { day: "numeric", month: "short" });
-
-/** XP earned per day over the last four weeks: one series, one hue. */
-function ActivityChart({ activity }: { activity: Dashboard["activity"] }) {
-  const max = Math.max(50, ...activity.map((a) => a.xp));
-  const total = activity.reduce((n, a) => n + a.xp, 0);
-  const activeDays = activity.filter((a) => a.xp > 0).length;
-
-  return (
-    <section className="card">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">গত ২৮ দিনে প্রতিদিনের XP</h2>
-        <p className="text-sm text-muted">
-          {bnNum(activeDays)} দিন পড়েছেন · মোট {bnNum(total)} XP
-        </p>
+    <>
+      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        <section aria-labelledby="xp-h" className="min-w-0">
+          <h2 id="xp-h" className="text-xl">
+            গত ২৮ দিন
+          </h2>
+          <p className="mb-3 text-sm text-muted">{days.length ? `${bn(days.length)} দিন পড়েছেন, মোট ${bn(total)} XP` : "এখনো কিছু জমা হয়নি। একটা পাঠ শেষ করলেই এখানে প্রথম দাগটা উঠবে।"}</p>
+          {days.length ? <ColumnChart points={data.activity.map((a) => ({ date: a.date, value: a.xp }))} from={data.activity[0].date} to={data.activity.at(-1)!.date} label="XP" height={180} /> : null}
+          {days.length ? (
+            <details className="mt-2 text-sm">
+              <summary className="font-bold text-muted hover:text-ink">ছকে দেখুন</summary>
+              <table className="table-plain mt-2 max-w-xs">
+                <thead>
+                  <tr>
+                    <th>তারিখ</th>
+                    <th>XP</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {days.map((a) => (
+                    <tr key={a.date}>
+                      <td>{shortDate(a.date)}</td>
+                      <td>{bn(a.xp)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          ) : null}
+        </section>
+        <Tests user={user} />
       </div>
-      <div className="relative mt-4 h-40">
-        <div className="absolute inset-x-0 top-0 border-t border-dashed border-line" aria-hidden />
-        <span className="absolute -top-2.5 right-0 bg-white pl-1 text-[11px] text-muted">{bnNum(max)}</span>
-        <div className="absolute inset-0 flex items-end gap-[2px]" role="img" aria-label={`গত ২৮ দিনে ${bnNum(activeDays)} দিন পড়েছেন, মোট ${bnNum(total)} XP`}>
-          {activity.map((a) => (
-            <div key={a.date} className="group relative flex h-full flex-1 items-end">
-              <div
-                className={`w-full rounded-t-[4px] ${a.xp > 0 ? "bg-brand group-hover:bg-brand-dark" : "bg-line"}`}
-                style={{ height: a.xp > 0 ? `${Math.max(4, (a.xp / max) * 100)}%` : "2px" }}
-              />
-              <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 rounded-lg bg-ink px-2 py-1 text-xs whitespace-nowrap text-white group-hover:block">
-                {shortDate(a.date)}: {bnNum(a.xp)} XP
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-1 flex justify-between border-t border-line pt-1 text-[11px] text-muted">
-        <span>{shortDate(activity[0].date)}</span>
-        <span>আজ</span>
-      </div>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-muted">টেবিল হিসেবে দেখুন</summary>
-        <table className="table-plain mt-2">
-          <thead>
-            <tr>
-              <th>তারিখ</th>
-              <th>XP</th>
-            </tr>
-          </thead>
-          <tbody>
-            {activity
-              .filter((a) => a.xp > 0)
-              .map((a) => (
-                <tr key={a.date}>
-                  <td>{shortDate(a.date)}</td>
-                  <td>{bnNum(a.xp)}</td>
-                </tr>
+
+      <Finished user={user} data={data} />
+      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        <SkillsCard userId={user.id} />
+        <section aria-labelledby="hard-h">
+          <h2 id="hard-h" className="text-xl">
+            যে শব্দগুলো বেশি ভুল হয়
+          </h2>
+          {data.hardest.length ? (
+            <ul className="mt-3 border-t-[1.5px] border-ink">
+              {data.hardest.map((w) => (
+                <li key={w.en} className="flex items-center gap-3 border-b-[1.5px] border-line py-1.5">
+                  <SpeakButton text={w.en} />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <b className="text-lg">{w.en}</b> <span className="text-muted">{w.bn}</span>
+                  </span>
+                  <span className="shrink-0 text-sm text-muted">{bn(w.wrong)} বার ভুল</span>
+                </li>
               ))}
-          </tbody>
-        </table>
-      </details>
+            </ul>
+          ) : (
+            <p className="mt-1 text-muted">এখনো নেই। রিভিশন করলে কঠিন শব্দগুলো এখানে জমবে।</p>
+          )}
+        </section>
+      </div>
+      <SpeakingProgressCard userId={user.id} />
+      <HardSoundsCard userId={user.id} />
+      <Badges badges={data.badges} />
+    </>
+  );
+}
+
+/** How much of each kind of lesson is finished. */
+function Finished({ user, data }: { user: User; data: Dashboard }) {
+  const t = data.libraryTotals;
+  const d = user.done;
+  const rows: { href: string; label: string; n: number; total: number }[] = [
+    { href: "/grammar", label: "Grammar", n: d.grammar.length, total: t.grammar },
+    { href: "/vocab", label: "শব্দের প্যাক", n: d.words.length, total: t.wordPacks },
+    { href: "/sounds", label: "উচ্চারণ", n: d.sounds.length, total: t.sounds },
+    { href: "/listening", label: "শুনে বোঝা", n: d.listening.length, total: t.listening },
+    { href: "/reading", label: "গল্প", n: d.reading.length, total: t.reading },
+    { href: "/conversations", label: "কথোপকথন", n: d.conversation.length, total: t.conversations },
+    { href: "/phrases", label: "দরকারি বাক্য", n: d.phrases.length, total: t.phraseGroups },
+    { href: "/levels", label: "লেভেল-আপ টেস্ট", n: d.level.length, total: t.levels },
+  ];
+  const extra = [
+    d.talk.length ? `পার্টনারের সাথে ${bn(d.talk.length)}টা বিষয়ে পুরো কথা` : null,
+    data.journal.entries ? `ডায়েরিতে ${bn(data.journal.entries)}টা লেখা, ${bn(data.journal.words)} শব্দ` : null,
+    data.chat.messages ? `চ্যাটে ${bn(data.chat.messages)}টা মেসেজ` : null,
+  ].filter(Boolean);
+  return (
+    <section aria-labelledby="finished-h">
+      <h2 id="finished-h" className="text-xl">
+        যা যা শেষ করেছেন
+      </h2>
+      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-ink md:grid-cols-2">
+        {rows.map((x) => (
+          <li key={x.href} className="grid grid-cols-[8.5rem_1fr_4.5rem] items-center gap-3 border-b-[1.5px] border-line py-2.5">
+            <Link href={x.href} className="font-bold hover:underline">
+              {x.label}
+            </Link>
+            <Bar value={x.total ? x.n / x.total : 0} label={x.label} fill="bg-flag" className="h-2.5" />
+            <span className="text-right text-sm">
+              <b>{bn(x.n)}</b>/{bn(x.total)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {extra.length ? <p className="mt-3">{extra.join(", ")}।</p> : null}
     </section>
   );
 }
 
 /** Best score on each test of the full lessons, against the 80% pass line. */
-function TestChart({ user }: { user: User }) {
+function Tests({ user }: { user: User }) {
   return (
-    <section className="card">
-      <h2 className="text-lg font-semibold">পুরো পাঠের টেস্টে সেরা স্কোর</h2>
-      <p className="text-sm text-muted">দাগটা ৮০% — এর উপরে মানে প্রস্তুত</p>
-      <ul className="mt-4 space-y-2.5">
+    <section aria-labelledby="tests-h">
+      <h2 id="tests-h" className="text-xl">
+        রিভিশন টেস্টে সেরা ফল
+      </h2>
+      <p className="mb-3 text-sm text-muted">দাগটা ৮০%, এর ওপরে মানে পাস</p>
+      <ul className="border-t-[1.5px] border-ink">
         {Object.entries(TEST_LESSONS).map(([id, lesson]) => {
           const t = user.tests[id];
           const pct = t ? Math.round((t.best / t.total) * 100) : 0;
           return (
-            <li key={id} className="grid grid-cols-[7rem_1fr_4.5rem] items-center gap-3 text-sm">
-              <Link href={`/test/${id}`} className="font-medium hover:text-brand">
-                {id === "7" ? "Final Test" : `টেস্ট ${bnNum(Number(id))}`} <span className="text-muted">পাঠ {bnNum(lesson)}</span>
+            <li key={id} className="grid grid-cols-[8.5rem_1fr_3.5rem] items-center gap-3 border-b-[1.5px] border-line py-2">
+              <Link href={`/test/${id}`} className="leading-tight font-bold hover:underline">
+                {id === "7" ? "Final Test" : `টেস্ট ${bn(Number(id))}`}
+                <span className="block text-sm font-normal text-muted">পাঠ {bn(lesson)}</span>
               </Link>
-              <div className="relative h-3 rounded-full bg-paper" title={t ? `${bnNum(t.best)}/${bnNum(t.total)} · ${bnNum(t.attempts)} বার` : "এখনো দেননি"}>
-                <div className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${pct}%` }} />
-                <div className="absolute inset-y-[-3px] left-[80%] w-0.5 bg-ink/40" aria-hidden />
-              </div>
-              <span className={`text-right font-semibold ${!t ? "text-muted" : pct >= 80 ? "text-good" : "text-warn"}`}>
-                {t ? `${bnNum(pct)}%${pct >= 80 ? " ✓" : ""}` : "—"}
+              <span className="relative">
+                <Bar value={pct / 100} label={`টেস্ট ${id}`} fill={pct >= 80 ? "bg-good" : "bg-flag"} className="h-3" />
+                <span className="absolute -inset-y-1 left-[80%] w-[1.5px] bg-ink" aria-hidden />
               </span>
+              <span className={`text-right text-sm font-bold ${pct >= 80 ? "text-good" : t ? "" : "text-muted"}`}>{t ? `${bn(pct)}%` : "বাকি"}</span>
             </li>
           );
         })}
@@ -366,17 +228,65 @@ function TestChart({ user }: { user: User }) {
   );
 }
 
-const STATUS = {
-  done: { label: "সম্পূর্ণ", cls: "bg-good-soft text-good" },
-  partial: { label: "অর্ধেক", cls: "bg-warn-soft text-warn" },
-  not_started: { label: "শুরু হয়নি", cls: "bg-paper text-muted" },
-} as const;
+const STAMP: Record<string, IconName> = {
+  "first-step": "check",
+  "first-chapter": "book",
+  "streak-7": "flame",
+  "streak-30": "flame",
+  "words-100": "words",
+  "words-300": "words",
+  "word-packs": "cards",
+  perfect: "star",
+  halfway: "map",
+  writer: "pencil",
+  chatter: "chat",
+  reader: "book",
+  grammar: "bulb",
+  "hours-50": "clock",
+  finisher: "trophy",
+  "clear-voice": "mic",
+  "talker-7": "phone",
+  "chapters-10": "chapters",
+  "chapters-all": "trophy",
+};
 
-function DayTable({ user }: { user: User }) {
+/** Stamps, as a teacher puts them in a notebook: the earned ones first. */
+function Badges({ badges }: { badges: Badge[] }) {
+  const list = [...badges].sort((a, b) => Number(b.earned) - Number(a.earned));
   return (
-    <details className="card">
-      <summary className="cursor-pointer text-lg font-semibold">পাঠ ধরে বিস্তারিত হিসাব</summary>
-      <div className="mt-4 overflow-x-auto">
+    <section aria-labelledby="badges-h">
+      <h2 id="badges-h" className="text-xl">
+        সিল <span className="font-normal text-muted">{bn(badges.length)}টার {bn(badges.filter((b) => b.earned).length)}টা পেয়েছেন</span>
+      </h2>
+      <ul className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((b) => (
+          <li key={b.id} className="flex items-center gap-3.5">
+            <span
+              className={`grid size-14 shrink-0 place-items-center rounded-full border-2 ${b.earned ? "border-ink bg-flag" : "border-dashed border-muted/50 text-muted/60"}`}
+            >
+              <Icon name={STAMP[b.id] ?? "flag"} className="size-6" />
+            </span>
+            <span className="leading-snug">
+              <b className={b.earned ? "" : "text-muted"}>{b.title}</b>
+              <span className="block text-sm text-muted">{b.earned ? "পেয়েছেন" : b.hint}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const STATUS = { done: "শেষ", partial: "কিছুটা", not_started: "বাকি" } as const;
+
+function Lessons({ user }: { user: User }) {
+  return (
+    <details className="group border-t-[1.5px] border-ink">
+      <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
+        ৪৫টা বড় পাঠের হিসাব
+        <Icon name="down" className="transition group-open:rotate-180" />
+      </summary>
+      <div className="overflow-x-auto pb-4">
         <table className="table-plain">
           <thead>
             <tr>
@@ -389,19 +299,17 @@ function DayTable({ user }: { user: User }) {
           <tbody>
             {Array.from({ length: TOTAL_LESSONS }, (_, i) => i + 1).map((d) => {
               const p = user.progress[d];
-              const st = STATUS[p?.status ?? "not_started"];
+              const status = p?.status ?? "not_started";
               return (
                 <tr key={d}>
-                  <td>
-                    <Link href={`/lesson/${d}`} className="font-semibold text-brand hover:underline">
-                      পাঠ {bnNum(d)}
+                  <td className="whitespace-nowrap">
+                    <Link href={`/lesson/${d}`} className="link">
+                      পাঠ {bn(d)}
                     </Link>
                   </td>
-                  <td>
-                    <span className={`chip ${st.cls}`}>{st.label}</span>
-                  </td>
-                  <td>{p?.hours != null ? bnNum(p.hours) : "—"}</td>
-                  <td className="bn max-w-xs truncate text-muted">{p?.note || ""}</td>
+                  <td className={status === "done" ? "font-bold text-good" : status === "partial" ? "" : "text-muted"}>{STATUS[status]}</td>
+                  <td>{p?.hours != null ? bn(p.hours) : "–"}</td>
+                  <td className="max-w-xs truncate">{p?.note || ""}</td>
                 </tr>
               );
             })}
@@ -412,22 +320,50 @@ function DayTable({ user }: { user: User }) {
   );
 }
 
+function Account({ user }: { user: User }) {
+  const { signOut } = useLearner();
+  const [copied, setCopied] = useState(false);
+  return (
+    <details className="group border-t-[1.5px] border-ink">
+      <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
+        আপনার কোড ও প্রোফাইল
+        <Icon name="down" className="transition group-open:rotate-180" />
+      </summary>
+      <div className="max-w-xl pb-5">
+        <p>অন্য ফোন বা কম্পিউটারে চালাতে এই কোডটা দিন। কাউকে দেখাবেন না।</p>
+        <div className="mt-2 flex items-center gap-2">
+          <code className="min-w-0 flex-1 truncate rounded-lg bg-paper px-3 py-2">{user.id}</code>
+          <button type="button" className="btn-ghost" onClick={() => void navigator.clipboard?.writeText(user.id).then(() => setCopied(true), () => {})}>
+            <Icon name={copied ? "check" : "copy"} />
+            {copied ? "কপি হয়েছে" : "কপি"}
+          </button>
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="button" onClick={signOut} className="btn-ghost">
+            এই ডিভাইস থেকে বের হই
+          </button>
+          <DeleteProfile user={user} onDeleted={signOut} />
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function DeleteProfile({ user, onDeleted }: { user: User; onDeleted: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  if (!confirming) {
+  if (!confirming)
     return (
-      <button type="button" onClick={() => setConfirming(true)} className="btn-ghost text-bad">
-        প্রোফাইল মুছে ফেলুন
+      <button type="button" onClick={() => setConfirming(true)} className="px-3 font-bold text-bad hover:underline">
+        প্রোফাইল মুছে ফেলি
       </button>
     );
-  }
   return (
-    <div className="w-full rounded-xl border border-bad/30 bg-bad-soft p-3">
-      <p className="font-semibold text-bad">সব অগ্রগতি, শব্দ আর স্কোর চিরতরে মুছে যাবে। নিশ্চিত?</p>
-      <div className="mt-2 flex gap-2">
+    <div className="w-full rounded-xl bg-bad-soft p-4">
+      <p className="font-bold">সব অগ্রগতি, শব্দ আর স্কোর চিরতরে মুছে যাবে। নিশ্চিত?</p>
+      <div className="mt-3 flex gap-2">
         <button
           type="button"
           disabled={busy}
@@ -442,10 +378,10 @@ function DeleteProfile({ user, onDeleted }: { user: User; onDeleted: () => void 
               });
           }}
         >
-          হ্যাঁ, মুছে ফেলুন
+          হ্যাঁ, মুছে ফেলি
         </button>
         <button type="button" onClick={() => setConfirming(false)} className="btn-ghost">
-          না
+          না, থাক
         </button>
       </div>
       {problem ? <p className="mt-2 text-bad">{problem}</p> : null}

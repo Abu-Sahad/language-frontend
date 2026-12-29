@@ -1,30 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { bnNum } from "@/lib/bn";
+import { PageHeader } from "@/components/PageHeader";
 import { Phrasebook } from "@/components/Phrasebook";
 import { getPhrases } from "@/lib/api";
-import { PageHeader } from "@/components/PageHeader";
+import { bnNum as bn } from "@/lib/bn";
 
-export const metadata: Metadata = { title: "দরকারি বাক্য (Phrasebook)" };
+export const metadata: Metadata = { title: "দরকারি বাক্য" };
 
 export default async function PhrasesPage() {
   const groups = await getPhrases();
   const total = groups.reduce((n, g) => n + g.phrases.length, 0);
-
   return (
-    <div className="space-y-6">
+    <>
       <PageHeader
         path="/phrases"
         title="দরকারি বাক্য"
-        intro={<>রোজকার জীবনের {bnNum(total)}টা তৈরি বাক্য, {bnNum(groups.length)}টা পরিস্থিতিতে ভাগ করা: দোকান, ডাক্তার, অফিস, ফোন, ব্যাংক, পথ, জরুরি অবস্থা… শুনুন, জোরে বলুন, মুখস্থ করুন। বাংলা বা ইংরেজি লিখে খুঁজতেও পারবেন।</>}
+        intro={
+          <>
+            দোকান, ডাক্তার, অফিস, ফোন, ব্যাংক, রাস্তা, বিপদ: {bn(groups.length)}টা জায়গার {bn(total)}টা তৈরি বাক্য। শুনুন, জোরে বলুন, তারপর বাংলা দেখে মনে করুন। কোথাও যাওয়ার আগে সেই জায়গারটা দেখে নিন, পরে{" "}
+            <Link href="/partner" className="link">
+              পার্টনারের সাথে
+            </Link>{" "}
+            একবার মহড়া দিন।
+          </>
+        }
       />
       <Phrasebook groups={groups} />
-      <div className="card flex flex-wrap items-center justify-between gap-3 border-brand/40 bg-brand-soft">
-        <p className="bn">এই বাক্যগুলো এবার কাজে লাগান — চ্যাটবটের সাথে কথা বলে অনুশীলন করুন।</p>
-        <Link href="/chat" className="btn-primary">
-          💬 চ্যাটবট খুলুন
-        </Link>
-      </div>
-    </div>
+    </>
   );
 }

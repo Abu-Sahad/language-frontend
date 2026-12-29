@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
 /**
@@ -19,9 +20,9 @@ export function GuestBanner() {
   if (loading || user || hidden || pathname === "/") return null;
 
   return (
-    <div className="border-b border-warn/30 bg-warn-soft" role="region" aria-label="প্রোফাইল">
+    <div className="border-b-[1.5px] border-line bg-white" role="region" aria-label="প্রোফাইল">
       <form
-        className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2 text-sm"
+        className="flex flex-wrap items-center gap-2 px-4 py-1.5 text-sm sm:px-6"
         onSubmit={(e) => {
           e.preventDefault();
           const n = name.trim();
@@ -33,7 +34,7 @@ export function GuestBanner() {
             .finally(() => setBusy(false));
         }}
       >
-        <span className="bn font-semibold text-warn">⚠️ প্রোফাইল ছাড়া আপনার অগ্রগতি, XP আর স্কোর সেভ হচ্ছে না।</span>
+        <span className="font-bold">নাম দিন, না হলে যা শিখছেন তা সেভ থাকবে না।</span>
         <label className="sr-only" htmlFor="guest-name">
           আপনার নাম
         </label>
@@ -43,14 +44,14 @@ export function GuestBanner() {
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           placeholder="আপনার নাম"
-          className="w-36 rounded-lg border border-line bg-white px-2 py-1"
+          className="w-36 rounded-lg border-[1.5px] border-ink bg-white px-2.5 py-1"
         />
-        <button type="submit" className="btn-primary px-3 py-1 text-sm" disabled={busy || !name.trim()}>
-          {busy ? "…" : "শুরু করুন (ফ্রি)"}
+        <button type="submit" className="btn-primary px-3 py-1.5 text-sm" disabled={busy || !name.trim()}>
+          {busy ? "…" : "সেভ করে রাখুন"}
         </button>
         {problem ? <span className="text-bad">{problem}</span> : null}
-        <button type="button" className="ml-auto text-muted hover:text-ink" onClick={() => setHidden(true)} aria-label="বন্ধ করুন">
-          ✕
+        <button type="button" className="ml-auto grid size-8 place-items-center" onClick={() => setHidden(true)} aria-label="বন্ধ করুন">
+          <Icon name="close" className="size-4" />
         </button>
       </form>
     </div>

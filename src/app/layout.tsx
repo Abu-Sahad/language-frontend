@@ -1,101 +1,68 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Bengali } from "next/font/google";
+import { Andika, Anek_Bangla } from "next/font/google";
+import { connection } from "next/server";
+import { ChapterRail, ChapterTabs } from "@/components/ChapterRail";
+import { CourseProvider } from "@/components/CourseProvider";
+import { Footer } from "@/components/Footer";
 import { GoalWatcher } from "@/components/GoalWatcher";
 import { GuestBanner } from "@/components/GuestBanner";
 import { LearnerProvider } from "@/components/LearnerProvider";
-import Link from "next/link";
+import { Main } from "@/components/Main";
 import { MobileTabBar } from "@/components/MobileTabBar";
-import { Logo, Nav, Sidebar } from "@/components/Nav";
+import { Nav } from "@/components/Nav";
+import { PwaSetup } from "@/components/Reminders";
 import { SectionBar } from "@/components/SectionBar";
 import { SessionBar } from "@/components/Session";
-import { PwaSetup } from "@/components/Reminders";
 import { TEXT_SIZE_SCRIPT } from "@/components/TextSize";
-import { COURSE, SKILLS } from "@/lib/siteMap";
+import { LEARNER_SCRIPT } from "@/lib/learnerScript";
+import { getOutline } from "@/lib/outline";
 import "./globals.css";
 
-// One typeface for Bangla and English alike.
-const noto = Noto_Sans_Bengali({
-  variable: "--font-noto",
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
+// English in a typeface drawn for people learning to read; Bangla in one of the same width and weight.
+const andika = Andika({ variable: "--font-andika", subsets: ["latin"], weight: ["400", "700"] });
+const anek = Anek_Bangla({ variable: "--font-anek", subsets: ["bengali"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "English45 — শূন্য থেকে আত্মবিশ্বাসী ইংরেজি, বাংলায়",
+    default: "English45: শূন্য থেকে C1 ইংরেজি, বাংলায়",
     template: "%s · English45",
   },
-  description:
-    "চাকরিজীবী beginner-দের জন্য ইংরেজি কোর্স: অধ্যায় ধরে শূন্য থেকে C1। প্রতিটা অধ্যায়ে grammar, শব্দ, উচ্চারণ, শোনা, পড়া আর বলা, সব বাংলায় বোঝানো।",
+  description: "অধ্যায় ধরে শূন্য থেকে C1 ইংরেজি। প্রতিটা অধ্যায়ে নিয়ম, শব্দ, উচ্চারণ, শোনা, পড়া আর বলা, সব বাংলায় বোঝানো। ফ্রি।",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2563eb",
+  themeColor: "#ffffff",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
+  // Without the server the pages still open: they say themselves what is wrong.
+  const levels = await getOutline().catch(() => []);
   return (
-    <html lang="bn" className={`${noto.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="bn" className={`${andika.variable} ${anek.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LEARNER_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans lg:pl-64">
+      <body className="font-sans">
         <LearnerProvider>
-          <Sidebar />
-          <Nav />
-          <SectionBar />
-          <GuestBanner />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:py-8 md:pb-10 lg:px-8">{children}</main>
-          <MobileTabBar />
-          <GoalWatcher />
-          <SessionBar />
-          <PwaSetup />
-          <footer className="mt-12 border-t border-line bg-white pb-16 md:pb-0 print:hidden">
-            <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:px-8">
-              <div>
-                <Logo />
-                <p className="bn mt-3 max-w-xs text-muted">একটার পর একটা অধ্যায়, একদম শুরু থেকে, বাংলায় বুঝিয়ে। সম্পূর্ণ ফ্রি।</p>
+          <CourseProvider levels={levels}>
+            <Nav />
+            <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+              <ChapterRail />
+              <div className="flex min-h-[calc(100dvh-4.1rem)] min-w-0 flex-col">
+                <GuestBanner />
+                <ChapterTabs />
+                <SectionBar />
+                <Main>{children}</Main>
+                <Footer />
               </div>
-              <nav aria-label="কোর্স" className="grid content-start gap-2">
-                <Link href="/levels" className="mb-1 font-bold text-ink hover:text-brand">
-                  📖 কোর্স
-                </Link>
-                {COURSE.map((l) => (
-                  <Link key={l.href} href={l.href} className="text-muted hover:text-brand">
-                    {l.title}
-                  </Link>
-                ))}
-              </nav>
-              <nav aria-label="দক্ষতা" className="grid content-start gap-2">
-                <Link href="/skill" className="mb-1 font-bold text-ink hover:text-brand">
-                  🧩 দক্ষতা
-                </Link>
-                {SKILLS.map((s) => (
-                  <Link key={s.id} href={s.href} className="text-muted hover:text-brand">
-                    {s.icon} {s.label}
-                  </Link>
-                ))}
-              </nav>
-              <nav aria-label="সাহায্য" className="grid content-start gap-2">
-                <span className="mb-1 font-bold text-ink">🙋 সাহায্য</span>
-                <Link href="/guide" className="text-muted hover:text-brand">
-                  সাইট কীভাবে ব্যবহার করবেন
-                </Link>
-                <Link href="/session" className="text-muted hover:text-brand">
-                  আজকের সেশন
-                </Link>
-                <Link href="/dashboard" className="text-muted hover:text-brand">
-                  আমার অগ্রগতি
-                </Link>
-                <Link href="/learn#faq" className="text-muted hover:text-brand">
-                  প্রশ্ন ও উত্তর
-                </Link>
-              </nav>
             </div>
-            <div className="border-t border-line">
-              <p className="bn mx-auto max-w-6xl px-4 py-4 text-xs text-muted lg:px-8">English45 · ভুল করুন, জোরে বলুন, রোজ ফিরে আসুন।</p>
-            </div>
-          </footer>
+            <MobileTabBar />
+            <GoalWatcher />
+            <SessionBar />
+            <PwaSetup />
+          </CourseProvider>
         </LearnerProvider>
       </body>
     </html>

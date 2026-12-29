@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { bnNum } from "@/lib/bn";
+import { bnNum as bn } from "@/lib/bn";
 import type { Word } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
+import { Choices } from "./Controls";
+import { Icon } from "./Icon";
+import { Verdict } from "./Sheet";
 import { SpeakButton, speak } from "./SpeakButton";
 
 function shuffle<T>(list: T[]): T[] {
@@ -24,19 +27,17 @@ const isProgress = (v: unknown): v is Progress =>
 const isMode = (v: unknown): v is Mode => v === "bn-en" || v === "en-bn";
 
 /**
- * Flashcards with a simple "learned / again" loop: a card you miss goes to the
- * back of the deck, a card you know leaves it. Ends when the deck is empty.
+ * Cards to turn over: a card that was missed goes to the back of the pile, a
+ * card that was known leaves it. The end is when the pile is empty.
  */
-export function Flashcards({ words, title, onFinish }: { words: Word[]; title?: string; onFinish?: () => void }) {
+export function Flashcards({ words, title = "কার্ড", examples = {}, onFinish }: { words: Word[]; title?: string; examples?: Record<string, string>; onFinish?: () => void }) {
   // The deck's identity is its words, so each word list keeps its own place across reloads.
   const deckKey = `cards.${words.length}.${words[0]?.en ?? ""}.${words.at(-1)?.en ?? ""}`;
-  const [progress, setProgress, clearProgress] = useStoredState<Progress>(
-    deckKey,
-    { left: words.map((w) => w.en), known: 0, misses: 0 },
-    isProgress
-  );
+  const [progress, setProgress, clearProgress] = useStoredState<Progress>(deckKey, { left: words.map((w) => w.en), known: 0, misses: 0 }, isProgress);
   const [mode, setMode] = useStoredState<Mode>("cards.mode", "bn-en", isMode);
   const [flipped, setFlipped] = useState(false);
+  /** Each card is a new one, so that it doesn't turn back in sight with the next word on it. */
+  const [nth, setNth] = useState(0);
 
   if (words.length === 0) return null;
 
@@ -53,6 +54,7 @@ export function Flashcards({ words, title, onFinish }: { words: Word[]; title?: 
 
   function answer(gotIt: boolean) {
     setFlipped(false);
+    setNth(nth + 1);
     const left = deck.map((w) => w.en);
     if (gotIt) {
       setProgress({ left: left.slice(1), known: known + 1, misses });
@@ -62,90 +64,99 @@ export function Flashcards({ words, title, onFinish }: { words: Word[]; title?: 
 
   function flip() {
     if (!flipped && mode === "bn-en") speak(card.en);
-    setFlipped((f) => !f);
+    setFlipped(!flipped);
   }
 
-  const front = mode === "bn-en" ? card?.bn : card?.en;
-  const back = mode === "bn-en" ? card?.en : card?.bn;
+  const example = card ? examples[card.en] : undefined;
+  const english = card ? (
+    <>
+      <span className={`ruled w-full px-4 font-bold ${card.en.length > 16 ? "text-2xl" : "text-[2.25rem]"}`}>{card.en}</span>
+      {example ? <span className="mt-3 block px-5 leading-snug text-muted">{example}</span> : null}
+    </>
+  ) : null;
+  const bangla = card ? <span className={`px-5 leading-snug font-bold ${card.bn.length > 24 ? "text-2xl" : "text-3xl"}`}>{card.bn}</span> : null;
+  const side = "flip-side flex flex-col items-center justify-center rounded-2xl border-[1.5px] border-ink text-center";
 
   return (
-    <div className="card">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{title ?? "Flashcards"}</h3>
-        <div className="flex items-center gap-1 rounded-xl bg-paper p-1 text-sm">
-          {(
-            [
-              ["bn-en", "বাংলা → English"],
-              ["en-bn", "English → বাংলা"],
-            ] as const
-          ).map(([m, label]) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => {
-                setMode(m);
-                setFlipped(false);
-              }}
-              className={`rounded-lg px-3 py-1 ${mode === m ? "bg-white font-semibold shadow-sm" : "text-muted"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-xl sm:text-2xl">{title}</h2>
+        {card ? (
+          <span className="text-sm font-bold">
+            {bn(known)}/{bn(words.length)}
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={known} aria-label="কতগুলো পেরেছেন">
+        <div className="h-full bg-ink transition-[width] duration-300" style={{ width: `${(known / words.length) * 100}%` }} />
       </div>
 
       {card ? (
         <>
-          <button
-            type="button"
-            onClick={flip}
-            className="flex min-h-44 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand/30 bg-brand-soft/40 p-6 text-center transition hover:border-brand/60"
-            aria-live="polite"
-          >
-            <span className={`text-3xl font-bold sm:text-4xl ${mode === "bn-en" ? "bn" : ""}`}>{front}</span>
-            {flipped ? (
-              <span className="mt-4 text-2xl font-semibold text-brand">{back}</span>
-            ) : (
-              <span className="mt-4 text-sm text-muted">
-                {mode === "bn-en" ? "মনে মনে ইংরেজিটা বলুন, তারপর কার্ডে চাপ দিন" : "অর্থ মনে করুন, তারপর কার্ডে চাপ দিন"}
+          <button type="button" key={nth} onClick={flip} className={`flip mt-4 block w-full animate-slide ${flipped ? "flipped" : ""}`} aria-live="polite" aria-label={flipped ? `${card.en}, ${card.bn}` : `${mode === "bn-en" ? card.bn : card.en}, উল্টাতে চাপ দিন`}>
+            <span className="flip-inner block h-52">
+              <span className={`${side} bg-white`}>
+                {mode === "bn-en" ? bangla : english}
+                <span className="absolute inset-x-0 bottom-3 text-sm text-muted">{mode === "bn-en" ? "ইংরেজিটা জোরে বলুন, তারপর উল্টান" : "মানেটা বলুন, তারপর উল্টান"}</span>
               </span>
-            )}
+              <span className={`${side} flip-back bg-white`}>{mode === "bn-en" ? english : bangla}</span>
+            </span>
           </button>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1">
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {flipped ? (
+              <>
+                <button type="button" className="btn-ghost" onClick={() => answer(false)}>
+                  <Icon name="repeat" />
+                  আবার দেখব
+                </button>
+                <button type="button" className="btn-good" onClick={() => answer(true)}>
+                  <Icon name="check" />
+                  পেরেছি
+                </button>
+              </>
+            ) : (
+              <button type="button" className="btn-primary col-span-2" onClick={flip}>
+                উল্টান
+              </button>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <Choices
+              label="কার্ডের সামনের পাশ"
+              value={mode}
+              onChange={(m) => {
+                setMode(m);
+                setFlipped(false);
+              }}
+              options={[
+                { id: "bn-en", label: "বাংলা আগে" },
+                { id: "en-bn", label: "ইংরেজি আগে" },
+              ]}
+            />
+            <span className="-mr-2 flex">
               <SpeakButton text={card.en} label="শুনুন" />
               <SpeakButton text={card.en} slow label="ধীরে" />
-            </div>
-            <div className="flex gap-2">
-              <button type="button" className="btn-ghost" onClick={() => answer(false)} disabled={!flipped}>
-                আবার দেখব
-              </button>
-              <button type="button" className="btn-primary" onClick={() => answer(true)} disabled={!flipped}>
-                পেরেছি
-              </button>
-            </div>
+            </span>
           </div>
-          <p className="mt-3 text-sm text-muted">
-            বাকি {bnNum(deck.length)}টা · পেরেছেন {bnNum(known)}টা
-          </p>
         </>
       ) : (
-        <div className="rounded-2xl bg-good-soft p-6 text-center">
-          <p className="text-xl font-semibold text-good">সবগুলো শেষ!</p>
-          <p className="mt-1 text-muted">
-            {bnNum(words.length)}টা শব্দ, {bnNum(misses)}বার আবার দেখতে হয়েছে।
+        <div className="mt-4 animate-rise space-y-3">
+          <Verdict ok>সবগুলো শেষ</Verdict>
+          <p>
+            {bn(words.length)}টা শব্দ
+            {misses ? `, তার মধ্যে ${bn(misses)} বার আবার দেখতে হয়েছে।` : ", একটাও আবার দেখতে হয়নি।"}
           </p>
-          <div className="mt-4 flex justify-center gap-2">
-            <button type="button" className="btn-ghost" onClick={() => restart(false)}>
-              আবার শুরু
-            </button>
+          <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary" onClick={() => restart(true)}>
+              <Icon name="shuffle" />
               এলোমেলো করে আবার
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => restart(false)}>
+              আগের ক্রমে আবার
             </button>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

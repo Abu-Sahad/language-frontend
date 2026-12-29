@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { bnNum } from "@/lib/bn";
 import { deletePush, getEngagement, getPushKey, getPushSubs, savePush, testPush } from "@/lib/api";
 import type { StudyTime } from "@/lib/types";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
 // The site as an app: a service worker for daily reminders (web push from our
@@ -127,7 +128,7 @@ export function ReminderCard() {
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        setMessage({ ok: false, text: "নোটিফিকেশনের অনুমতি দেওয়া হয়নি। ব্রাউজারের ঠিকানা-বারের 🔒 থেকে Notifications → Allow করুন।" });
+        setMessage({ ok: false, text: "নোটিফিকেশনের অনুমতি দেওয়া হয়নি। ব্রাউজারের ঠিকানার বাঁ পাশের চিহ্নে চাপ দিয়ে Notifications চালু করুন।" });
         return;
       }
       const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
@@ -175,17 +176,14 @@ export function ReminderCard() {
   }
 
   return (
-    <section id="reminders" className="card scroll-mt-24 space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">🔔 রোজ পড়ার রিমাইন্ডার</h2>
-        {current ? <span className="chip bg-good-soft text-good">চালু · প্রতিদিন {bnTime(current.remindAt)}</span> : null}
-      </div>
-      <p className="bn text-sm text-muted">
-        যে সময় বেছে নেবেন, সেদিন তখনো না পড়ে থাকলে একটা নোটিফিকেশন আসবে: streak, বাকি রিভিশন আর ভুলের খাতার কথা মনে করিয়ে। সাইট বন্ধ থাকলেও আসবে, শুধু ব্রাউজার আর এই কম্পিউটারের সার্ভার চালু থাকতে হবে।
-      </p>
+    <section id="reminders" className="scroll-mt-24 space-y-3" aria-labelledby="remind-h">
+      <h2 id="remind-h" className="text-xl">
+        রোজ মনে করিয়ে দেব?
+      </h2>
+      <p className="max-w-2xl">কোনো দিন তখনো না পড়ে থাকলে ফোনে বা কম্পিউটারে একটা নোটিফিকেশন আসবে।{current ? ` এখন চালু আছে, প্রতিদিন ${bnTime(current.remindAt)}।` : ""}</p>
 
       {!supported ? (
-        <p className="bn rounded-xl bg-warn-soft p-3 text-sm text-warn">
+        <p className="text-muted">
           এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome, Edge বা Firefox ব্যবহার করুন (iPhone-এ আগে Safari থেকে &quot;Add to Home Screen&quot; করতে হয়)।
         </p>
       ) : (
@@ -196,12 +194,12 @@ export function ReminderCard() {
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="mt-1 block rounded-xl border border-line bg-white px-3 py-2"
+              className="field mt-1 block"
               disabled={busy}
             />
           </label>
           <button type="button" className="btn-primary" onClick={() => void turnOn()} disabled={busy || !checked}>
-            {current ? (current.remindAt === time ? "✓ চালু আছে" : "সময় বদলান") : "🔔 রিমাইন্ডার চালু করুন"}
+            {current ? (current.remindAt === time ? "চালু আছে" : "সময় বদলান") : "চালু করি"}
           </button>
           {current ? (
             <>
@@ -216,28 +214,29 @@ export function ReminderCard() {
         </div>
       )}
       {supported && learned?.suggested && learned.typical && learned.sure !== "low" && time !== learned.suggested ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-violet-soft p-3">
-          <p className="bn min-w-0 flex-1 text-sm">
-            🧠 গত কয়েক সপ্তাহে আপনি সাধারণত {bnTime(learned.typical)}-এর দিকে পড়া শুরু করেন ({bnNum(learned.share ?? 0)}% দিন)। তার একটু আগে, {bnTime(learned.suggested)}-এ মনে করালে সবচেয়ে কাজে দেবে।
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1">
+            গত কয়েক সপ্তাহে আপনি সাধারণত {bnTime(learned.typical)}-এর দিকে পড়া শুরু করেন ({bnNum(learned.share ?? 0)}% দিন)। তার একটু আগে, {bnTime(learned.suggested)}-এ মনে করালে সবচেয়ে কাজে দেবে।
           </p>
-          <button type="button" className="btn-ghost text-sm" onClick={() => setTime(learned.suggested!)} disabled={busy}>
+          <button type="button" className="btn-ghost" onClick={() => setTime(learned.suggested!)} disabled={busy}>
             এই সময় বেছে নিন
           </button>
         </div>
       ) : null}
-      {message ? <p className={`bn text-sm ${message.ok ? "text-good" : "text-bad"}`}>{message.text}</p> : null}
+      {message ? <p className={`font-bold ${message.ok ? "text-good" : "text-bad"}`}>{message.text}</p> : null}
 
       {installed ? (
-        <p className="bn text-sm text-good">📲 অ্যাপ হিসেবে চলছে।</p>
+        null
       ) : canInstall ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-soft p-3">
-          <p className="bn min-w-0 flex-1 text-sm">হোম স্ক্রিনে আইকন রাখুন: এক চাপে খুলবে, অ্যাপের মতো পুরো স্ক্রিনে।</p>
-          <button type="button" className="btn-primary" onClick={() => void install()}>
-            📲 অ্যাপ হিসেবে ইনস্টল
+        <div className="flex flex-wrap items-center gap-3">
+          <p>হোম স্ক্রিনে আইকন রাখলে এক চাপে খুলবে, অ্যাপের মতো।</p>
+          <button type="button" className="btn-ghost" onClick={() => void install()}>
+            <Icon name="download" />
+            অ্যাপ হিসেবে রাখি
           </button>
         </div>
       ) : (
-        <p className="bn text-xs text-muted">ফোনে অ্যাপের মতো রাখতে: ব্রাউজারের মেনু (⋮) থেকে &quot;Install app&quot; বা &quot;Add to Home screen&quot;।</p>
+        <p className="text-sm text-muted">ফোনে অ্যাপের মতো রাখতে: ব্রাউজারের মেনু থেকে &quot;Install app&quot; বা &quot;Add to Home screen&quot;।</p>
       )}
     </section>
   );

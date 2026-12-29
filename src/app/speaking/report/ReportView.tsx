@@ -5,40 +5,44 @@
 // pronunciation, then the plan for the next day, and the AI teacher's summary.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Bar } from "@/components/Bar";
+import { Figures } from "@/components/Figures";
+import { Icon } from "@/components/Icon";
 import { useLearner } from "@/components/LearnerProvider";
+import { NeedProfile } from "@/components/NeedProfile";
+import { PageHeader } from "@/components/PageHeader";
 import { SpeakButton } from "@/components/SpeakButton";
 import { getSpeakingReport, makeSpeakingAi } from "@/lib/api";
-import { bnNum } from "@/lib/bn";
+import { bnNum as bn } from "@/lib/bn";
 import type { SpeakingAi, SpeakingReport, SpeakingScores } from "@/lib/types";
 
 const MONTHS = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
 const DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const longDate = (d: string) => {
   const t = new Date(`${d}T00:00:00Z`);
-  return `${bnNum(t.getUTCDate())} ${MONTHS[t.getUTCMonth()]} ${t.getUTCFullYear().toLocaleString("bn-BD", { useGrouping: false })}, ${DAYS[t.getUTCDay()]}`;
+  return `${bn(t.getUTCDate())} ${MONTHS[t.getUTCMonth()]}, ${DAYS[t.getUTCDay()]}`;
 };
 const PARTS: { id: keyof SpeakingScores; label: string }[] = [
   { id: "grammar", label: "ব্যাকরণ" },
   { id: "fluency", label: "সাবলীলতা" },
   { id: "complexity", label: "বাক্যের দৈর্ঘ্য" },
-  { id: "vocabulary", label: "শব্দভান্ডার" },
+  { id: "vocabulary", label: "শব্দ" },
   { id: "pronunciation", label: "উচ্চারণ" },
 ];
+const PARENT = { href: "/speaking", label: "কথা বলার অগ্রগতি" };
 
 export function ReportView({ date }: { date?: string }) {
   const { user, loading } = useLearner();
-  if (loading) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
   if (!user)
     return (
-      <div className="card mx-auto max-w-xl text-center">
-        <h1 className="text-2xl font-bold">রিপোর্ট দেখতে প্রোফাইল খুলুন</h1>
-        <Link href="/" className="btn-primary mt-4">
-          হোম পাতায় যান
-        </Link>
-      </div>
+      <>
+        <PageHeader path="/speaking/report" parent={PARENT} title="দিনের রিপোর্ট" />
+        <NeedProfile why="রিপোর্ট তৈরি হয় আপনার নিজের কথা থেকে।" />
+      </>
     );
-  return <Report userId={user.id} date={date} />;
+  return <Report key={`${user.id}|${date ?? ""}`} userId={user.id} date={date} />;
 }
 
 function Report({ userId, date }: { userId: string; date?: string }) {
@@ -55,52 +59,47 @@ function Report({ userId, date }: { userId: string; date?: string }) {
     };
   }, [userId, date]);
 
-  if (error) return <p className="card text-bad">{error}</p>;
-  if (!r) return <div className="card h-96 animate-pulse" aria-busy="true" />;
+  if (error) return <p className="text-bad">{error}</p>;
+  if (!r) return <div className="h-96 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
   return (
-    <article className="print-report mx-auto max-w-4xl space-y-5">
-      <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Link href="/speaking" className="text-sm text-brand hover:underline">
-          ← Speaking পরিসংখ্যান
-        </Link>
-        <div className="flex flex-wrap gap-2">
+    <article className="print-report">
+      <PageHeader
+        path="/speaking/report"
+        line={r.empty}
+        parent={PARENT}
+        title={longDate(r.date)}
+        intro={r.isToday ? "আজ এ পর্যন্ত যা বলেছেন, তার হিসাব। আরও বললে আরও ভরবে।" : "এই দিনে যা বলেছেন তার হিসাব, আর পরের দিনে কী করবেন।"}
+      >
+        <div className="no-print mt-4 flex flex-wrap gap-2">
           {r.nav.prev ? (
-            <Link href={`/speaking/report?date=${r.nav.prev}`} className="btn-ghost px-3 py-1.5 text-sm">
-              ← আগের দিন
+            <Link href={`/speaking/report?date=${r.nav.prev}`} className="btn-ghost">
+              <Icon name="arrow-left" />
+              আগের দিন
             </Link>
           ) : null}
           {r.nav.next ? (
-            <Link href={`/speaking/report?date=${r.nav.next}`} className="btn-ghost px-3 py-1.5 text-sm">
-              পরের দিন →
+            <Link href={`/speaking/report?date=${r.nav.next}`} className="btn-ghost">
+              পরের দিন
+              <Icon name="arrow-right" />
             </Link>
           ) : null}
           {!r.empty ? (
-            <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => window.print()}>
-              🖨️ প্রিন্ট / PDF
+            <button type="button" className="btn-ghost" onClick={() => window.print()}>
+              <Icon name="print" />
+              প্রিন্ট বা PDF
             </button>
           ) : null}
         </div>
-      </div>
-
-      <header className="card">
-        <p className="text-sm font-semibold text-brand">🎙️ Speaking রিপোর্ট</p>
-        <h1 className="text-2xl font-bold sm:text-3xl">{longDate(r.date)}</h1>
-        <p className="mt-1 text-muted">{r.isToday ? "আজ এ পর্যন্ত যা বলেছেন তার বিশ্লেষণ (দিন শেষে আরও পূর্ণ হবে)।" : "এই দিনে আপনি যা বলেছেন তার বিশ্লেষণ, আর পরের দিনের উন্নতির পরিকল্পনা।"}</p>
-      </header>
-
+      </PageHeader>
       {r.empty ? (
-        <div className="card text-center">
-          <p className="text-muted">এই দিনে কোনো কথা বলা হয়নি।</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <Link href="/teacher" className="btn-primary">
-              👩‍🏫 ক্লাসে কথা বলুন
-            </Link>
-            <Link href="/partner" className="btn-ghost">
-              📞 পার্টনারের সাথে কথা
-            </Link>
-          </div>
-        </div>
+        <section>
+          <h2 className="text-xl">এই দিনে কোনো কথা বলা হয়নি</h2>
+          <Link href="/partner" className="btn-primary mt-3">
+            <Icon name="phone" />
+            পার্টনারের সাথে কথা
+          </Link>
+        </section>
       ) : (
         <Full r={r} userId={userId} />
       )}
@@ -110,81 +109,83 @@ function Report({ userId, date }: { userId: string; date?: string }) {
 
 type Full = Extract<SpeakingReport, { empty: false }>;
 
-const dash = (n: number | null | undefined) => (n == null ? "—" : bnNum(n));
-
-function Delta({ now, then, unit = "", better = "up" }: { now: number | null; then: number | null | undefined; unit?: string; better?: "up" | "down" }) {
+function Change({ now, then, unit = "", better = "up" }: { now: number | null; then: number | null | undefined; unit?: string; better?: "up" | "down" }) {
   if (now == null || then == null) return null;
   const d = Math.round((now - then) * 10) / 10;
-  if (Math.abs(d) < 0.5) return <span className="text-xs text-muted">→ আগের মতো</span>;
-  const good = better === "up" ? d > 0 : d < 0;
+  if (Math.abs(d) < 0.5) return "আগের দিনের মতোই";
   return (
-    <span className={`text-xs font-medium ${good ? "text-good" : "text-bad"}`}>
-      {d > 0 ? "▲" : "▼"} {bnNum(Math.abs(d))}
-      {unit} {good ? "ভালো" : "কম"}
+    <span className={(better === "up" ? d > 0 : d < 0) ? "text-good" : "text-bad"}>
+      আগের দিনের চেয়ে {d > 0 ? "+" : "−"}
+      {bn(Math.abs(d))}
+      {unit}
     </span>
   );
 }
 
-function Num({ label, value, children }: { label: string; value: string | number; children?: React.ReactNode }) {
+function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl bg-paper p-3">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="text-xl font-bold text-ink">{typeof value === "number" ? bnNum(value) : value}</p>
+    <section aria-labelledby={id} className="break-inside-avoid-page">
+      <h2 id={id} className="text-2xl">
+        {title}
+      </h2>
       {children}
-    </div>
+    </section>
+  );
+}
+
+/** A sentence as said, and as it should be. */
+function Fixed({ said, right }: { said: string; right: string | null }) {
+  return (
+    <>
+      <p className="flex items-start gap-2 leading-snug text-muted">
+        <Icon name="close" className="mt-0.5 text-bad" />
+        <span className="line-through decoration-bad decoration-2">{said}</span>
+      </p>
+      {right ? (
+        <p className="mt-1 flex items-start gap-2 leading-snug font-bold">
+          <Icon name="check" className="mt-0.5 text-good" />
+          <span className="flex-1">{right}</span>
+          {right.endsWith("…") ? null : <SpeakButton text={right} className="no-print -my-1.5" />}
+        </p>
+      ) : null}
+    </>
   );
 }
 
 function Full({ r, userId }: { r: Full; userId: string }) {
   const { m, s, prev, avg7 } = r;
+  const v = (x: number | null | undefined, unit = "") => (x == null ? "–" : bn(x) + unit);
   return (
-    <>
-      <section className="card space-y-4" aria-labelledby="sum-h">
-        <h2 id="sum-h" className="text-lg font-semibold">
-          এক নজরে
-        </h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Num label="Speaking স্কোর (১০০-তে)" value={s.overall ?? "—"}>
-            <Delta now={s.overall} then={prev?.s.overall} />
-          </Num>
-          <Num label="আনুমানিক লেভেল" value={r.level?.level ?? "—"} />
-          <Num label="ইংরেজিতে উত্তর" value={m.turns}>
-            <span className="text-xs text-muted">{bnNum(m.spoken)} মুখে · {bnNum(m.words)} শব্দ</span>
-          </Num>
-          <Num label="নির্ভুল উত্তর" value={m.accuracy != null ? `${bnNum(m.accuracy)}%` : "—"}>
-            <Delta now={m.accuracy} then={prev?.m.accuracy} unit="%" />
-          </Num>
-          <Num label="গড় উত্তর" value={m.mlu != null ? `${bnNum(m.mlu)} শব্দ` : "—"}>
-            <Delta now={m.mlu} then={prev?.m.mlu} />
-          </Num>
-          <Num label="ভুল / ১০০ শব্দ" value={m.errPer100 ?? "—"}>
-            <Delta now={m.errPer100} then={prev?.m.errPer100} better="down" />
-          </Num>
-          <Num label="কথার গতি" value={m.voice.wpm != null ? `${bnNum(m.voice.wpm)}/মি.` : "—"}>
-            <Delta now={m.voice.wpm} then={prev?.m.voice.wpm} />
-          </Num>
-          <Num label="মুখে বলেছেন" value={`${bnNum(m.voice.minutes)} মি.`} />
-        </div>
-        <div>
-          <p className="text-sm font-semibold">স্কোরের ভাগ</p>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-5">
-            {PARTS.filter((p) => s[p.id] != null).map((p) => (
-              <li key={p.id} className="text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted">{p.label}</span>
-                  <b>{bnNum(s[p.id] ?? 0)}</b>
-                </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div className="h-full rounded-r bg-brand" style={{ width: `${s[p.id]}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <div className="space-y-12">
+      <section aria-label="এক নজরে">
+        <Figures
+          label="এক নজরে"
+          cols="grid-cols-2 sm:grid-cols-4"
+          items={[
+            { label: "স্কোর, ১০০-তে", value: v(s.overall), sub: <Change now={s.overall} then={prev?.s.overall} /> },
+            { label: "আনুমানিক লেভেল", value: r.level?.level ?? "–" },
+            { label: "ইংরেজিতে উত্তর", value: bn(m.turns), sub: `${bn(m.spoken)}টা মুখে, ${bn(m.words)} শব্দ` },
+            { label: "নির্ভুল উত্তর", value: v(m.accuracy, "%"), sub: <Change now={m.accuracy} then={prev?.m.accuracy} unit="%" /> },
+            { label: "উত্তরে গড়ে", value: v(m.mlu, " শব্দ"), sub: <Change now={m.mlu} then={prev?.m.mlu} /> },
+            { label: "১০০ শব্দে ভুল", value: v(m.errPer100), sub: <Change now={m.errPer100} then={prev?.m.errPer100} better="down" /> },
+            { label: "মিনিটে শব্দ", value: v(m.voice.wpm), sub: <Change now={m.voice.wpm} then={prev?.m.voice.wpm} /> },
+            { label: "মুখে বলেছেন", value: `${bn(m.voice.minutes)} মিনিট` },
+          ]}
+        />
+        <ul className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-5">
+          {PARTS.filter((p) => s[p.id] != null).map((p) => (
+            <li key={p.id} className="text-sm">
+              <p className="flex justify-between">
+                {p.label}
+                <b>{bn(s[p.id] ?? 0)}</b>
+              </p>
+              <Bar value={(s[p.id] ?? 0) / 100} label={p.label} fill="bg-flag" className="mt-1 h-2.5" />
+            </li>
+          ))}
+        </ul>
         {avg7 ? (
-          <p className="text-sm text-muted">
-            আগের ৭ দিনের গড়: স্কোর {dash(avg7.overall)}, নির্ভুল {dash(avg7.accuracy)}%, গড় উত্তর {dash(avg7.mlu)} শব্দ
-            {avg7.wpm ? `, গতি ${bnNum(avg7.wpm)}/মি.` : ""}।
+          <p className="mt-3 text-sm text-muted">
+            আগের সাত দিনের গড়: স্কোর {v(avg7.overall)}, নির্ভুল {v(avg7.accuracy, "%")}, উত্তরে {v(avg7.mlu)} শব্দ।
           </p>
         ) : null}
       </section>
@@ -192,268 +193,183 @@ function Full({ r, userId }: { r: Full; userId: string }) {
       <AiPart r={r} userId={userId} />
 
       {r.wins.length || r.best.length ? (
-        <section className="card" aria-labelledby="wins-h">
-          <h2 id="wins-h" className="text-lg font-semibold">
-            ✅ যা ভালো হয়েছে
-          </h2>
+        <Part id="wins-h" title="যা ভালো হয়েছে">
           {r.wins.length ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5">
+            <ul className="mt-2 space-y-1">
               {r.wins.map((w) => (
-                <li key={w}>{w}</li>
+                <li key={w} className="flex gap-2">
+                  <Icon name="check" className="mt-1 text-good" />
+                  {w}
+                </li>
               ))}
             </ul>
           ) : null}
           {r.best.length ? (
-            <div className="mt-3">
-              <p className="text-sm text-muted">আজকের সেরা (নির্ভুল) বাক্যগুলো:</p>
-              <ul className="mt-1 space-y-1">
-                {r.best.map((b) => (
-                  <li key={b} className="flex items-center gap-2 rounded-lg bg-good-soft px-3 py-1.5 text-sm">
-                    <span aria-hidden>✓</span> <span className="flex-1">{b}</span>
-                    <SpeakButton text={b} className="no-print" />
-                  </li>
-                ))}
-              </ul>
+            <div className="mt-3 max-w-2xl overflow-hidden rounded-xl border-[1.5px] border-ink">
+              {r.best.map((b) => (
+                <p key={b} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-1.5 text-lg font-bold last:border-0">
+                  {b}
+                  <SpeakButton text={b} className="no-print" />
+                </p>
+              ))}
             </div>
           ) : null}
-        </section>
+        </Part>
       ) : null}
 
-      <section className="card" aria-labelledby="wrong-h">
-        <h2 id="wrong-h" className="text-lg font-semibold">
-          ❌ কী ভুল হয়েছে
-        </h2>
+      <Part id="wrong-h" title="যেখানে ভুল হয়েছে">
         {r.mistakes.length ? (
-          <div className="mt-3 space-y-4">
+          <div className="mt-3 border-t-[1.5px] border-ink">
             {r.mistakes.map((c) => (
-              <div key={c.id} className="rounded-xl border border-line p-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-semibold">{c.label}</h3>
-                  <span className="chip">{c.count}বার</span>
+              <div key={c.id} className="grid gap-x-10 gap-y-3 border-b-[1.5px] border-ink py-4 md:grid-cols-[1fr_1.4fr]">
+                <div>
+                  <h3 className="text-lg">
+                    {c.label} <span className="font-normal text-muted">{bn(c.count)} বার</span>
+                  </h3>
+                  <p className="mt-0.5">{c.ruleBn}</p>
+                  <Link href={`/grammar/${c.grammar}`} className="link no-print">
+                    পাঠটা পড়ুন
+                  </Link>
                 </div>
-                <p className="mt-1 text-sm text-muted">{c.ruleBn}</p>
-                <ul className="mt-3 space-y-2">
+                <ul className="space-y-4">
                   {c.examples.map((e, i) => (
-                    <li key={i} className="rounded-lg bg-paper p-3 text-sm">
-                      <p>
-                        <span className="mr-1 text-bad" aria-label="আপনি বলেছেন">
-                          ✗
-                        </span>
-                        <span className="text-muted line-through decoration-bad/50">{e.said}</span>
-                      </p>
-                      {e.corrected ? (
-                        <p className="mt-0.5 flex items-center gap-2">
-                          <span className="text-good" aria-label="ঠিক">
-                            ✓
-                          </span>
-                          <span className="font-medium">{e.corrected}</span>
-                          <SpeakButton text={e.corrected} className="no-print" />
-                        </p>
-                      ) : null}
-                      {e.words.length ? (
-                        <p className="mt-1 text-xs text-muted">
-                          বদল:{" "}
-                          {e.words.map((w, k) => (
-                            <span key={k} className="mr-2">
-                              {w.said ? <s>{w.said}</s> : <i>(ছিল না)</i>} → <b className="text-ink">{w.fixed || "(বাদ)"}</b>
-                            </span>
-                          ))}
-                        </p>
-                      ) : null}
-                      {e.tip ? <p className="mt-1 text-xs text-muted">💡 {e.tip}</p> : null}
-                      <p className="mt-1 text-xs text-muted">{e.source}</p>
+                    <li key={i}>
+                      <Fixed said={e.said} right={e.corrected} />
+                      {e.tip ? <p className="mt-1 pl-7 text-sm">{e.tip}</p> : null}
                     </li>
                   ))}
                 </ul>
-                <Link href={`/grammar/${c.grammar}`} className="no-print mt-2 inline-block text-sm text-brand hover:underline">
-                  নিয়মটা বিস্তারিত দেখুন →
-                </Link>
               </div>
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-muted">{m.judged
-              ? "এই দিনে AI কোনো ভুল ধরেনি। দারুণ! 🎉"
+          <p className="mt-1">
+            {m.judged
+              ? "এই দিনে কোনো ভুল ধরা পড়েনি। দারুণ!"
               : m.turns
-                ? "এই দিনের উত্তরগুলো যাচাই হয়নি (যেমন লেভেল পরীক্ষা)।"
-                : "এই দিনে শিক্ষক, পার্টনার বা চ্যাটবটের সাথে ইংরেজিতে কোনো উত্তর নেই — শুধু মাইকে অনুশীলন। ভুল ধরতে AI-এর সাথে কথা বলুন।"}</p>
+                ? "এই দিনের উত্তরগুলো যাচাই হয়নি, যেমন লেভেল চেকের উত্তর।"
+                : "এই দিনে শুধু মাইকে অনুশীলন হয়েছে। ভুল ধরতে শিক্ষক বা পার্টনারের সাথে কথা বলুন।"}
+          </p>
         )}
-      </section>
+      </Part>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <div className="card" aria-labelledby="flu-h">
-          <h2 id="flu-h" className="text-lg font-semibold">
-            🗣️ সাবলীলতা
-          </h2>
+      <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+        <Part id="flu-h" title="কতটা সাবলীল">
           {r.fluency.wpm != null || r.fluency.pausesPerMin != null ? (
             <>
-              <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                <div>
-                  <dt className="text-muted">গতি</dt>
-                  <dd className="font-semibold">{r.fluency.wpm ?? "—"} শব্দ/মিনিট</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">থামা</dt>
-                  <dd className="font-semibold">{r.fluency.pausesPerMin ?? "—"} বার/মিনিট</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">লম্বা থামা (১.৫ সে.+)</dt>
-                  <dd className="font-semibold">{bnNum(r.fluency.longPauses)}টা</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">um / একই শব্দ দুবার</dt>
-                  <dd className="font-semibold">{r.fluency.fillersPer100 ?? "—"} / ১০০ শব্দ</dd>
-                </div>
-              </dl>
-              {r.fluency.pausesAfter.length ? (
-                <p className="mt-2 text-sm">
-                  যে শব্দের পরে থেমেছেন: {r.fluency.pausesAfter.map((p) => `“${p.word}” (${p.count})`).join(", ")}
-                </p>
-              ) : null}
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
-                {r.fluency.notes.map((n) => (
-                  <li key={n}>{n}</li>
+              <dl className="mt-2 border-t-[1.5px] border-ink">
+                {[
+                  ["গতি", `মিনিটে ${v(r.fluency.wpm)} শব্দ`],
+                  ["থামা", `মিনিটে ${v(r.fluency.pausesPerMin)} বার`],
+                  ["লম্বা থামা, দেড় সেকেন্ডের বেশি", `${bn(r.fluency.longPauses)}টা`],
+                  ["um বা একই শব্দ দুবার", `১০০ শব্দে ${v(r.fluency.fillersPer100)}`],
+                ].map(([t, d]) => (
+                  <div key={t} className="flex justify-between gap-4 border-b-[1.5px] border-line py-1.5">
+                    <dt>{t}</dt>
+                    <dd className="font-bold">{d}</dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
+              {r.fluency.pausesAfter.length ? <p className="mt-2">এই শব্দগুলোর পরে থেমেছেন: {r.fluency.pausesAfter.map((p) => p.word).join(", ")}</p> : null}
+              {r.fluency.notes.map((n) => (
+                <p key={n} className="mt-1 text-muted">
+                  {n}
+                </p>
+              ))}
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted">এই দিনে মাইকে বলা হয়নি, বা গতি মাপার মতো যথেষ্ট কথা ছিল না। কথা মুখে বললে গতি আর থামা মাপা যাবে।</p>
+            <p className="mt-1">গতি আর থামা মাপতে হলে মাইকে বলতে হবে। এই দিনে মুখে বলা কথা যথেষ্ট ছিল না।</p>
           )}
-        </div>
-        <div className="card" aria-labelledby="voc-h">
-          <h2 id="voc-h" className="text-lg font-semibold">
-            📚 শব্দ, tense ও উচ্চারণ
-          </h2>
-          <div className="mt-2 space-y-2 text-sm">
-            {m.courseWords.length ? (
-              <p>
-                <span className="text-muted">কোর্সের যে শব্দগুলো নিজে বলেছেন: </span>
-                {m.courseWords.slice(0, 15).join(", ")}
-              </p>
-            ) : null}
+        </Part>
+        <Part id="voc-h" title="শব্দ, tense, উচ্চারণ">
+          <div className="mt-2 space-y-2.5">
+            {m.courseWords.length ? <p>কোর্সের যে শব্দগুলো নিজে বলেছেন: {m.courseWords.slice(0, 15).join(", ")}</p> : null}
             {m.overused.map((o) => (
               <p key={o.word}>
-                “{o.word}” {bnNum(o.count)}বার বলেছেন — এর বদলে চেষ্টা করুন: <b>{o.try.join(", ")}</b>
+                “{o.word}” বলেছেন {bn(o.count)} বার। এর বদলে: <b>{o.try.join(", ")}</b>
               </p>
             ))}
-            <div>
-              <p className="text-muted">এই দিনে বলা tense:</p>
-              <ul className="mt-1 flex flex-wrap gap-1.5">
-                {r.tenses.map((t) => (
-                  <li key={t.id} className={`chip ${t.count ? "" : "opacity-60"}`}>
-                    {t.count ? "✓" : "○"} {t.name}
-                    {t.count ? ` ×${bnNum(t.count)}` : ""}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <p>
+              এই দিনে বলা tense: {r.tenses.filter((t) => t.count).map((t) => `${t.name} (${bn(t.count)})`).join(", ") || "একটাও চেনা যায়নি"}
+            </p>
             {r.pron.score != null || r.pron.clarity != null ? (
               <p>
-                <span className="text-muted">উচ্চারণ: </span>
-                {r.pron.score != null ? `যাচাইয়ে ${bnNum(r.pron.score)}/১০০ (${bnNum(r.pron.tries)} বার)` : ""}
-                {r.pron.score != null && r.pron.clarity != null ? " · " : ""}
-                {r.pron.clarity != null ? `AI শোনার স্পষ্টতা ${bnNum(r.pron.clarity)}/১০০` : ""}
-                {r.pron.wrongWords.length ? (
-                  <>
-                    <br />
-                    <span className="text-muted">ঠিক আসেনি: </span>
-                    {r.pron.wrongWords.join(", ")}
-                  </>
-                ) : null}
+                উচ্চারণ ১০০-তে {bn(r.pron.score ?? r.pron.clarity ?? 0)}।{r.pron.wrongWords.length ? ` ঠিক আসেনি: ${r.pron.wrongWords.join(", ")}` : ""}
               </p>
             ) : null}
           </div>
-        </div>
-      </section>
+        </Part>
+      </div>
 
       <Plan r={r} />
-    </>
+    </div>
   );
 }
 
 function Plan({ r }: { r: Full }) {
   const p = r.plan;
+  const goals = [
+    `অন্তত ${bn(p.targets.answers)}টা উত্তর ইংরেজিতে`,
+    p.targets.accuracy != null ? `নির্ভুল উত্তর ${bn(p.targets.accuracy)}% বা বেশি` : null,
+    p.targets.mlu != null ? `উত্তরে গড়ে ${bn(p.targets.mlu)} শব্দ` : null,
+    p.targets.wpm != null ? `মিনিটে প্রায় ${bn(p.targets.wpm)} শব্দ` : null,
+  ].filter((g): g is string => !!g);
   return (
-    <section className="card border-brand/30" aria-labelledby="plan-h">
-      <p className="text-sm font-semibold text-brand">{longDate(p.forDate)}</p>
-      <h2 id="plan-h" className="text-xl font-bold">
-        🎯 পরের দিনের উন্নতির পরিকল্পনা
-      </h2>
-      <p className="mt-1 text-sm text-muted">শেষ কয়েক দিনের ভুলের হার, কতটা বাড়ছে বা কমছে, আর কথা বলায় কতটা জরুরি — এসব মিলিয়ে বাছাই করা। AI শিক্ষকও পরের ক্লাসে এগুলোতে বেশি জোর দেবেন।</p>
+    <Part id="plan-h" title={`${longDate(p.forDate)}: যা করবেন`}>
       {p.focus.length ? (
-        <ol className="mt-4 space-y-3">
+        <ol className="mt-3 border-t-[1.5px] border-ink">
           {p.focus.map((f, i) => (
-            <li key={f.id} className="rounded-xl border border-line p-4">
-              <h3 className="font-semibold">
-                {bnNum(i + 1)}. {f.label}
-              </h3>
-              <p className="mt-0.5 text-sm text-muted">{f.whyBn}</p>
-              <p className="mt-2 text-sm">{f.ruleBn}</p>
+            <li key={f.id} className="grid gap-x-10 gap-y-3 border-b-[1.5px] border-line py-4 md:grid-cols-[1fr_1.4fr]">
+              <div>
+                <h3 className="text-lg">
+                  {bn(i + 1)}. {f.label}
+                </h3>
+                <p className="text-sm text-muted">{f.whyBn}</p>
+                <p className="mt-1.5">{f.ruleBn}</p>
+                <p className="mt-1.5 font-bold">{f.targetBn}</p>
+                <p className="no-print mt-1 flex flex-wrap gap-x-5">
+                  {f.links.map((l) => (
+                    <Link key={l.href} href={l.href} className="link">
+                      {l.label}
+                    </Link>
+                  ))}
+                </p>
+              </div>
               {f.drills.length ? (
-                <div className="mt-2">
-                  <p className="text-sm font-medium">নিজের বাক্য ঠিক করে ৩ বার জোরে বলুন:</p>
-                  <ul className="mt-1 space-y-1">
+                <div>
+                  <p className="mb-2 text-sm font-bold">ঠিক করা বাক্যগুলো তিনবার জোরে বলুন</p>
+                  <ul className="space-y-3">
                     {f.drills.map((d, k) => (
-                      <li key={k} className="flex flex-wrap items-center gap-2 rounded-lg bg-paper px-3 py-1.5 text-sm">
-                        <span className="text-muted line-through">{d.said}</span>
-                        <span aria-hidden>→</span>
-                        <b>{d.corrected}</b>
-                        {!d.corrected.endsWith("…") ? <SpeakButton text={d.corrected} className="no-print" /> : null}
+                      <li key={k}>
+                        <Fixed said={d.said} right={d.corrected} />
                       </li>
                     ))}
                   </ul>
                 </div>
               ) : null}
-              <p className="mt-2 text-sm">
-                <span className="font-medium">🎯 লক্ষ্য:</span> {f.targetBn}
-              </p>
-              <div className="no-print mt-2 flex flex-wrap gap-2">
-                {f.links.map((l) => (
-                  <Link key={l.href} href={l.href} className="chip hover:border-brand/40 hover:bg-brand-soft">
-                    {l.label} →
-                  </Link>
-                ))}
-              </div>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="mt-3 text-sm">বড় কোনো ভুলের ধারা নেই। পরের দিন বেশি কথা বলুন, লম্বা উত্তর দিন, নতুন শব্দ ব্যবহার করুন।</p>
+        <p className="mt-1">বারবার হওয়া কোনো ভুল নেই। পরের দিন বেশি বলুন, লম্বা উত্তর দিন, নতুন শব্দ ব্যবহার করুন।</p>
       )}
       {p.tenseChallenge ? (
-        <div className="mt-3 rounded-xl bg-violet-soft p-4 text-sm">
-          <p className="font-semibold">⏱️ Tense চ্যালেঞ্জ: {p.tenseChallenge.name}</p>
-          <p className="mt-1">{p.tenseChallenge.textBn}</p>
-          <p className="mt-1 text-muted">গঠন: {p.tenseChallenge.formula}</p>
-          <Link href={p.tenseChallenge.href} className="no-print mt-1 inline-block text-brand hover:underline">
-            অনুশীলন করুন →
+        <div className="mt-5 rounded-xl bg-soft px-4 py-3">
+          <p className="font-bold">এই tense-এ বলে দেখুন: {p.tenseChallenge.name}</p>
+          <p>{p.tenseChallenge.textBn}</p>
+          <p className="text-sm">{p.tenseChallenge.formula}</p>
+          <Link href={p.tenseChallenge.href} className="link no-print">
+            অনুশীলন করি
           </Link>
         </div>
       ) : null}
-      <div className="mt-3 rounded-xl bg-paper p-4 text-sm">
-        <p className="font-semibold">পরের দিনের সংখ্যার লক্ষ্য</p>
-        <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          <li>অন্তত {bnNum(p.targets.answers)}টা উত্তর ইংরেজিতে (ক্লাস + পার্টনার)</li>
-          {p.targets.accuracy != null ? <li>নির্ভুল উত্তর {bnNum(p.targets.accuracy)}% বা বেশি</li> : null}
-          {p.targets.mlu != null ? <li>গড় উত্তর {bnNum(p.targets.mlu)} শব্দ</li> : null}
-          {p.targets.wpm != null ? <li>গতি মিনিটে {bnNum(p.targets.wpm)} শব্দের কাছাকাছি</li> : null}
-        </ul>
-      </div>
-      {p.more.length ? (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium">আরও যা উন্নতি করা যায় ({p.more.length})</summary>
-          <ul className="mt-2 space-y-2">
-            {p.more.map((f) => (
-              <li key={f.id} className="rounded-lg bg-paper p-3">
-                <b>{f.label}</b> — {f.whyBn}
-                <br />
-                <span className="text-muted">{f.ruleBn}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </section>
+      <p className="mt-5 font-bold">লক্ষ্য</p>
+      <ul className="list-disc pl-5">
+        {goals.map((g) => (
+          <li key={g}>{g}</li>
+        ))}
+      </ul>
+    </Part>
   );
 }
 
@@ -475,72 +391,61 @@ function AiPart({ r, userId }: { r: Full; userId: string }) {
   }
 
   if (!ai && !r.aiAvailable) return null;
-  return (
-    <section className="card bg-gradient-to-br from-white to-violet-soft/70" aria-labelledby="ai-h">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 id="ai-h" className="text-lg font-semibold">
-          👩‍🏫 AI শিক্ষকের বিশ্লেষণ
-        </h2>
-        {ai && r.aiAvailable ? (
-          <button type="button" onClick={make} disabled={busy} className="no-print text-sm text-brand hover:underline disabled:opacity-50">
-            {busy ? "লিখছেন…" : "↻ আবার লিখুন"}
-          </button>
-        ) : null}
+  const list = (title: string, lines: string[]) =>
+    lines.length ? (
+      <div>
+        <h3 className="font-bold">{title}</h3>
+        <ul className="mt-0.5 list-disc space-y-1 pl-5">
+          {lines.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
       </div>
+    ) : null;
+  return (
+    <section className={`rounded-2xl bg-soft p-5 sm:p-6 ${ai ? "" : "no-print"}`} aria-labelledby="ai-h">
+      <h2 id="ai-h" className="text-xl">
+        শিক্ষকের মন্তব্য
+      </h2>
       {ai ? (
-        <div className="mt-2 space-y-3">
-          <p className="leading-relaxed">{ai.summaryBn}</p>
-          {ai.wrongBn.length ? (
-            <div>
-              <p className="text-sm font-semibold">ভুলগুলো কেন হলো</p>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
-                {ai.wrongBn.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {ai.tomorrowBn.length ? (
-            <div>
-              <p className="text-sm font-semibold">পরের দিন যা করবেন</p>
-              <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">
-                {ai.tomorrowBn.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
+        <div className="mt-2 space-y-4">
+          <p className="text-lg">{ai.summaryBn}</p>
+          <div className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+            {list("ভুলগুলো কেন হলো", ai.wrongBn)}
+            {list("পরের দিন যা করবেন", ai.tomorrowBn)}
+          </div>
           {ai.practice.length ? (
-            <div>
-              <p className="text-sm font-semibold">বলার অনুশীলনের বাক্য</p>
-              <ul className="mt-1 space-y-1">
-                {ai.practice.map((p) => (
-                  <li key={p.en} className="flex items-start gap-2 rounded-lg bg-white/80 px-3 py-1.5 text-sm">
-                    <SpeakButton text={p.en} className="no-print" />
-                    <span>
-                      <b>{p.en}</b>
-                      <br />
-                      <span className="text-muted">{p.bn}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+              {ai.practice.map((p) => (
+                <div key={p.en} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-2 last:border-0">
+                  <p>
+                    <b className="block text-lg leading-snug">{p.en}</b>
+                    <span className="text-muted">{p.bn}</span>
+                  </p>
+                  <SpeakButton text={p.en} className="no-print" />
+                </div>
+              ))}
             </div>
+          ) : null}
+          {r.aiAvailable ? (
+            <button type="button" onClick={() => void make()} disabled={busy} className="no-print text-sm font-bold text-muted hover:text-ink hover:underline">
+              {busy ? "লিখছেন…" : "আবার লিখে দিন"}
+            </button>
           ) : null}
         </div>
       ) : (
-        <div className="no-print mt-2">
-          <p className="text-sm text-muted">AI শিক্ষক আপনার এই দিনের বাক্যগুলো পড়ে বাংলায় সারাংশ, ভুলের কারণ আর পরের দিনের অনুশীলনের বাক্য লিখে দেবেন।</p>
+        <>
+          <p className="mt-1">AI শিক্ষক এই দিনের বাক্যগুলো পড়ে বাংলায় লিখে দেবেন: ভুল কেন হলো, আর কোন বাক্যগুলো অনুশীলন করবেন।</p>
           {r.m.turns >= 3 ? (
-            <button type="button" onClick={make} disabled={busy} className="btn-primary mt-2">
-              {busy ? "লিখছেন…" : "✨ AI বিশ্লেষণ তৈরি করুন"}
+            <button type="button" onClick={() => void make()} disabled={busy} className="btn-primary mt-3">
+              {busy ? "লিখছেন…" : "মন্তব্য লিখে দিন"}
             </button>
           ) : (
-            <p className="mt-2 text-sm">এর জন্য এই দিনে অন্তত ৩টা ইংরেজি উত্তর লাগবে (এখন {r.m.turns}টা)।</p>
+            <p className="mt-2 text-sm">এর জন্য অন্তত তিনটা ইংরেজি উত্তর লাগবে, এখন আছে {bn(r.m.turns)}টা।</p>
           )}
-        </div>
+        </>
       )}
-      {error ? <p className="mt-2 text-sm text-bad">{error}</p> : null}
+      {error ? <p className="mt-2 text-bad">{error}</p> : null}
     </section>
   );
 }

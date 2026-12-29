@@ -1,169 +1,141 @@
 import type { Metadata } from "next";
-import { bnNum } from "@/lib/bn";
+import { Icon } from "@/components/Icon";
+import { Examples, Mistakes } from "@/components/lesson/GrammarLesson";
+import { PageHeader } from "@/components/PageHeader";
 import { SpeakButton } from "@/components/SpeakButton";
 import { getTips } from "@/lib/api";
-import { PageHeader } from "@/components/PageHeader";
+import { bnNum as bn } from "@/lib/bn";
 
-export const metadata: Metadata = { title: "শিখুন — টিপস, সাধারণ ভুল ও উচ্চারণ" };
+export const metadata: Metadata = { title: "সাধারণ ভুল, Tense চার্ট আর শেখার উপায়" };
 
-const sections = [
-  { id: "how", label: "কীভাবে শিখবেন" },
+const SECTIONS = [
   { id: "mistakes", label: "সাধারণ ভুল" },
-  { id: "sounds", label: "উচ্চারণ" },
   { id: "tenses", label: "Tense চার্ট" },
-  { id: "phrases", label: "রেডিমেড বাক্য" },
-  { id: "faq", label: "প্রশ্ন-উত্তর" },
+  { id: "sounds", label: "কঠিন উচ্চারণ" },
+  { id: "phrases", label: "তৈরি বাক্য" },
+  { id: "how", label: "কীভাবে শিখবেন" },
+  { id: "faq", label: "প্রশ্ন ও উত্তর" },
 ];
+
+const HEAD = "text-2xl sm:text-[1.875rem]";
 
 export default async function LearnPage() {
   const tips = await getTips();
-
   return (
-    <div className="space-y-12">
-      <PageHeader
-        path="/learn"
-        title="শিখুন: যা জানলে শেখা সহজ হয়"
-        intro="কীভাবে শিখলে মনে থাকে, বাঙালিরা কোন ভুলগুলো সবচেয়ে বেশি করে, কঠিন উচ্চারণ, tense-এর এক পাতার চার্ট আর রোজকার কাজে লাগার মতো বাক্য।"
-      >
-        <nav className="mt-5 flex flex-wrap gap-2" aria-label="এই পাতায়">
-          {sections.map((s) => (
-            <a key={s.id} href={`#${s.id}`} className="chip border border-line bg-white text-ink hover:border-brand hover:text-brand">
+    <>
+      <PageHeader path="/learn" title="হাতের কাছে রাখার পাতা" intro="আমরা যে ভুলগুলো সবচেয়ে বেশি করি, এক পাতায় সব tense, কঠিন উচ্চারণ, আর রোজকার কাজের তৈরি বাক্য। একবারে পড়ার জিনিস না, দরকারমতো দেখে নিন।">
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label="এই পাতায়">
+          {SECTIONS.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="flag px-2.5 py-0.5 hover:brightness-95">
               {s.label}
             </a>
           ))}
         </nav>
       </PageHeader>
 
-      <section id="how" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">কীভাবে শিখলে মনে থাকে</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tips.principles.map((p) => (
-            <div key={p.title} className="card">
-              <p className="text-3xl" aria-hidden>
-                {p.icon}
-              </p>
-              <h3 className="mt-2 text-lg font-semibold">{p.title}</h3>
-              <p className="text-sm text-brand">{p.en}</p>
-              <p className="bn mt-2 text-muted">{p.bodyBn}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div className="space-y-14">
+        <section id="mistakes" className="scroll-mt-24">
+          <h2 className={HEAD}>{bn(tips.mistakes.length)}টা ভুল, যা আমরা সবাই করি</h2>
+          <p className="mt-1 mb-4 text-muted">ঠিক বাক্যটা জোরে তিনবার বলুন।</p>
+          <Mistakes list={tips.mistakes} columns />
+        </section>
 
-      <section id="mistakes" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">বাঙালিদের সবচেয়ে সাধারণ {bnNum(tips.mistakes.length)}টা ভুল</h2>
-        <p className="bn mt-1 text-muted">বাম পাশেরটা ভুল, ডান পাশেরটা সঠিক। সঠিক বাক্যটা শুনে ৩ বার জোরে বলুন।</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          {tips.mistakes.map((m) => (
-            <div key={m.wrong} className="card p-4 sm:p-5">
-              <p className="text-bad line-through decoration-2">✗ {m.wrong}</p>
-              <div className="mt-1 flex items-start justify-between gap-2">
-                <p className="text-lg font-semibold text-good">✓ {m.right}</p>
-                <SpeakButton text={m.right.split(" / ")[0]} />
-              </div>
-              <p className="bn mt-1 text-sm text-muted">{m.whyBn}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="sounds" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">কঠিন উচ্চারণ</h2>
-        <p className="bn mt-1 text-muted">প্রতিটা উদাহরণ শুনুন, মুখের অবস্থান খেয়াল করে আয়নার সামনে বলুন।</p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {tips.pronunciation.map((p) => (
-            <div key={p.sound} className="card">
-              <h3 className="text-lg font-semibold">{p.sound}</h3>
-              <p className="bn mt-1 text-muted">{p.tipBn}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {p.examples.map((e) => (
-                  <span key={e} className="inline-flex items-center rounded-xl bg-paper pl-3 font-semibold">
-                    {e}
-                    <SpeakButton text={e.replace(" / ", ", ")} slow />
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="tenses" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">Tense চার্ট — এক পাতায়</h2>
-        <p className="bn mt-1 text-muted">কথা বলার জন্য এই ৬টাই যথেষ্ট। প্রতিটার হ্যাঁ, না আর প্রশ্ন — তিন রূপ।</p>
-        <div className="card mt-4 overflow-x-auto p-0 sm:p-0">
-          <table className="table-plain min-w-[760px]">
-            <thead>
-              <tr>
-                <th>Tense</th>
-                <th>কখন</th>
-                <th className="text-good">হ্যাঁ (+)</th>
-                <th className="text-bad">না (−)</th>
-                <th className="text-brand">প্রশ্ন (?)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tips.tenses.map((t) => (
-                <tr key={t.name}>
-                  <td>
-                    <p className="font-semibold">{t.name}</p>
-                    <p className="bn text-sm text-muted">{t.nameBn}</p>
-                  </td>
-                  <td className="bn">
-                    {t.useBn}
-                    <p className="text-sm text-muted">{t.exampleBn}</p>
-                  </td>
-                  <td className="font-medium">{t.positive}</td>
-                  <td className="font-medium">{t.negative}</td>
-                  <td className="font-medium">{t.question}</td>
+        <section id="tenses" className="scroll-mt-24">
+          <h2 className={HEAD}>সব tense এক পাতায়</h2>
+          <p className="mt-1 text-muted">কথা বলার জন্য এই {bn(tips.tenses.length)}টাই যথেষ্ট। প্রতিটার হ্যাঁ, না আর প্রশ্ন।</p>
+          <div className="thin-scrollbar mt-3 overflow-x-auto">
+            <table className="table-plain min-w-[52rem]">
+              <thead>
+                <tr>
+                  <th>Tense</th>
+                  <th>কখন</th>
+                  <th>হ্যাঁ</th>
+                  <th>না</th>
+                  <th>প্রশ্ন</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section id="phrases" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">রোজকার কাজে রেডিমেড বাক্য</h2>
-        <p className="bn mt-1 text-muted">পুরো বাক্যটা একসাথে মুখস্থ করুন — দরকারের সময় অনুবাদ করতে হবে না।</p>
-        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {tips.situations.map((s) => (
-            <div key={s.title} className="card">
-              <h3 className="text-lg font-semibold">
-                <span aria-hidden>{s.icon}</span> {s.title}
-              </h3>
-              <ul className="mt-3 divide-y divide-line">
-                {s.phrases.map(([en, bn]) => (
-                  <li key={en} className="flex items-start justify-between gap-2 py-2">
-                    <div>
-                      <p className="font-medium">{en}</p>
-                      <p className="bn text-sm text-muted">{bn}</p>
-                    </div>
-                    <SpeakButton text={en} />
-                  </li>
+              </thead>
+              <tbody>
+                {tips.tenses.map((t) => (
+                  <tr key={t.name}>
+                    <td>
+                      <b className="block">{t.name}</b>
+                      <span className="text-sm text-muted">{t.nameBn}</span>
+                    </td>
+                    <td>
+                      {t.useBn}
+                      <span className="block text-sm text-muted">{t.exampleBn}</span>
+                    </td>
+                    <td className="font-bold">{t.positive}</td>
+                    <td className="font-bold">{t.negative}</td>
+                    <td className="font-bold">{t.question}</td>
+                  </tr>
                 ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <section id="faq" className="scroll-mt-20">
-        <h2 className="text-2xl font-bold">প্রশ্ন ও উত্তর</h2>
-        <div className="mt-4 grid gap-3">
-          {tips.faq.map((f) => (
-            <details key={f.q} className="card reveal group p-0 sm:p-0">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 font-semibold">
-                {f.q}
-                <span className="text-xl text-brand transition group-open:rotate-45" aria-hidden>
-                  +
-                </span>
-              </summary>
-              <p className="bn px-5 pb-5 text-muted">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-    </div>
+        <section id="sounds" className="scroll-mt-24">
+          <h2 className={HEAD}>কঠিন উচ্চারণ</h2>
+          <p className="mt-1 text-muted">শুনুন, মুখ কোথায় থাকছে খেয়াল করুন, তারপর আয়নার সামনে বলুন।</p>
+          <ul className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+            {tips.pronunciation.map((p) => (
+              <li key={p.sound} className="border-b-[1.5px] border-line py-3.5">
+                <h3 className="text-lg">{p.sound}</h3>
+                <p>{p.tipBn}</p>
+                <p className="mt-1 flex flex-wrap gap-x-4">
+                  {p.examples.map((e) => (
+                    <span key={e} className="inline-flex items-center text-lg font-bold">
+                      {e}
+                      <SpeakButton text={e.replace(" / ", ", ")} slow />
+                    </span>
+                  ))}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="phrases" className="scroll-mt-24">
+          <h2 className={HEAD}>তৈরি বাক্য</h2>
+          <p className="mt-1 text-muted">পুরো বাক্যটাই মুখস্থ রাখুন, দরকারের সময় মনে মনে অনুবাদ করতে হবে না।</p>
+          <div className="mt-4 grid gap-x-10 gap-y-8 md:grid-cols-2 xl:grid-cols-3">
+            {tips.situations.map((s) => (
+              <div key={s.title}>
+                <h3 className="mb-2 text-lg">{s.title}</h3>
+                <Examples rows={s.phrases} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="how" className="scroll-mt-24">
+          <h2 className={HEAD}>কীভাবে শিখলে মনে থাকে</h2>
+          <dl className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+            {tips.principles.map((p) => (
+              <div key={p.title} className="border-b-[1.5px] border-line py-3.5">
+                <dt className="text-lg leading-snug font-bold">{p.title}</dt>
+                <dd className="mt-0.5">{p.bodyBn}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="faq" className="scroll-mt-24">
+          <h2 className={HEAD}>প্রশ্ন ও উত্তর</h2>
+          <div className="mt-4 max-w-3xl border-t-[1.5px] border-ink">
+            {tips.faq.map((f) => (
+              <details key={f.q} className="group border-b-[1.5px] border-line">
+                <summary className="flex list-none items-start justify-between gap-3 py-3 text-lg leading-snug font-bold">
+                  {f.q}
+                  <Icon name="plus" className="mt-0.5 transition group-open:rotate-45" />
+                </summary>
+                <p className="pr-8 pb-4">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
   );
 }

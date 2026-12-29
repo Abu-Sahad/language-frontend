@@ -1,48 +1,47 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HubHeader } from "@/components/Hub";
-import { LevelRoadmap } from "@/components/LevelRoadmap";
+import { Contents } from "@/components/home/Contents";
+import { PageHeader } from "@/components/PageHeader";
 import { getLevels } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 
 export const metadata: Metadata = { title: "সূচিপত্র: সব অধ্যায়, শূন্য থেকে C1" };
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
-
 export default async function LevelsPage() {
   const levels = await getLevels();
-  const chapters = levels.reduce((n, l) => n + l.chapters.length, 0);
-
+  const chapters = levels.flatMap((l) => l.chapters);
   return (
-    <div className="space-y-8">
-      <HubHeader
-        area="course"
-        title={`সূচিপত্র: ${bn(chapters)}টা অধ্যায়, শূন্য থেকে C1`}
-        intro="বইয়ের মতো এক অধ্যায়ের পর আরেক অধ্যায়। প্রতিটাতে ওই বিষয়ের grammar, শব্দ, উচ্চারণ, গল্প, কথোপকথন আর শেষে একটা ছোট টেস্ট। কতদিনে শেষ করবেন, সেটা আপনার হাতে।"
+    <>
+      <PageHeader
+        path="/levels"
+        title="সব অধ্যায়"
+        intro={
+          <>
+            শূন্য থেকে C1, {bn(chapters.length)}টা অধ্যায়। একটার পর একটা পড়ুন; আগে জানা থাকলে অধ্যায়ের টেস্ট বা লেভেল-আপ টেস্ট দিয়ে এগিয়ে যান। কোথা থেকে শুরু করবেন না জানলে{" "}
+            <Link href="/level-test" className="link">
+              লেভেল টেস্ট
+            </Link>{" "}
+            বলে দেবে।
+          </>
+        }
       />
-
-      <LevelRoadmap levels={levels} />
-
-      <section className="card flex flex-wrap items-center justify-between gap-4" aria-labelledby="books">
-        <div className="max-w-2xl">
-          <h2 id="books" className="text-xl font-bold">
-            📗 হাতে বই আছে?
-          </h2>
-          <p className="bn mt-1 text-muted">
-            Essential Grammar in Use, English Vocabulary in Use আর English Pronunciation in Use-এর কোন Unit এখানে কোন পাঠে, মিলিয়ে দেওয়া আছে। আর কোন কোন বই দেখে কোর্সটা সাজানো, তাও।
-          </p>
+      <div className="-mt-7">
+        <div className="-mt-[1.5px]">
+          <Contents
+            notes={{
+              goals: Object.fromEntries(levels.map((l) => [l.id, l.goalBn])),
+              chapters: Object.fromEntries(chapters.map((c) => [c.n, c.goalBn])),
+            }}
+          />
         </div>
-        <Link href="/books" className="btn-ghost">
-          বই ধরে পড়ুন →
+      </div>
+      <p className="border-t-[1.5px] border-ink pt-6">
+        হাতে Essential Grammar in Use বা English Vocabulary in Use আছে? কোন Unit এখানে কোন পাঠে,{" "}
+        <Link href="/books" className="link">
+          মিলিয়ে দেখুন
         </Link>
-      </section>
-
-      <p className="bn text-muted">
-        রোজ কীভাবে পড়বেন, জানতে{" "}
-        <Link href="/guide" className="font-semibold text-brand underline">
-          পুরো গাইড
-        </Link>{" "}
-        দেখুন।
+        ।
       </p>
-    </div>
+    </>
   );
 }

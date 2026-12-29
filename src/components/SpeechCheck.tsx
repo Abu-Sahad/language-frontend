@@ -1,11 +1,12 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { bnNum } from "@/lib/bn";
 import { logPractice } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import { compareWords } from "@/lib/compare";
 import type { Example } from "@/lib/types";
 import { AiPronounce, useWhisper } from "./AiPronounce";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 import { SpeakButton } from "./SpeakButton";
 
@@ -66,7 +67,7 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
     rec.onerror = (e) =>
       setProblem(
         e.error === "not-allowed"
-          ? "মাইক্রোফোনের অনুমতি দিন (browser-এর address bar-এ মাইক আইকনে চাপ দিন)।"
+          ? "মাইক্রোফোনের অনুমতি দিন (ওপরে ঠিকানার পাশে মাইকের ছবিতে চাপ দিন)।"
           : e.error === "no-speech"
             ? "কিছু শোনা যায়নি। আবার চেষ্টা করুন, একটু জোরে বলুন।"
             : "শোনা গেল না। আবার চেষ্টা করুন।"
@@ -87,84 +88,63 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
   }
 
   return (
-    <div className="card">
-      <h3 className="text-lg font-semibold">বলে দেখুন (Speaking check)</h3>
-      <p className="mt-1 text-sm text-muted">
-        একটা বাক্য বেছে নিন, আগে শুনুন, তারপর মাইকে চাপ দিয়ে জোরে বলুন।
-      </p>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        {sentences.map((s, i) => (
-          <button
-            key={s.en}
-            type="button"
-            onClick={() => choose(i)}
-            className={`rounded-lg border px-3 py-1 text-sm ${
-              i === index ? "border-brand bg-brand-soft text-brand" : "border-line text-muted hover:bg-paper"
-            }`}
-          >
-            বাক্য {bnNum(i + 1)}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 rounded-xl bg-paper p-4">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-xl font-semibold">{target.en}</p>
-          <div className="flex">
-            <SpeakButton text={target.en} />
-            <SpeakButton text={target.en} slow />
-          </div>
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+      {sentences.length > 1 ? (
+        <div className="flex border-b-[1.5px] border-ink" role="tablist" aria-label="বাক্য">
+          {sentences.map((s, i) => (
+            <button
+              key={s.en}
+              type="button"
+              role="tab"
+              aria-selected={i === index}
+              onClick={() => choose(i)}
+              className={`min-w-10 flex-1 border-ink pt-1 pb-1.5 text-sm font-bold transition-colors not-first:border-l-[1.5px] sm:flex-none sm:px-4 ${i === index ? "bg-ink text-white" : "hover:bg-soft"}`}
+            >
+              {bn(i + 1)}
+            </button>
+          ))}
         </div>
-        <p className="bn mt-1 text-muted">{target.bn}</p>
-      </div>
-
-      {supported ? (
-        <div className="mt-4">
-          <button type="button" onClick={listen} disabled={listening} className="btn-primary">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-            </svg>
-            {listening ? "শুনছি… বলুন" : "মাইকে বলুন"}
-          </button>
-
-          {problem ? <p className="mt-3 text-bad">{problem}</p> : null}
-
-          {result ? (
-            <div className="mt-4">
-              <p className="text-sm text-muted">যা শোনা গেল: “{heard}”</p>
-              <p className="mt-2 flex flex-wrap gap-1.5 text-lg">
-                {result.marks.map((m, i) => (
-                  <span
-                    key={`${m.word}-${i}`}
-                    className={`rounded px-1.5 ${m.ok ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}
-                  >
-                    {m.word}
+      ) : null}
+      <div className="px-4 pt-3 pb-4">
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-xl leading-snug font-bold">
+            {result
+              ? result.marks.map((m, i) => (
+                  <span key={i} className={m.ok ? "text-good" : "text-bad underline decoration-wavy decoration-[1.5px] underline-offset-4"}>
+                    {target.en.split(/\s+/)[i] ?? m.word}{" "}
                   </span>
-                ))}
-              </p>
-              <p className={`mt-2 font-semibold ${result.score >= 80 ? "text-good" : "text-warn"}`}>
-                {bnNum(result.score)}% মিলেছে —{" "}
-                {result.score >= 80
-                  ? "চমৎকার!"
-                  : "লাল শব্দগুলো আবার শুনে, ধীরে ধীরে বলুন।"}
-              </p>
-            </div>
-          ) : null}
+                ))
+              : target.en}
+          </p>
+          <SpeakButton text={target.en} />
+          <SpeakButton text={target.en} slow className="-ml-2" />
         </div>
-      ) : null}
+        <p className="mt-0.5 text-muted">{target.bn}</p>
 
-      {whisper && user ? (
-        <div className="mt-5 border-t border-line pt-4">
-          {supported ? <p className="mb-2 text-sm font-semibold">আরও খুঁটিয়ে: AI দিয়ে উচ্চারণের স্কোর</p> : null}
-          <AiPronounce key={target.en} target={target.en} label={supported ? "🎯 AI দিয়ে উচ্চারণ যাচাই" : "🎤 মাইকে বলুন (AI শুনবে)"} />
-        </div>
-      ) : !supported ? (
-        <p className="mt-4 rounded-xl bg-warn-soft p-3 text-warn">
-          এই browser মাইকে শোনা সাপোর্ট করে না (Chrome বা Edge-এ কাজ করে)। তবুও বাক্যটা শুনে জোরে ৩ বার বলুন।
-        </p>
-      ) : null}
+        {supported ? (
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button type="button" onClick={listen} disabled={listening} className={listening ? "btn-bad" : "btn-primary"}>
+              <Icon name="mic" />
+              {listening ? "শুনছি… বলুন" : heard !== null ? "আবার বলুন" : "মাইকে বলুন"}
+            </button>
+            {result ? (
+              <p className={`font-bold ${result.score >= 80 ? "text-good" : "text-bad"}`} aria-live="polite">
+                {bn(result.score)}% মিলেছে। <span className="font-normal text-ink">{result.score >= 80 ? "পরিষ্কার শোনা গেছে।" : "লাল শব্দগুলো শুনে ধীরে আবার বলুন।"}</span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {problem ? <p className="mt-2 text-sm text-bad">{problem}</p> : null}
+        {result && result.score < 100 ? <p className="mt-2 text-sm text-muted">শোনা গেছে: {heard}</p> : null}
+
+        {whisper && user ? (
+          <div className="mt-4 border-t-[1.5px] border-line pt-3.5">
+            <AiPronounce key={target.en} target={target.en} label={supported ? "AI দিয়ে উচ্চারণ মাপুন" : "মাইকে বলুন"} quiet={supported} />
+          </div>
+        ) : !supported ? (
+          <p className="mt-3 text-muted">এই ব্রাউজারে মাইকে শোনা যায় না (Chrome বা Edge-এ যায়)। তবু বাক্যটা শুনে তিনবার জোরে বলুন।</p>
+        ) : null}
+      </div>
     </div>
   );
 }

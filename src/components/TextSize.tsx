@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useStoredState } from "@/lib/useStoredState";
+import { Icon } from "./Icon";
 
 // Bigger or smaller text across the whole site, remembered in this browser.
 // The page scales from the root font size (everything is in rem), and a tiny
@@ -51,14 +52,13 @@ export function TextSizeButton() {
         aria-expanded={open}
         aria-label="লেখার আকার"
         title="লেখার আকার বড়-ছোট করুন"
-        className={`flex h-9 items-center rounded-xl border px-2.5 text-sm font-bold transition ${
-          open || size !== "md" ? "border-brand text-brand" : "border-line bg-white text-muted hover:border-brand hover:text-brand"
-        }`}
+        className={`flex h-9 items-baseline gap-px rounded-lg px-2 pt-1 font-bold transition hover:bg-paper ${open ? "bg-paper" : ""}`}
       >
-        অ<span className="text-[10px]">অ</span>
+        <span className="text-lg leading-6">অ</span>
+        <span className="text-xs">অ</span>
       </button>
       {open ? (
-        <div role="menu" aria-label="লেখার আকার" className="absolute right-0 top-10 z-30 w-44 animate-pop rounded-xl border border-line bg-white p-1.5 shadow-lg">
+        <div role="menu" aria-label="লেখার আকার" className="absolute right-0 top-10 z-30 w-44 animate-rise rounded-xl border-[1.5px] border-ink bg-white p-1.5">
           <p className="px-2 pb-1 pt-0.5 text-xs font-semibold text-muted">লেখার আকার</p>
           {SIZES.map((s, i) => (
             <button
@@ -70,13 +70,13 @@ export function TextSizeButton() {
                 setSize(s.id);
                 setOpen(false);
               }}
-              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left ${size === s.id ? "bg-brand-soft text-brand" : "hover:bg-paper"}`}
+              className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left ${size === s.id ? "bg-paper font-bold" : "hover:bg-paper"}`}
             >
               <span className="w-6 text-center font-bold" style={{ fontSize: `${0.8 + i * 0.15}rem` }} aria-hidden>
                 অ
               </span>
               <span className="flex-1">{s.label}</span>
-              {size === s.id ? <span aria-hidden>✓</span> : null}
+              {size === s.id ? <Icon name="check" className="size-4" /> : null}
             </button>
           ))}
         </div>

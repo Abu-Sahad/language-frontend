@@ -1,44 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { chapterPassed, isStepDone, stepHref } from "@/lib/levelProgress";
-import { useLevels } from "@/lib/useLevels";
+import { bnNum as bn } from "@/lib/bn";
+import { nextPage } from "@/lib/levelProgress";
+import type { LessonKind } from "@/lib/types";
+import { useLevels } from "./CourseProvider";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
-/**
- * After a lesson is finished: a button to the next unfinished step of the
- * chapter this lesson belongs to, or to the chapter's test when none is left.
- */
-export function NextStepAfter({ kind, slug }: { kind: string; slug: string }) {
+/** After a finished lesson: a button to the chapter's next open lesson, or to its test when none is left. */
+export function NextStepAfter({ kind, slug }: { kind: LessonKind; slug: string }) {
   const { user } = useLearner();
   const levels = useLevels();
-  if (!levels) return null;
-
-  const chapters = levels.flatMap((l) => l.chapters);
-  const chapter = chapters.find((c) => c.steps.some((s) => s.kind === kind && s.slug === slug));
+  const chapter = levels.flatMap((l) => l.chapters).find((c) => c.steps.some((s) => s.kind === kind && s.slug === slug));
   if (!chapter) return null;
   const at = chapter.steps.findIndex((s) => s.kind === kind && s.slug === slug);
-  const after = [...chapter.steps.slice(at + 1), ...chapter.steps.slice(0, at)];
-  const next = after.find((s) => isStepDone(user, s) === false);
-
-  if (next) {
-    return (
-      <Link href={stepHref(user, next)} className="btn-primary">
-        পরের ধাপ: {next.label} →
-      </Link>
-    );
-  }
-  const following = chapters.find((c) => c.n === chapter.n + 1);
-  if (chapterPassed(user, chapter.n) && following) {
-    return (
-      <Link href={`/chapter/${following.n}`} className="btn-primary">
-        অধ্যায় {following.n.toLocaleString("bn-BD")}: {following.titleBn} →
-      </Link>
-    );
-  }
+  // This lesson may still be on its way to the server: it is not the next one.
+  const steps = chapter.steps.filter((_, i) => i !== at);
+  const others = levels.map((l) => ({ ...l, chapters: l.chapters.map((c) => (c.n === chapter.n ? { ...c, steps } : c)) }));
+  const next = nextPage(user, others, chapter.n, at);
+  if (!next) return null;
+  const label =
+    next.kind === "test" || next.kind === "level" ? next.labelBn : next.kind === "chapter" ? `অধ্যায় ${bn(next.n!)}: ${next.labelBn}` : `পরের পাঠ: ${next.kind === "grammar" ? next.label : next.labelBn}`;
   return (
-    <Link href={`/chapter/${chapter.n}#test`} className="btn-primary">
-      🏁 অধ্যায় {chapter.n.toLocaleString("bn-BD")}-এর টেস্ট দিন →
+    <Link href={next.href} className="btn-primary">
+      {label}
+      <Icon name="arrow-right" />
     </Link>
   );
 }

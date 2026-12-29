@@ -1,190 +1,190 @@
 import type { Metadata } from "next";
-import { SpeakButton } from "@/components/SpeakButton";
-import { WordLine } from "@/components/WordLine";
-import { getStarter } from "@/lib/api";
-import { bnNum } from "@/lib/bn";
+import type { ReactNode } from "react";
+import { Examples } from "@/components/lesson/GrammarLesson";
+import { WordTable } from "@/components/lesson/WordTable";
 import { PageHeader } from "@/components/PageHeader";
+import { SpeakButton } from "@/components/SpeakButton";
+import { getStarter } from "@/lib/api";
 
-export const metadata: Metadata = { title: "Starter Kit" };
+export const metadata: Metadata = { title: "জরুরি ১০০ verb আর শুরুর সবকিছু" };
+
+const SECTIONS = [
+  ["golden-rule", "বাক্যের গঠন"],
+  ["pronouns", "Pronoun"],
+  ["be-have-do", "be, have, do"],
+  ["questions", "প্রশ্নের শব্দ"],
+  ["formulas", "আটটা ছাঁচ"],
+  ["verbs", "১০০ verb"],
+  ["glue", "ছোট জরুরি শব্দ"],
+];
 
 export default async function StarterPage() {
   const s = await getStarter();
-
   return (
-    <div className="space-y-8">
-      <PageHeader
-        path="/starter"
-        title="Starter Kit"
-        intro="শুরুর অধ্যায়গুলোতে যা যা লাগবে, এক পাতায়: pronoun, be / have / do, প্রশ্নের শব্দ আর ১০০টা জরুরি verb। একবারে সব না, রোজ ১০টা করে verb শিখুন।"
-      />
+    <>
+      <PageHeader path="/starter" title="শুরুর সবকিছু এক জায়গায়" intro="শুরুর অধ্যায়গুলোতে যা বারবার লাগে: pronoun, be / have / do, প্রশ্নের শব্দ আর সবচেয়ে জরুরি ১০০টা verb। verb রোজ দশটা করে শিখুন।">
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label="এই পাতায়">
+          {SECTIONS.map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="flag px-2.5 py-0.5 hover:brightness-95">
+              {label}
+            </a>
+          ))}
+        </nav>
+      </PageHeader>
 
-      <section className="card" id="golden-rule">
-        <h2 className="text-2xl font-semibold">১. Sentence-এর মূল কাঠামো</h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-paper p-4">
-            <p className="text-sm text-muted">বাংলা</p>
-            <p className="bn text-xl font-semibold">{s.goldenRule.bn.sentence}</p>
-            <p className="text-muted">{s.goldenRule.bn.pattern}</p>
+      <div className="space-y-14">
+        <Part id="golden-rule" title="ইংরেজি বাক্য কীভাবে সাজে">
+          <div className="grid gap-px overflow-hidden rounded-xl border-[1.5px] border-ink bg-ink sm:grid-cols-2">
+            <div className="bg-white px-4 py-3.5">
+              <p className="text-xl font-bold">{s.goldenRule.bn.sentence}</p>
+              <p className="text-muted">{s.goldenRule.bn.pattern}</p>
+            </div>
+            <div className="bg-soft px-4 py-3.5">
+              <p className="flex items-center gap-1 text-xl font-bold">
+                {s.goldenRule.en.sentence} <SpeakButton text={s.goldenRule.en.sentence} className="-my-1" />
+              </p>
+              <p className="font-bold text-deep">{s.goldenRule.en.pattern}</p>
+            </div>
           </div>
-          <div className="rounded-xl bg-brand-soft p-4">
-            <p className="text-sm text-muted">English</p>
-            <p className="flex items-center gap-1 text-xl font-semibold">
-              {s.goldenRule.en.sentence} <SpeakButton text={s.goldenRule.en.sentence} />
-            </p>
-            <p className="font-semibold text-brand">{s.goldenRule.en.pattern}</p>
-          </div>
-        </div>
-        <p className="bn mt-3">{s.goldenRule.tipBn}</p>
-      </section>
+          <p className="mt-3 max-w-3xl">{s.goldenRule.tipBn}</p>
+        </Part>
 
-      <section className="card" id="pronouns">
-        <h2 className="text-2xl font-semibold">২. Pronouns (সর্বনাম)</h2>
-        <div className="mt-4 overflow-x-auto">
-          <table className="table-plain">
-            <thead>
-              <tr>
-                <th>Subject (কর্তা)</th>
-                <th>Object (কর্ম)</th>
-                <th>Possessive (এর)</th>
-                <th>Own</th>
-                <th>Example</th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.pronouns.map((p) => (
-                <tr key={p.subject}>
-                  <td>
-                    <strong>{p.subject}</strong> <span className="bn text-muted">({p.subjectBn})</span>
-                  </td>
-                  <td>
-                    {p.object} <span className="bn text-muted">({p.objectBn})</span>
-                  </td>
-                  <td>
-                    {p.possessive} <span className="bn text-muted">({p.possessiveBn})</span>
-                  </td>
-                  <td>{p.own}</td>
-                  <td>
-                    <span className="flex items-center gap-1">
-                      {p.example} <SpeakButton text={p.example} />
-                    </span>
-                    <span className="bn text-sm text-muted">{p.exampleBn}</span>
-                  </td>
+        <Part id="pronouns" title="Pronoun: নামের বদলে যা বসে">
+          <div className="thin-scrollbar overflow-x-auto">
+            <table className="table-plain min-w-[44rem]">
+              <thead>
+                <tr>
+                  <th>কে (subject)</th>
+                  <th>কাকে (object)</th>
+                  <th>কার</th>
+                  <th>কার, একা বসলে</th>
+                  <th>বাক্যে</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card" id="be-have-do">
-        <h2 className="text-2xl font-semibold">৩. সবচেয়ে জরুরি তিন verb: Be, Have, Do</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {s.beHaveDo.map((v) => (
-            <div key={v.verb} className="rounded-xl border border-line p-4">
-              <p className="text-2xl font-bold text-brand">{v.verb}</p>
-              <p className="bn text-muted">{v.meaningBn}</p>
-              <p className="mt-2 text-sm">
-                <strong>Present:</strong> {v.present}
-              </p>
-              <p className="text-sm">
-                <strong>Past:</strong> {v.past}
-              </p>
-              <ul className="mt-3 space-y-1">
-                {v.examples.map((e) => (
-                  <li key={e.en}>
-                    <span className="flex items-center gap-1 font-medium">
-                      {e.en} <SpeakButton text={e.en} />
-                    </span>
-                    <span className="bn text-sm text-muted">{e.bn}</span>
-                  </li>
+              </thead>
+              <tbody>
+                {s.pronouns.map((p) => (
+                  <tr key={p.subject}>
+                    <td>
+                      <b>{p.subject}</b> <span className="text-muted">{p.subjectBn}</span>
+                    </td>
+                    <td>
+                      <b>{p.object}</b> <span className="text-muted">{p.objectBn}</span>
+                    </td>
+                    <td>
+                      <b>{p.possessive}</b> <span className="text-muted">{p.possessiveBn}</span>
+                    </td>
+                    <td>
+                      <b>{p.own}</b>
+                    </td>
+                    <td>
+                      <span className="flex items-start justify-between gap-2">
+                        <span>
+                          <b className="block">{p.example}</b>
+                          <span className="text-sm text-muted">{p.exampleBn}</span>
+                        </span>
+                        <SpeakButton text={p.example} className="-my-1" />
+                      </span>
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
+              </tbody>
+            </table>
+          </div>
+        </Part>
 
-      <section className="card" id="questions">
-        <h2 className="text-2xl font-semibold">৪. Question words (প্রশ্নবোধক শব্দ)</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {s.questionWords.map((q) => (
-            <div key={q.word} className="rounded-xl border border-line p-3">
-              <p>
-                <strong className="text-lg">{q.word}</strong> <span className="bn text-muted">= {q.bn}</span>
-              </p>
-              <p className="flex items-center gap-1">
-                {q.example} <SpeakButton text={q.example} />
-              </p>
-              <p className="bn text-sm text-muted">{q.exampleBn}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        <Part id="be-have-do" title="তিনটা verb সবার আগে: be, have, do">
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-3">
+            {s.beHaveDo.map((v) => (
+              <div key={v.verb}>
+                <h3 className="text-2xl">
+                  <span className="hl">{v.verb}</span>
+                </h3>
+                <p className="mt-1">{v.meaningBn}</p>
+                <p className="mt-1 mb-3 text-sm">
+                  এখন: <b>{v.present}</b>
+                  <br />
+                  আগে: <b>{v.past}</b>
+                </p>
+                <Examples rows={v.examples.map((e) => [e.en, e.bn])} />
+              </div>
+            ))}
+          </div>
+        </Part>
 
-      <section className="card" id="formulas">
-        <h2 className="text-2xl font-semibold">৫. ৮টা Sentence Formula</h2>
-        <p className="bn mt-1 text-muted">এগুলো দিয়েই ৮০% কথা বলা যায়।</p>
-        <ol className="mt-4 space-y-3">
-          {s.formulas.map((f) => (
-            <li key={f.id} className="rounded-xl border border-line p-3">
-              <p className="font-mono text-sm font-semibold text-brand">
-                {bnNum(f.id)}. {f.formula}
-              </p>
-              <p className="mt-1 flex items-center gap-1 text-lg">
-                {f.en} <SpeakButton text={f.en} />
-              </p>
-              <p className="bn text-muted">{f.bn}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+        <Part id="questions" title="প্রশ্ন শুরু হয় যেসব শব্দে">
+          <ul className="grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+            {s.questionWords.map((q) => (
+              <li key={q.word} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-start gap-3 border-b-[1.5px] border-line py-2.5">
+                <span>
+                  <b className="block text-lg leading-snug">{q.word}</b>
+                  <span className="text-sm text-muted">{q.bn}</span>
+                </span>
+                <span>
+                  <b className="block leading-snug">{q.example}</b>
+                  <span className="text-sm text-muted">{q.exampleBn}</span>
+                </span>
+                <SpeakButton text={q.example} className="-mr-2" />
+              </li>
+            ))}
+          </ul>
+        </Part>
 
-      <section className="card" id="verbs">
-        <h2 className="text-2xl font-semibold">৬. ১০০টা সবচেয়ে জরুরি Verb</h2>
-        <p className="bn mt-1 text-muted">Present – Past – বাংলা। Past form দরকার হবে পাঠ ১৮–১৯ থেকে।</p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {s.verbs.map((v) => (
-            <div key={v.n} className="rounded-lg border border-line px-3 py-1.5">
-              <WordLine say={`${v.present}, ${v.past}`} example={v.example}>
-                <span className="mr-1 text-xs text-muted">{bnNum(v.n)}</span>
-                <strong>{v.present}</strong> – {v.past} <span className="bn text-sm text-muted">({v.bn})</span>
-              </WordLine>
-            </div>
-          ))}
-        </div>
-      </section>
+        <Part id="formulas" title="আটটা ছাঁচ, যা দিয়ে বেশির ভাগ কথা চলে">
+          <ul className="border-t-[1.5px] border-ink">
+            {s.formulas.map((f) => (
+              <li key={f.id} className="grid items-start gap-x-8 border-b-[1.5px] border-line py-3 md:grid-cols-2">
+                <p className="font-bold text-deep">{f.formula}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <p>
+                    <b className="block text-lg leading-snug">{f.en}</b>
+                    <span className="text-muted">{f.bn}</span>
+                  </p>
+                  <SpeakButton text={f.en} className="-mr-2" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Part>
 
-      <section className="card" id="glue">
-        <h2 className="text-2xl font-semibold">৭. ছোট কিন্তু জরুরি শব্দ</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          {s.glueWords.map((g) => (
-            <div key={g.group}>
-              <h3 className="font-semibold">
-                {g.group} <span className="bn font-normal text-muted">— {g.groupBn}</span>
-              </h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {g.items.map(([en, bn]) => (
-                  <li key={en} className="rounded-lg bg-paper px-2 py-1 text-sm">
-                    <strong>{en}</strong> <span className="bn text-muted">{bn}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <h3 className="mt-6 font-semibold">বিপদে কাজে লাগার বাক্য (Survival phrases)</h3>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-          {s.survivalPhrases.map((p) => (
-            <li key={p.en} className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
-              <span>
-                <span className="font-medium">{p.en}</span>
-                <span className="bn block text-sm text-muted">{p.bn}</span>
-              </span>
-              <SpeakButton text={p.en} />
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+        <Part id="verbs" title="সবচেয়ে জরুরি ১০০টা verb" intro="প্রথমটা এখনকার রূপ, পরেরটা অতীতের। অতীতের রূপ লাগবে Chapter 16 থেকে।">
+          <div className="max-w-3xl">
+            <WordTable words={s.verbs.map((v) => ({ en: `${v.present}, ${v.past}`, bn: v.bn, example: v.example }))} />
+          </div>
+        </Part>
+
+        <Part id="glue" title="ছোট কিন্তু জরুরি শব্দ">
+          <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
+            {s.glueWords.map((g) => (
+              <div key={g.group}>
+                <h3 className="text-lg">
+                  {g.group} <span className="font-normal text-muted">{g.groupBn}</span>
+                </h3>
+                <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 border-t-[1.5px] border-line pt-2">
+                  {g.items.map(([en, bn]) => (
+                    <li key={en}>
+                      <b>{en}</b> {bn}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <h3 className="mt-9 mb-2 text-lg">আটকে গেলে যে বাক্যগুলো বাঁচায়</h3>
+          <div className="max-w-3xl">
+            <Examples rows={s.survivalPhrases.map((p) => [p.en, p.bn])} />
+          </div>
+        </Part>
+      </div>
+    </>
+  );
+}
+
+function Part({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-24">
+      <h2 className="text-2xl sm:text-[1.875rem]">{title}</h2>
+      {intro ? <p className="mt-1 text-muted">{intro}</p> : null}
+      <div className="mt-4">{children}</div>
+    </section>
   );
 }

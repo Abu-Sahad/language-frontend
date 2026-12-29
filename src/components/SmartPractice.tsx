@@ -2,42 +2,38 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { bnNum } from "@/lib/bn";
 import { answerPractice, getSmartPractice, reportPractice } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import type { PracticeItem, PracticeResult, SmartSession } from "@/lib/types";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
-import { MasteryBar } from "./SkillsCard";
+import { NeedProfile } from "./NeedProfile";
 import { PageHeader } from "./PageHeader";
+import { Options, QuestionLine, Sheet, Verdict } from "./Sheet";
+import { MasteryBar, statusOf } from "./SkillsCard";
 
 type Done = { item: PracticeItem; choice: number; result: PracticeResult };
 
 /**
- * Smart Practice: 10 questions the skill model picked from the learner's
+ * Smart practice: ten questions the skill model picked from the learner's
  * weakest grammar topics (or one topic), mixed together. Each answer is
  * checked on the server and moves the topic's mastery at once.
  */
 export function SmartPractice({ skill }: { skill?: string }) {
   const { user, loading } = useLearner();
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         path="/smart-practice"
-        icon="🧠"
         title="স্মার্ট অনুশীলন"
-        intro="আপনার দক্ষতার মডেল দেখে প্রশ্ন বাছা হয়েছে: যে grammar-এ দুর্বল, সেখান থেকে বেশি; আর আয়ত্তে থাকা টপিক থেকে একটা, যেন ভুলে না যান। বিভিন্ন টপিক মিশিয়ে দেওয়া হয়: এতে একটু কঠিন লাগে, কিন্তু মনে থাকে বেশি।"
+        intro="দশটা প্রশ্ন, আপনি যেখানে কাঁচা সেখান থেকে বেশি, আর জানা নিয়ম থেকে একটা, যেন ভুলে না যান। সব মিশিয়ে আসে বলে একটু কঠিন লাগবে; ওতেই মনে থাকে বেশি।"
       />
       {loading ? (
-        <div className="card h-64 animate-pulse" aria-busy="true" />
+        <div className="h-72 animate-pulse rounded-2xl bg-paper" aria-busy="true" />
       ) : user ? (
         <Session key={`${user.id}-${skill ?? ""}`} userId={user.id} skill={skill} />
       ) : (
-        <div className="card">
-          <p className="text-lg font-semibold">অনুশীলনের জন্য আগে প্রোফাইল খুলুন</p>
-          <p className="bn mt-1 text-muted">কোন টপিকে আপনি কেমন, সেটা প্রোফাইলে জমা থাকে বলেই প্রশ্ন আপনার জন্য বাছা যায়।</p>
-          <Link href="/" className="btn-primary mt-4">
-            হোম পাতায় নাম দিয়ে শুরু করুন
-          </Link>
-        </div>
+        <NeedProfile why="আপনি কোন নিয়মে কেমন, তা জানা থাকে বলেই প্রশ্ন আপনার জন্য বাছা যায়।" />
       )}
     </div>
   );
@@ -48,7 +44,8 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
   const [session, setSession] = useState<SmartSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done[]>([]);
-  const [current, setCurrent] = useState<Done | null>(null); // answered, waiting for "next"
+  /** Answered, waiting for "next". */
+  const [current, setCurrent] = useState<Done | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -69,33 +66,48 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
     load();
   }, [load, round]);
 
-  if (error) return <p className="card text-bad">{error}</p>;
-  if (!session) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (error) {
+    return (
+      <div role="alert">
+        <p className="text-bad">{error}</p>
+        <button
+          type="button"
+          className="btn-ghost mt-3"
+          onClick={() => {
+            setError(null);
+            setRound((r) => r + 1);
+          }}
+        >
+          <Icon name="repeat" />
+          আবার চেষ্টা করুন
+        </button>
+      </div>
+    );
+  }
+  if (!session) return <div className="h-72 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
-  const items = session.items;
+  const { items } = session;
   if (!items.length) {
     return (
-      <div className="card text-center">
-        <p className="bn text-lg">এই সপ্তাহে এই টপিকের সব প্রশ্ন আপনি ঠিক করেছেন! 🎉</p>
-        <p className="bn mt-1 text-muted">কয়েক দিন পরে আবার আসুন, বা অন্য টপিক বেছে নিন।</p>
+      <div>
+        <Verdict ok>এই সপ্তাহে এই নিয়মের সব প্রশ্ন আপনি ঠিক করেছেন</Verdict>
+        <p className="mt-2">কয়েক দিন পরে আবার আসুন, বা অন্য নিয়ম বেছে নিন।</p>
         <Link href="/skills" className="btn-primary mt-4">
           দক্ষতার মানচিত্র
+          <Icon name="arrow-right" />
         </Link>
       </div>
     );
   }
 
-  const index = done.length;
   const item = current ? current.item : items[done.length];
-
   if (!item) return <Summary done={done} onMore={() => setRound((r) => r + 1)} />;
 
   async function choose(choice: number) {
     if (busy || current) return;
     setBusy(true);
     try {
-      const result = await answerPractice(userId, item.id, choice);
-      setCurrent({ item, choice, result });
+      setCurrent({ item, choice, result: await answerPractice(userId, item.id, choice) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "সেভ হয়নি");
     } finally {
@@ -115,86 +127,69 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
   async function report() {
     try {
       const r = await reportPractice(userId, item.id);
-      setNote(r.removed ? "ধন্যবাদ! AI-লেখা প্রশ্নটা সবার জন্য সরিয়ে দেওয়া হলো।" : "ধন্যবাদ! জানানো হয়েছে, প্রশ্নটা আবার দেখা হবে। আপনাকে এটা আর দেখানো হবে না।");
+      setNote(r.removed ? "ধন্যবাদ! AI-এর লেখা প্রশ্নটা সবার জন্য সরিয়ে দেওয়া হলো।" : "ধন্যবাদ! প্রশ্নটা আবার দেখা হবে, আপনাকে আর দেখানো হবে না।");
     } catch {
       setNote("জানানো যায়নি, একটু পরে চেষ্টা করুন।");
     }
   }
 
-  const res = current?.result;
+  const res = current?.result ?? null;
+  const all = current ? [...done, current] : done;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" aria-label="আজকের টপিক">
-        {session.focus.map((f) => (
-          <span key={f.slug} className={`chip text-xs ${f.slug === item.skill ? "bg-brand text-white" : "bg-paper"}`}>
-            {f.title} · {bnNum(f.mastery)}%
-          </span>
-        ))}
-      </div>
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span>
-          প্রশ্ন {bnNum(index + 1)}/{bnNum(items.length)}
-        </span>
-        <span>✓ {done.filter((d) => d.result.correct).length}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={index} aria-valuemax={items.length}>
-        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(index / items.length) * 100}%` }} />
+    <section aria-label="প্রশ্ন">
+      <div className="flex items-center gap-4">
+        <div className="flex flex-1 gap-[3px]" aria-hidden>
+          {items.map((x, i) => (
+            <span key={x.id} className={`h-2.5 flex-1 rounded-full border-[1.5px] ${all[i] ? (all[i].result.correct ? "border-good bg-good" : "border-bad bg-bad") : i === done.length ? "border-ink bg-ink" : "border-ink bg-white"}`} />
+          ))}
+        </div>
+        <b>
+          {bn(done.length + 1)}/{bn(items.length)}
+        </b>
       </div>
 
-      <div key={item.id} className="card animate-rise">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <span className="font-semibold">{item.title}</span>
-          {item.ai ? <span className="chip bg-violet-soft text-violet">AI-লেখা প্রশ্ন (যাচাই করা)</span> : null}
-        </div>
-        <p className="mt-3 text-2xl font-semibold">{item.q}</p>
-        <div className="mt-5 grid gap-2">
-          {item.options.map((o, oi) => {
-            const state = !res ? "" : oi === res.answer ? "border-good bg-good-soft" : oi === current?.choice ? "border-bad bg-bad-soft" : "opacity-60";
-            return (
-              <button
-                key={o}
-                type="button"
-                disabled={busy || !!current}
-                onClick={() => void choose(oi)}
-                className={`rounded-xl border border-line bg-white px-4 py-3 text-left text-lg font-medium transition enabled:hover:border-brand enabled:hover:bg-brand-soft ${state}`}
-              >
-                {o}
-              </button>
-            );
-          })}
-        </div>
+      <div key={item.id} className="mt-5 animate-slide">
+        <p className="flex flex-wrap items-baseline justify-between gap-2">
+          <b className="text-deep">{item.title}</b>
+          {item.ai ? <span className="text-sm text-muted">AI-এর লেখা, যাচাই করা প্রশ্ন</span> : null}
+        </p>
+        <Sheet>
+          <QuestionLine q={item.q} filled={current ? item.options[current.choice] : null} ok={res?.correct} />
+        </Sheet>
+        <Options options={item.options} right={res?.answer ?? -1} picked={res ? current!.choice : null} onPick={(i) => void choose(i)} />
 
-        {res ? (
-          <div className="animate-pop mt-4 space-y-3">
-            <p className={`text-lg font-bold ${res.correct ? "text-good" : "text-bad"}`}>{res.correct ? "✓ ঠিক!" : "✗ হয়নি"}</p>
-            {res.whyBn ? <p className="bn">{res.whyBn}</p> : null}
-            <div className="rounded-xl bg-paper p-3">
-              <p className="bn text-sm">
-                {item.title}: আয়ত্ত {bnNum(res.before)}% → <b>{bnNum(res.after)}%</b>{" "}
-                {res.after > res.before ? <span className="text-good">▲</span> : res.after < res.before ? <span className="text-bad">▼</span> : null}
-                {res.xp ? <span className="ml-2 text-muted">+{bnNum(res.xp)} XP</span> : null}
-              </p>
-              <div className="mt-1">
-                <MasteryBar mastery={res.after} status={res.after >= 80 ? "strong" : res.after >= 50 ? "learning" : "weak"} />
+        <div aria-live="polite">
+          {res ? (
+            <div className="mt-4 animate-rise">
+              <Verdict ok={res.correct}>
+                {res.correct ? "ঠিক হয়েছে" : "হয়নি"}
+                {res.xp ? <span className="flag ml-2">+{bn(res.xp)} XP</span> : null}
+              </Verdict>
+              {res.whyBn ? <p className="mt-2">{res.whyBn}</p> : null}
+              <div className="mt-4 rounded-xl bg-soft px-4 py-3">
+                <p className="text-sm">
+                  {item.title}: আয়ত্ত আগে {bn(res.before)}%, এখন {bn(res.after)}%
+                </p>
+                <MasteryBar mastery={res.after} status={statusOf(res.after)} />
               </div>
+              { }
+              <button type="button" onClick={next} autoFocus className="btn-primary mt-4 w-full sm:w-auto">
+                {done.length + 1 === items.length ? "ফল দেখুন" : "পরেরটা"}
+                <Icon name="arrow-right" />
+              </button>
             </div>
-            <button type="button" onClick={next} className="btn-primary w-full justify-center py-3 text-lg">
-              {done.length + 1 === items.length ? "ফল দেখুন →" : "পরের প্রশ্ন →"}
-            </button>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
 
-        <div className="mt-3 text-right">
-          {note ? (
-            <p className="bn text-sm text-muted">{note}</p>
-          ) : (
-            <button type="button" onClick={() => void report()} className="text-xs text-muted underline">
-              ⚑ প্রশ্নে ভুল আছে?
+        <p className="mt-6 text-sm text-muted">
+          {note ?? (
+            <button type="button" onClick={() => void report()} className="underline underline-offset-4 hover:text-ink">
+              প্রশ্নটাতেই ভুল আছে?
             </button>
           )}
-        </div>
+        </p>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -212,55 +207,62 @@ function Summary({ done, onMore }: { done: Done[]; onMore: () => void }) {
   }
   const wrong = done.filter((d) => !d.result.correct);
   return (
-    <div className="space-y-4">
-      <div className="card text-center">
-        <p className="text-5xl" aria-hidden>
-          {right >= done.length * 0.8 ? "🌟" : right >= done.length * 0.5 ? "💪" : "🌱"}
+    <div className="animate-rise space-y-9">
+      <Sheet className="mt-0">
+        <p className="ruled -mx-4 px-4 text-4xl font-bold">
+          {bn(right)}/{bn(done.length)}
         </p>
-        <p className="mt-2 text-3xl font-bold">
-          {bnNum(right)}/{bnNum(done.length)} ঠিক
+        <p className="mt-2.5 text-lg font-bold">
+          {right >= done.length * 0.8 ? "দারুণ হয়েছে।" : right >= done.length * 0.5 ? "ভালোর দিকেই যাচ্ছে।" : "শুরুতে এমনই হয়। ভুলগুলোর কারণ পড়ে আবার আসুন।"}
+          {xp ? <span className="flag ml-2">+{bn(xp)} XP</span> : null}
         </p>
-        {xp ? <p className="text-muted">+{bnNum(xp)} XP</p> : null}
-      </div>
-      <div className="card">
-        <h2 className="font-bold">টপিক অনুযায়ী আয়ত্তের বদল</h2>
-        <ul className="mt-3 space-y-3">
+      </Sheet>
+      <section>
+        <h2 className="text-xl">কোন নিয়মে কতটা বদলাল</h2>
+        <ul className="mt-2 border-t-[1.5px] border-ink">
           {[...topics.entries()].map(([slug, t]) => (
-            <li key={slug}>
-              <div className="flex items-baseline justify-between gap-2 text-sm">
-                <Link href={`/grammar/${slug}`} className="font-semibold hover:text-brand">
+            <li key={slug} className="border-b-[1.5px] border-line py-2.5 last:border-ink">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <Link href={`/grammar/${slug}`} className="font-bold hover:underline">
                   {t.title}
                 </Link>
-                <span className="text-muted">
-                  {t.right}/{t.n} ঠিক · {t.before}% → <b className={t.after >= t.before ? "text-good" : "text-bad"}>{t.after}%</b>
+                <span className="text-sm text-muted">
+                  {bn(t.n)}টার {bn(t.right)}টা ঠিক, আয়ত্ত {bn(t.before)}% থেকে {bn(t.after)}%
                 </span>
               </div>
-              <MasteryBar mastery={t.after} status={t.after >= 80 ? "strong" : t.after >= 50 ? "learning" : "weak"} />
+              <MasteryBar mastery={t.after} status={statusOf(t.after)} />
             </li>
           ))}
         </ul>
-      </div>
+      </section>
       {wrong.length ? (
-        <details className="card" open>
-          <summary className="cursor-pointer font-semibold">যেগুলো ভুল হয়েছে ({wrong.length})</summary>
-          <ul className="mt-3 space-y-3">
+        <section>
+          <h2 className="text-xl">যেগুলো ভুল হয়েছে</h2>
+          <ul className="mt-2 border-t-[1.5px] border-ink">
             {wrong.map((d) => (
-              <li key={d.item.id} className="rounded-xl border border-line p-3 text-sm">
-                <p className="font-semibold">{d.item.q}</p>
-                <p className="text-good">সঠিক: {d.item.options[d.result.answer]}</p>
-                <p className="text-bad">আপনার: {d.item.options[d.choice]}</p>
-                {d.result.whyBn ? <p className="bn mt-1 text-muted">{d.result.whyBn}</p> : null}
+              <li key={d.item.id} className="border-b-[1.5px] border-line py-3 last:border-ink">
+                <p className="text-lg leading-snug font-bold">{d.item.q}</p>
+                <p className="mt-1 flex flex-wrap gap-x-5">
+                  <span className="flex items-center gap-1.5 font-bold text-good">
+                    <Icon name="check" className="size-4" />
+                    {d.item.options[d.result.answer]}
+                  </span>
+                  <span className="flex items-center gap-1.5 text-muted line-through decoration-bad">{d.item.options[d.choice]}</span>
+                </p>
+                {d.result.whyBn ? <p className="mt-1">{d.result.whyBn}</p> : null}
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       ) : null}
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={onMore} className="btn-primary">
-          আরও ১০টা প্রশ্ন →
+          আরও দশটা
+          <Icon name="arrow-right" />
         </button>
         <Link href="/skills" className="btn-ghost">
-          🧩 দক্ষতার মানচিত্র
+          <Icon name="map" />
+          দক্ষতার মানচিত্র
         </Link>
       </div>
     </div>

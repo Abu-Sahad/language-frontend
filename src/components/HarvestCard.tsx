@@ -46,38 +46,35 @@ export function HarvestCard({ lines, cacheKey }: { lines: HarvestLine[]; cacheKe
   }, [enough, cacheKey, !!mine]);
 
   if (!enough || (failed && !mine)) return null;
-  if (!mine) {
+  if (!mine)
     return (
-      <div className="card flex items-center gap-3" aria-busy="true">
-        <span className="animate-pulse text-2xl">📚</span>
-        <p className="bn text-muted">কথা থেকে আপনার জন্য নতুন শব্দ বাছা হচ্ছে…</p>
-      </div>
+      <p className="animate-pulse font-bold text-muted" aria-busy="true">
+        কথা থেকে আপনার জন্য নতুন শব্দ বাছা হচ্ছে…
+      </p>
     );
-  }
   if (!mine.words.length) return null;
 
   return (
-    <div className="card animate-rise space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">📚 এই কথা থেকে নতুন শব্দ</h2>
-        {mine.added ? <span className="chip bg-good-soft text-good">✓ রিভিশনে যোগ হয়েছে</span> : null}
-      </div>
-      <p className="bn text-sm text-muted">যেগুলো আপনি জানতেন না, বা বাংলায় বলেছিলেন, বা শিক্ষক/পার্টনার শিখিয়েছে। কাল থেকে রিভিশনে আসবে।</p>
-      <ul className="grid gap-2 sm:grid-cols-2">
+    <section data-l="5" className="animate-rise" aria-labelledby="harvest">
+      <h2 id="harvest" className="text-xl">
+        এই কথা থেকে নতুন শব্দ
+      </h2>
+      <p>যেগুলো বাংলায় বলেছিলেন বা নতুন শিখলেন।{mine.added ? " কাল থেকে রিভিশনে আসবে।" : ""}</p>
+      <ul className="mt-3 grid gap-x-10 border-t-[1.5px] border-ink sm:grid-cols-2">
         {mine.words.map((w) => (
-          <li key={w.en} className="rounded-xl bg-paper p-3">
-            <p className="flex items-center gap-2">
-              <b>{w.en}</b>
+          <li key={w.en} className="border-b-[1.5px] border-line py-2.5">
+            <p className="flex items-center justify-between gap-2 text-lg leading-snug font-bold">
+              {w.en}
               <SpeakButton text={w.en} />
             </p>
-            <p className="bn text-sm">{w.bn}</p>
-            {w.why ? <p className="bn text-xs text-muted">{w.why}</p> : null}
+            <p>{w.bn}</p>
+            {w.why ? <p className="text-sm text-muted">{w.why}</p> : null}
           </li>
         ))}
       </ul>
-      <Link href="/review" className="btn-ghost text-sm">
-        🔁 রিভিশন খুলুন
+      <Link href="/review" className="btn-ghost mt-4">
+        রিভিশন খুলুন
       </Link>
-    </div>
+    </section>
   );
 }

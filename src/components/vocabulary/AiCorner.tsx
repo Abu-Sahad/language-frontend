@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { makeWordStory } from "@/lib/api";
-import { bnNum } from "@/lib/bn";
+import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
 import type { VocabWord, WordStory } from "@/lib/types";
+import { PlayButton } from "../Controls";
+import { Icon } from "../Icon";
+import { Options } from "../Sheet";
 import { SpeakButton, speakSequence, stopSpeaking } from "../SpeakButton";
 import type { Vocab } from "./Vocabulary";
 import { sayOf } from "./WordList";
@@ -32,14 +35,14 @@ export function AiCorner({ vocab, learnerId }: { vocab: Vocab; learnerId: string
   const [turn, setTurn] = useState(0);
   const chosen = picked ?? mine.slice(0, 5).map((w) => w.en);
 
-  if (!vocab.shelf) return <div className="card h-64 animate-pulse" aria-busy="true" />;
-  if (!vocab.shelf.ai) return <p className="card text-muted">AI এখন বন্ধ আছে। একটু পরে আবার আসুন।</p>;
+  if (!vocab.shelf) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
+  if (!vocab.shelf.ai) return <p>AI এখন বন্ধ আছে। একটু পরে আবার আসুন।</p>;
   if (mine.length < 3)
     return (
-      <div className="card">
-        <p className="text-lg font-semibold">আগে অন্তত ৩টা শব্দে “পড়েছি” দাগ দিন</p>
-        <p className="bn mt-1 text-muted">তারপর AI আপনার নিজের শব্দ দিয়ে গল্প লিখে দেবে, আর আপনার বাক্য দেখে দেবে।</p>
-      </div>
+      <section>
+        <h2 className="text-xl">আগে অন্তত তিনটা শব্দে “পড়েছি” দাগ দিন</h2>
+        <p className="mt-1">তারপর AI আপনার নিজের শব্দ দিয়ে গল্প লিখে দেবে, আর আপনার বাক্য দেখে দেবে।</p>
+      </section>
     );
 
   const toggle = (en: string) => setPicked(chosen.includes(en) ? chosen.filter((x) => x !== en) : chosen.length < MAX ? [...chosen, en] : chosen);
@@ -56,23 +59,20 @@ export function AiCorner({ vocab, learnerId }: { vocab: Vocab; learnerId: string
     }
   }
 
-  const coachWord = mine[turn % mine.length];
+  const word = mine[turn % mine.length];
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">
-      <section className="card">
-        <h2 className="text-xl font-bold">📖 আপনার শব্দ দিয়ে গল্প</h2>
-        <p className="bn mt-1 text-muted">শব্দ গল্পে দেখলে বেশি দিন মনে থাকে। ৩ থেকে {bnNum(MAX)}টা বাছুন; যেগুলো ভোলার ঝুঁকিতে, সেগুলো আগে আছে।</p>
-        <ul className="mt-4 flex max-h-44 flex-wrap gap-2 overflow-y-auto p-0.5">
+    <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[1.5fr_1fr]">
+      <section aria-labelledby="story-h">
+        <h2 id="story-h" className="text-2xl">
+          আপনার শব্দ দিয়ে গল্প
+        </h2>
+        <p className="mt-1">গল্পে দেখলে শব্দ বেশি দিন মনে থাকে। তিন থেকে {bn(MAX)}টা বাছুন। যেগুলো ভুলে যাচ্ছেন, সেগুলো আগে আছে।</p>
+        <ul className="mt-4 flex flex-wrap gap-1.5">
           {mine.map((w) => {
             const on = chosen.includes(w.en);
             return (
               <li key={w.en}>
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => toggle(w.en)}
-                  className={`rounded-xl border px-3 py-1.5 font-semibold transition active:scale-95 ${on ? "border-teal bg-teal text-white" : "border-line bg-white hover:border-teal"}`}
-                >
+                <button type="button" aria-pressed={on} onClick={() => toggle(w.en)} className={`rounded-lg border-[1.5px] px-2.5 pb-0.5 font-bold transition-colors ${on ? "border-ink bg-flag" : "border-line bg-white hover:border-ink"}`}>
                   {w.en}
                 </button>
               </li>
@@ -80,7 +80,8 @@ export function AiCorner({ vocab, learnerId }: { vocab: Vocab; learnerId: string
           })}
         </ul>
         <button type="button" disabled={busy || chosen.length < 3} onClick={() => void write()} className="btn-primary mt-4">
-          ✨ {busy ? "গল্প লেখা হচ্ছে…" : story ? "নতুন গল্প লিখুন" : "গল্প লিখুন"}
+          <Icon name="pencil" />
+          {busy ? "গল্প লেখা হচ্ছে…" : story ? "নতুন গল্প লিখে দিন" : "গল্প লিখে দিন"}
         </button>
         {error ? (
           <p role="alert" className="mt-3 text-bad">
@@ -88,7 +89,7 @@ export function AiCorner({ vocab, learnerId }: { vocab: Vocab; learnerId: string
           </p>
         ) : null}
         {busy ? (
-          <div aria-hidden className="mt-5 space-y-3">
+          <div aria-hidden className="mt-6 space-y-3">
             {[90, 75, 85, 60].map((w) => (
               <div key={w} className="h-4 animate-pulse rounded-full bg-paper" style={{ width: `${w}%` }} />
             ))}
@@ -98,14 +99,16 @@ export function AiCorner({ vocab, learnerId }: { vocab: Vocab; learnerId: string
         ) : null}
       </section>
 
-      <section className="card">
-        <h2 className="text-xl font-bold">🧑‍🏫 বাক্যের কোচ</h2>
-        <p className="bn mt-1 mb-4 text-muted">
-          <b className="text-ink">{coachWord.en}</b> = {coachWord.bn}
+      <section aria-labelledby="coach-h">
+        <h2 id="coach-h" className="text-xl">
+          নিজের বাক্যে বসান
+        </h2>
+        <p className="mt-1 mb-3">
+          <b>{word.en}</b>: {word.bn}
         </p>
-        <SentenceCoach key={coachWord.en} en={coachWord.en} learnerId={learnerId} />
-        <button type="button" onClick={() => setTurn(turn + 1)} className="mt-3 text-sm font-semibold text-brand hover:underline">
-          অন্য শব্দ দিন →
+        <SentenceCoach key={word.en} en={word.en} />
+        <button type="button" onClick={() => setTurn(turn + 1)} className="mt-3 font-bold text-brand hover:underline">
+          অন্য শব্দ দিন
         </button>
       </section>
     </div>
@@ -124,7 +127,7 @@ function Marked({ text, words, onOpen }: { text: string; words: VocabWord[]; onO
   return text.split(re).map((part, i) => {
     const hit = i % 2 ? stems.find(({ s }) => part.toLowerCase().startsWith(s))?.w : null;
     return hit ? (
-      <button key={i} type="button" onClick={() => onOpen(hit)} className="rounded bg-teal-soft px-1 font-bold text-teal hover:underline">
+      <button key={i} type="button" onClick={() => onOpen(hit)} className="hl font-bold hover:underline">
         {part}
       </button>
     ) : (
@@ -147,12 +150,12 @@ function Story({ story, vocab }: { story: WordStory; vocab: Vocab }) {
   }
 
   return (
-    <article className="mt-6 border-t border-line pt-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-2xl font-bold">{story.title}</h3>
-        <button
-          type="button"
-          className="btn-ghost px-3 py-1.5 text-sm"
+    <article className="mt-8 border-t-[1.5px] border-ink pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-2xl">{story.title}</h3>
+        <PlayButton
+          quiet
+          playing={playing !== null}
           onClick={() => {
             if (playing !== null) {
               stopSpeaking();
@@ -160,50 +163,39 @@ function Story({ story, vocab }: { story: WordStory; vocab: Vocab }) {
             } else speakSequence(story.lines.map((l) => ({ text: l.en })), setPlaying, () => setPlaying(null));
           }}
         >
-          {playing !== null ? "⏹ থামান" : "▶ পুরোটা শুনুন"}
-        </button>
+          পুরোটা শুনি
+        </PlayButton>
       </div>
-      <p className="mt-1 text-sm text-muted">না বুঝলে “বাংলা” চাপুন। রঙিন শব্দগুলো আপনার।</p>
-      <ol className="mt-3 space-y-1">
+      <ol className="mt-3">
         {story.lines.map((l, i) => (
-          <li key={i} className={`animate-rise rounded-xl px-3 py-2 transition ${playing === i ? "bg-teal-soft" : ""}`} style={{ animationDelay: `${i * 90}ms` }}>
-            <p className="text-lg leading-relaxed">
-              <Marked text={l.en} words={words} onOpen={vocab.open} />
-              <SpeakButton text={l.en} className="align-middle" />
-              {open.includes(i) ? null : (
-                <button type="button" onClick={() => setOpen([...open, i])} className="ml-1 text-xs text-muted underline">
+          <li key={i} className={`-mx-2 flex items-start gap-1 rounded-lg px-2 py-1.5 transition-colors ${playing === i ? "bg-soft" : ""}`}>
+            <SpeakButton text={l.en} className="-ml-2" />
+            <div className="min-w-0 flex-1 pt-0.5 text-lg">
+              <Marked text={l.en} words={words} onOpen={vocab.open} />{" "}
+              {open.includes(i) ? (
+                <p className="animate-rise text-base text-muted">{l.bn}</p>
+              ) : (
+                <button type="button" onClick={() => setOpen([...open, i])} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
                   বাংলা
                 </button>
               )}
-            </p>
-            {open.includes(i) ? <p className="bn animate-rise text-muted">{l.bn}</p> : null}
+            </div>
           </li>
         ))}
       </ol>
       {story.missed.length ? <p className="mt-2 text-sm text-muted">গল্পে ঢোকেনি: {story.missed.join(", ")}</p> : null}
-
       {story.questions.length ? (
-        <div className="mt-5 space-y-4">
-          <h4 className="font-bold">বুঝেছেন তো?</h4>
+        <div className="mt-6 space-y-5">
+          <h4 className="text-lg">গল্পটা বুঝেছেন?</h4>
           {story.questions.map((q, qi) => (
             <div key={qi}>
-              <p className="font-medium">{q.q}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {q.options.map((o, oi) => {
-                  const done = qi in answers;
-                  const look = !done ? "border-line hover:border-teal" : oi === q.answer ? "border-good bg-good-soft animate-pop" : answers[qi] === oi ? "border-bad bg-bad-soft animate-shake" : "border-line opacity-50";
-                  return (
-                    <button key={o} type="button" disabled={done} onClick={() => choose(qi, oi)} className={`rounded-xl border-2 bg-white px-3 py-1.5 transition ${look}`}>
-                      {o}
-                    </button>
-                  );
-                })}
-              </div>
+              <p className="font-bold">{q.q}</p>
+              <Options options={q.options} right={q.answer} picked={answers[qi] ?? null} onPick={(a) => choose(qi, a)} />
             </div>
           ))}
         </div>
       ) : null}
-      <p className="mt-4 text-xs text-muted">গল্পটা AI-এর লেখা।</p>
+      <p className="mt-5 text-sm text-muted">গল্পটা AI-এর লেখা, ভুল থাকতে পারে।</p>
     </article>
   );
 }

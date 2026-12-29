@@ -5,23 +5,24 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { searchSite, type SearchResult } from "@/lib/api";
 import { openAskTeacher } from "./AskTeacher";
+import { Icon, type IconName } from "./Icon";
 import { SpeakButton } from "./SpeakButton";
 
 // Search the whole site (lessons, pages, words, phrases) from anywhere:
-// the 🔍 button in the menu, Ctrl+K, or "/" when not typing in a box.
+// the button in the top bar, Ctrl+K, or "/" when not typing in a box.
 
-const KIND_BN: Record<string, string> = {
-  chapter: "অধ্যায়",
-  day: "পাঠ",
-  grammar: "Grammar",
-  story: "গল্প",
-  listening: "শোনা",
-  conversation: "কথোপকথন",
-  sound: "উচ্চারণ",
-  pack: "শব্দের প্যাক",
-  phrases: "কাজের বাক্য",
-  chat: "চ্যাট",
-  page: "পেজ",
+const KINDS: Record<string, { bn: string; icon: IconName }> = {
+  chapter: { bn: "অধ্যায়", icon: "chapters" },
+  day: { bn: "পাঠ", icon: "talk" },
+  grammar: { bn: "নিয়ম", icon: "pencil" },
+  story: { bn: "গল্প", icon: "book" },
+  listening: { bn: "শোনা", icon: "headphones" },
+  conversation: { bn: "কথোপকথন", icon: "users" },
+  sound: { bn: "উচ্চারণ", icon: "mic" },
+  pack: { bn: "শব্দ", icon: "words" },
+  phrases: { bn: "কাজের বাক্য", icon: "phrase" },
+  chat: { bn: "চ্যাট", icon: "chat" },
+  page: { bn: "পাতা", icon: "link" },
 };
 const EXAMPLES = ["past tense", "খাবার", "doctor", "ধন্যবাদ", "interview", "TH"];
 
@@ -47,15 +48,14 @@ export function SearchButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex shrink-0 items-center gap-2 h-9 rounded-xl border border-line bg-white px-2.5 text-sm text-muted transition hover:border-brand hover:text-brand"
+        className="flex h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-sm transition hover:bg-paper xl:border-[1.5px] xl:border-line xl:text-muted xl:hover:border-ink xl:hover:text-ink"
         aria-label="সাইটে খুঁজুন"
         title="সাইটে খুঁজুন (Ctrl+K)"
       >
-        <span aria-hidden>🔍</span>
-        <span className="hidden xl:inline">খুঁজুন</span>
-        <kbd className="hidden rounded border border-line px-1 text-[10px] xl:inline">Ctrl K</kbd>
+        <Icon name="search" />
+        <span className="hidden pr-6 xl:inline">খুঁজুন</span>
+        <kbd className="hidden text-xs xl:inline">Ctrl K</kbd>
       </button>
-      {/* In <body>: the nav's backdrop blur would otherwise trap a fixed overlay inside it. */}
       {open ? createPortal(<SearchDialog onClose={() => setOpen(false)} />, document.body) : null}
     </>
   );
@@ -152,17 +152,17 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const empty = shown && !items.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 p-3 pt-[8vh] backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink/45 p-3 pt-[8vh]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="সাইটে খুঁজুন"
-        className="flex max-h-[80vh] w-full max-w-xl animate-pop flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="flex max-h-[80vh] w-full max-w-xl animate-rise flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKey}
       >
-        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <span aria-hidden className="text-lg">🔍</span>
+        <div className="flex items-center gap-2.5 border-b-[1.5px] border-ink px-4 py-3">
+          <Icon name="search" />
           <input
             ref={inputRef}
             value={q}
@@ -206,14 +206,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                   l.href,
                   "l" + l.href + l.title,
                   <>
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-paper text-lg" aria-hidden>
-                      {l.icon}
-                    </span>
+                    <Icon name={KINDS[l.kind]?.icon ?? "link"} className="size-5 text-muted" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{l.title}</span>
                       <span className="bn block truncate text-sm text-muted">{l.titleBn}</span>
                     </span>
-                    <span className="chip shrink-0 bg-paper text-xs text-muted">{KIND_BN[l.kind] ?? l.kind}</span>
+                    <span className="shrink-0 text-xs text-muted">{KINDS[l.kind]?.bn ?? l.kind}</span>
                   </>
                 )
               )}
@@ -273,13 +271,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
                 onClose();
                 openAskTeacher(q.trim());
               }}
-              className="bn mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-brand/40 px-3 py-2.5 text-left hover:bg-brand-soft"
+              className="mt-2 flex w-full items-center gap-3 border-t-[1.5px] border-line px-3 pt-3 pb-1.5 text-left hover:text-brand"
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-soft text-lg" aria-hidden>
-                🙋
-              </span>
+              <Icon name="help" className="size-6" />
               <span className="min-w-0 flex-1">
-                <span className="block font-medium text-brand">শিক্ষককে জিজ্ঞেস করুন</span>
+                <span className="block font-bold">শিক্ষককে জিজ্ঞেস করুন</span>
                 <span className="block truncate text-sm text-muted">“{q.trim()}” নিয়ে বাংলায় বুঝিয়ে দেবেন</span>
               </span>
             </button>

@@ -1,290 +1,187 @@
 import Link from "next/link";
-import { SkillGrid } from "@/components/Hub";
-import { MyChapter } from "@/components/MyChapter";
-import { StartCard } from "@/components/StartCard";
-import { GuestOnly, HomeTop } from "@/components/TodayPlan";
-import { SpeakButton } from "@/components/SpeakButton";
-import { getLevels, getOverview, getTips } from "@/lib/api";
-import type { Level, Overview, Tips } from "@/lib/types";
-
-const bnDigits = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
-
-const problems = [
-  {
-    icon: "🧱",
-    title: "“Sentence বানাতে পারি না”",
-    why: "শব্দ জানেন, কিন্তু সাজানোর নিয়ম (formula) জানেন না।",
-    fix: "প্রতিটা অধ্যায়ে বাক্যের ছাঁচ: একটা শব্দ বদলালেই নতুন বাক্য।",
-  },
-  {
-    icon: "🤐",
-    title: "“বলতে পারি না”",
-    why: "মুখ কখনো ইংরেজি বলার অনুশীলন পায়নি, আর ভুলের ভয়।",
-    fix: "রোজ AI পার্টনারের সাথে ফোনের মতো কথা — কেউ হাসবে না, ভুল বাংলায় বুঝিয়ে দেবে।",
-  },
-  {
-    icon: "👂",
-    title: "“কেউ বললে বুঝি না”",
-    why: "কান ইংরেজির গতি আর উচ্চারণে অভ্যস্ত না।",
-    fix: "প্রতিটা অধ্যায়ে শোনা আর কথোপকথন; সাথে “শুনে লেখো” আর “শুনে বোঝা”।",
-  },
-];
-
-/** How the course works, in the order a new learner meets it. */
-const howItWorks = [
-  { icon: "👤", title: "নাম দিয়ে শুরু", body: "পাসওয়ার্ড লাগবে না। প্রোফাইলে আপনার সব অগ্রগতি সেভ থাকে।" },
-  { icon: "🎯", title: "লেভেল টেস্ট (৫–৮ মিনিট)", body: "বলে দেবে কোন লেভেল থেকে শুরু।" },
-  { icon: "📖", title: "একটার পর একটা অধ্যায়", body: "বাক্যের ছাঁচ, grammar, শব্দ, উচ্চারণ, গল্প, শোনা আর কথোপকথন। রোজ কতটুকু, সেটা আপনার ইচ্ছা।" },
-  { icon: "🏁", title: "টেস্ট দিয়ে এগোনো", body: "প্রতিটা অধ্যায় শেষে ছোট টেস্ট, প্রতিটা লেভেল শেষে লেভেল-আপ টেস্ট।" },
-];
-
-const journey = [
-  {
-    code: "Starter",
-    learn: "অক্ষর আর ধ্বনি, সংখ্যা-সময়, প্রথম শব্দ, নিজের পরিচয়",
-    canSay: "Hello! My name is Rahim. I'm from Khulna.",
-  },
-  {
-    code: "A1",
-    learn: "am / is / are, পরিবার, রোজকার কাজ, প্রশ্ন করা, দোকান আর বাসা",
-    canSay: "I work in a bank. Do you live in Dhaka?",
-  },
-  {
-    code: "A2",
-    learn: "গতকাল আর আগামীকালের কথা, ভদ্র অনুরোধ, তুলনা",
-    canSay: "Yesterday I went to the market. I will call you tomorrow.",
-  },
-  {
-    code: "B1−",
-    learn: "অভিজ্ঞতা, email, ফোনকল, গল্প বলা",
-    canSay: "I have worked here for three years. Could you send me the file?",
-  },
-  {
-    code: "B1",
-    learn: "অন্যের কথা জানানো, কল্পনার শর্ত, ফ্রিল্যান্স কাজ",
-    canSay: "If I were you, I would take the job. He said he was coming.",
-  },
-  {
-    code: "B2",
-    learn: "আফসোস আর আন্দাজ, যুক্তি দিয়ে মত, আনুষ্ঠানিক লেখা",
-    canSay: "If I had known about it, I would have come earlier.",
-  },
-  {
-    code: "C1",
-    learn: "জোর দিয়ে বলা, সূক্ষ্ম অর্থ, প্রবাদ আর সাহিত্য",
-    canSay: "What matters is not how fast you speak, but how clearly.",
-  },
-];
+import { Contents } from "@/components/home/Contents";
+import { HomeSwitch, Visitors } from "@/components/home/HomeSwitch";
+import { LevelBook } from "@/components/home/LevelBook";
+import { StartForm } from "@/components/home/StartForm";
+import { Icon } from "@/components/Icon";
+import { Runner } from "@/components/lesson/Runner";
+import { GUTTER, Ruled } from "@/components/lesson/Shell";
+import { getLevels, getTips } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
+import { STEP_KIND } from "@/lib/levelProgress";
+import type { Exercise, LessonKind, Level, Tips } from "@/lib/types";
 
 async function safe<T>(load: () => Promise<T>): Promise<T | null> {
   try {
     return await load();
   } catch {
-    return null; // the home page still works if the API is down
+    return null; // the page still opens when the server is down
   }
 }
 
-/** Small proof points under the hero headline. */
-const promises = ["অধ্যায় ধরে সাজানো", "সব বাংলায় বোঝানো", "মুখে বলার অনুশীলন", "সম্পূর্ণ ফ্রি"];
+/** The chapter shown as an example: it has a lesson of every kind. */
+const SAMPLE = 8;
+/** What a learner does in each kind of lesson. */
+const DOES: Partial<Record<LessonKind, string>> = {
+  grammar: "বাংলায় বোঝানো, উদাহরণ আর চলমান ছবি। বাঙালিরা যে ভুলটা করে, সেটাও।",
+  words: "শুনুন, বাক্যে দেখুন, তারপর বাংলা দেখে মনে করুন।",
+  plan: "নতুন নিয়ম আর শব্দ একসাথে কথায় বসান।",
+  sounds: "মুখ কীভাবে নড়বে জেনে মাইকে বলে মিলিয়ে নিন।",
+  reading: "জানা শব্দে লেখা গল্প। আটকালে বাক্যে চাপ দিন, বাংলা আসবে।",
+  listening: "আগে কানে শুনুন, পরে লেখা দেখুন। গতি কমানো যায়।",
+  conversation: "দুজনের কথা শুনুন, তারপর একজনের অংশ আপনি বলুন।",
+};
+
+/** One lesson of each kind from the example chapter, as its real pages. */
+function Inside({ levels }: { levels: Level[] }) {
+  const c = levels.flatMap((l) => l.chapters).find((x) => x.n === SAMPLE);
+  if (!c) return null;
+  const rows = [
+    ...c.steps
+      .map((s, i) => ({ s, n: i + 1 }))
+      .filter(({ s }, i, all) => DOES[s.kind] && all.findIndex((x) => x.s.kind === s.kind) === i)
+      .map(({ s, n }) => ({ href: s.href, tile: bn(n), title: s.kind === "grammar" ? s.label : s.labelBn, kind: STEP_KIND[s.kind].bn, body: DOES[s.kind], minutes: s.minutes })),
+    { href: `/chapter/${c.n}/speak`, tile: <Icon name="talk" />, title: "বলুন ও লিখুন", kind: null, body: "নিজের কথা বলুন, AI ভুল ধরে বাংলায় বুঝিয়ে দেয়।", minutes: null },
+    { href: `/chapter/${c.n}/test`, tile: <Icon name="target" />, title: "অধ্যায়ের টেস্ট", kind: null, body: "পাস করলে পরের অধ্যায়। না হলে কোথায় ফাঁক, দেখিয়ে দেয়।", minutes: null },
+  ];
+  return (
+    <>
+      <p className="mt-2 max-w-2xl text-lg">
+        যেমন{" "}
+        <Link href={`/chapter/${c.n}`} className="flag align-[0.1em] text-base hover:brightness-95">
+          Chapter {c.n}
+        </Link>
+        , {c.titleBn}। ভেতরে {bn(c.steps.length)}টা ছোট পাঠ, শেষে একটা টেস্ট।
+      </p>
+      <ol className="mt-5 border-t-[1.5px] border-ink">
+        {rows.map((r) => (
+          <li key={r.href} className="border-b-[1.5px] border-line last:border-ink">
+            <Link href={r.href} className="flex items-center gap-3.5 py-2.5 transition-colors hover:bg-soft sm:-mx-3 sm:rounded-lg sm:px-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg border-[1.5px] border-ink bg-white text-lg leading-none font-bold">{r.tile}</span>
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="font-bold">
+                  {r.title}
+                  {r.kind ? <span className="ml-2 text-sm text-deep">{r.kind}</span> : null}
+                </span>
+                <span className="block text-sm leading-snug">{r.body}</span>
+              </span>
+              {r.minutes ? <span className="shrink-0 text-sm text-muted">{bn(r.minutes)} মিনিট</span> : null}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+/** A taste of the practice pages, one of each kind. */
+const TRY: Exercise[] = [
+  { type: "choice", q: "She ___ a teacher.", bn: "সে একজন শিক্ষক।", options: ["am", "is", "are"], answer: 1, whyBn: "He, she আর একজনের নামের সাথে is বসে।" },
+  { type: "fix", words: ["He", "go", "to", "school", "every", "day."], wrong: 1, right: "He goes to school every day.", whyBn: "রোজকার কাজে he বা she-র সাথে verb-এ s লাগে: goes।" },
+  { type: "order", bn: "তুমি কোথায় থাকো?", tiles: ["live?", "do", "Where", "you"], accept: ["Where do you live?"], sentence: "Where do you live?" },
+  { type: "type", bn: "আমি চা খাই না।", hint: "tea", accept: ["I don't drink tea.", "I do not drink tea.", "I don't have tea."] },
+];
 
 export default async function Home() {
-  const [overview, tips, levels] = await Promise.all([safe<Overview>(getOverview), safe<Tips>(getTips), safe<Level[]>(getLevels)]);
-
-  const chapterCount = levels?.reduce((n, l) => n + l.chapters.length, 0) ?? 0;
+  const [levels, tips] = await Promise.all([safe<Level[]>(getLevels), safe<Tips>(getTips)]);
+  const chapters = levels?.reduce((n, l) => n + l.chapters.length, 0) ?? 0;
+  const contents = levels ? <Contents notes={{ goals: Object.fromEntries(levels.map((l) => [l.id, l.goalBn])) }} /> : null;
+  const Heading = "text-[1.75rem] sm:text-[2.25rem]";
 
   return (
-    <div className="space-y-16">
-      <HomeTop
-        hero={
-          <section className="hero sm:p-12">
-            <div className="relative grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
-              <div className="animate-rise">
-                <p className="eyebrow">একদম শুরু থেকে · বাংলায় বুঝিয়ে</p>
-                <h1 className="mt-3 text-4xl leading-tight font-extrabold sm:text-5xl">
-                  ইংরেজি শিখুন <span className="mark">অধ্যায় ধরে</span>, শূন্য থেকে C1
-                </h1>
-                <p className="bn mt-4 max-w-xl text-lg text-white/85">
-                  {chapterCount ? `${bnDigits(chapterCount)}টা অধ্যায়, ` : ""}অক্ষর চেনা থেকে শুরু করে debate পর্যন্ত। বইয়ের মতো একটার পর একটা পড়ুন: নিয়ম বুঝুন, বাক্য
-                  বানান, শুনুন, বলুন, শেষে ছোট টেস্ট দিন।
-                </p>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <Link href="/chapter/1" className="btn-primary bg-white text-brand shadow-lg hover:bg-brand-soft">
-                    অধ্যায় ১ পড়ুন →
-                  </Link>
-                  <Link href="/level-test" className="btn-ghost border-white/30 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white">
-                    🎯 লেভেল টেস্ট দিন
-                  </Link>
-                </div>
-                <ul className="mt-7 flex flex-wrap gap-2 text-sm">
-                  {promises.map((p) => (
-                    <li key={p} className="rounded-lg bg-white/10 px-2.5 py-1 text-white/90 ring-1 ring-white/15">
-                      ✓ {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="text-ink">
-                <StartCard />
+    <>
+      <HomeSwitch>
+        <section className="grid border-b-[1.5px] border-ink xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
+          <div className="flex flex-col justify-center py-9 sm:py-14">
+            <h1 className="text-[clamp(2rem,10vw,3.75rem)] leading-[1.12] xl:text-[clamp(2.75rem,3.7vw,3.9rem)]">
+              <span className="block">
+                <Ruled>A, B, C থেকে শুরু</Ruled>
+              </span>
+              <span className={`${GUTTER} block pt-1`}>শেষে ইংরেজিতে তর্ক</span>
+            </h1>
+            <div className={`${GUTTER} mt-6`}>
+              <p className="max-w-xl text-xl leading-relaxed">
+                {chapters ? `${bn(chapters)}টা অধ্যায়, একটার পর একটা। ` : ""}প্রতিটায় নিয়ম বুঝবেন বাংলায়, শব্দ শিখবেন, শুনবেন আর নিজের মুখে বলবেন। ভুল হলে AI শিক্ষক সাথে সাথে ধরিয়ে দেয়। পুরোটা ফ্রি।
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link href="/chapter/1" className="btn-primary px-7 pt-3 pb-3.5 text-xl">
+                  Chapter 1 খুলুন
+                  <Icon name="arrow-right" className="size-6" />
+                </Link>
+                <Link href="/level-test" className="link text-lg">
+                  কিছুটা জানি, আমার লেভেল দেখি
+                </Link>
               </div>
             </div>
-          </section>
-        }
-      />
+          </div>
+          {levels ? (
+            <div className="border-ink max-xl:border-t-[1.5px] xl:border-l-[1.5px]">
+              <LevelBook levels={levels.map((l) => ({ id: l.id, code: l.code, goal: l.goalBn, chapters: l.chapters.map((c) => ({ n: c.n, title: c.titleBn })) }))} />
+            </div>
+          ) : null}
+        </section>
 
-      {levels ? <MyChapter levels={levels} /> : null}
-
-      <section aria-labelledby="skills">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="eyebrow">৬টা দক্ষতা</p>
-            <h2 id="skills" className="mt-1 text-3xl font-bold">
-              যা বাড়াতে চান, সরাসরি সেখানে যান
+        <section data-l="1" aria-labelledby="inside" className="border-b-[1.5px] border-ink xl:grid xl:grid-cols-[minmax(0,1fr)_25.5rem]">
+          <div className={`${GUTTER} py-10 sm:py-14`}>
+            <h2 id="inside" className={Heading}>
+              একটা অধ্যায়ের ভেতরে
             </h2>
-            <p className="bn mt-1 max-w-2xl text-muted">প্রতিটা দক্ষতার পাতায় তার পাঠ আর অনুশীলন একসাথে। ক্রম ধরে পড়তে চাইলে সূচিপত্র।</p>
+            {levels ? <Inside levels={levels} /> : null}
           </div>
-          <Link href="/levels" className="btn-ghost">
-            📖 সূচিপত্র
-          </Link>
-        </div>
-        <div className="mt-6">
-          <SkillGrid />
-        </div>
-      </section>
-
-      <GuestOnly>
-        <section aria-labelledby="how" className="card reveal p-6 sm:p-8">
-          <p className="eyebrow">কীভাবে চলে</p>
-          <h2 id="how" className="mt-1 text-3xl font-bold">
-            ৪টা ধাপ — এর বেশি কিছু মনে রাখতে হবে না
-          </h2>
-          <ol className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {howItWorks.map((s, i) => (
-              <li key={s.title} className="relative">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand text-lg font-bold text-white">{bnDigits(i + 1)}</span>
-                <h3 className="mt-3 text-lg font-bold">
-                  <span aria-hidden className="mr-1">
-                    {s.icon}
-                  </span>
-                  {s.title}
-                </h3>
-                <p className="bn mt-1 text-muted">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {overview ? (
-          <section aria-label="সাইটে যা আছে" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              [overview.levels, "লেভেল (শূন্য → C1)"],
-              [overview.vocabulary, "শব্দ, শূন্য থেকে C1"],
-              [overview.sentences + overview.phrasebook, "তৈরি বাক্য"],
-              [overview.grammar, "grammar টপিক"],
-              [overview.reading, "লেভেল অনুযায়ী গল্প"],
-              [overview.conversations, "বাস্তব কথোপকথন"],
-              [overview.listening ?? 0, "শুনে বোঝার অংশ"],
-              [overview.chatTopics, "চ্যাটে কথার বিষয়"],
-            ].map(([n, label]) => (
-              <div key={label} className="rounded-2xl border border-line bg-white p-4">
-                <p className="text-3xl font-extrabold text-brand">{bnDigits(Number(n))}</p>
-                <p className="text-sm text-muted">{label}</p>
-              </div>
-            ))}
-          </section>
-        ) : null}
-
-        <section>
-          <p className="eyebrow">সমস্যা কোথায়</p>
-          <h2 className="mt-1 text-3xl font-bold">কেন ইংরেজি বলতে পারেন না — আর সমাধান</h2>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {problems.map((p) => (
-              <div key={p.title} className="card reveal">
-                <p className="text-3xl" aria-hidden>
-                  {p.icon}
-                </p>
-                <h3 className="mt-2 text-lg font-bold">{p.title}</h3>
-                <dl className="bn mt-3 space-y-2 text-sm">
-                  <div className="rounded-lg bg-bad-soft px-3 py-2">
-                    <dt className="font-bold text-bad">কারণ</dt>
-                    <dd>{p.why}</dd>
-                  </div>
-                  <div className="rounded-lg bg-good-soft px-3 py-2">
-                    <dt className="font-bold text-good">সমাধান</dt>
-                    <dd>{p.fix}</dd>
-                  </div>
-                </dl>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <p className="eyebrow">সূচিপত্র: শূন্য থেকে C1</p>
-          <h2 className="mt-1 text-3xl font-bold">প্রতিটা লেভেল শেষে আপনি যা বলতে পারবেন</h2>
-          <ol className="mt-6 space-y-3">
-            {journey.map((j, i) => {
-              const level = levels?.[i];
-              return (
-              <li key={j.code} className="card reveal grid gap-4 p-5 sm:grid-cols-[5rem_1fr_1.2fr] sm:items-center sm:p-5">
-                <span className="text-2xl font-extrabold text-brand">{j.code}</span>
-                <div>
-                  {level ? (
-                    <Link href={`/levels#level-${level.id}`} className="font-bold hover:text-brand hover:underline">
-                      অধ্যায় {bnDigits(level.chapters[0].n)}–{bnDigits(level.chapters.at(-1)!.n)}
-                    </Link>
-                  ) : null}
-                  <p className="bn text-muted">{j.learn}</p>
-                </div>
-                <div className="flex items-start justify-between gap-2 rounded-xl bg-paper p-3">
-                  <p className="font-medium italic">“{j.canSay}”</p>
-                  <SpeakButton text={j.canSay} />
-                </div>
-              </li>
-              );
-            })}
-          </ol>
-          <p className="bn mt-4 rounded-xl bg-warn-soft p-4">
-            💡 কয়েকটা অধ্যায় পরে মনে হতে পারে “উন্নতি হচ্ছে না”। এটা প্রায় সবার হয়। তখন থামবেন না; প্রথম অধ্যায়ের রেকর্ডিং শুনে দেখুন কতটা এগিয়েছেন।
-          </p>
-        </section>
-
-        {tips ? (
-          <section className="grid gap-6 lg:grid-cols-[1fr_1.7fr]">
-            <div>
-              <p className="eyebrow">প্রশ্ন ও উত্তর</p>
-              <h2 className="mt-1 text-3xl font-bold">শুরুর আগে যা সবাই জানতে চায়</h2>
-              <Link href="/learn#faq" className="mt-3 inline-block font-semibold text-brand hover:underline">
-                আরও প্রশ্ন ও শেখার টিপস →
-              </Link>
+          <div className="border-ink bg-soft px-4 py-10 max-xl:border-t-[1.5px] sm:px-8 xl:border-l-[1.5px] xl:px-7 xl:py-14">
+            <div className="mx-auto max-w-xl">
+              <Runner kind="warmup" slug="home" items={TRY} title="এখনই চারটা করে দেখুন" />
             </div>
-            <div className="grid content-start gap-2">
-              {tips.faq.slice(0, 5).map((f) => (
-                <details key={f.q} className="group rounded-xl border border-line bg-white">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold">
-                    {f.q}
-                    <span className="text-xl text-brand transition group-open:rotate-45" aria-hidden>
-                      +
-                    </span>
-                  </summary>
-                  <p className="bn px-4 pb-4 text-muted">{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <section className="hero text-center">
-          <h2 className="text-3xl font-bold">আজকেই প্রথম বাক্যটা বলুন</h2>
-          <div className="mx-auto mt-5 flex max-w-md items-center justify-center gap-2 rounded-xl bg-white p-4 text-xl font-semibold text-ink shadow-lg">
-            “I am learning English.”
-            <SpeakButton text="I am learning English." />
           </div>
-          <p className="bn mt-3 text-white/85">আমি ইংরেজি শিখছি। — শুনুন, তারপর ৩ বার জোরে বলুন।</p>
-          <Link href="/level-test" className="btn-primary mt-6 bg-white text-brand shadow-lg hover:bg-brand-soft">
-            🎯 লেভেল টেস্ট দিন →
-          </Link>
         </section>
-      </GuestOnly>
-    </div>
+      </HomeSwitch>
+
+      {contents ? (
+        <section aria-labelledby="contents" className={`${GUTTER} pt-10 pb-6 sm:pt-14`}>
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 id="contents" className={Heading}>
+              সব অধ্যায়
+            </h2>
+            <Link href="/levels" className="link">
+              কোন অধ্যায়ে কী শিখবেন
+            </Link>
+          </div>
+          {contents}
+        </section>
+      ) : null}
+
+      <Visitors>
+        <section id="start" className="scroll-mt-16 border-t-[1.5px] border-ink lg:grid lg:grid-cols-2">
+          <div className={`${GUTTER} bg-flag py-10 sm:py-14`}>
+            <div className="max-w-md">
+              <h2 className={Heading}>নাম দিন, শুরু করুন</h2>
+              <p className="mt-2 mb-6 text-lg">পাসওয়ার্ড লাগে না। নাম দিলে কোন পাঠ শেষ, কোন শব্দ মনে আছে, সব আপনার জন্য জমা থাকে।</p>
+              <StartForm />
+            </div>
+          </div>
+          {tips ? (
+            <div className={`${GUTTER} border-ink py-10 max-lg:border-t-[1.5px] sm:py-14 lg:border-l-[1.5px]`}>
+              <h2 className={Heading}>অনেকে যা জানতে চান</h2>
+              <div className="mt-5 border-t-[1.5px] border-ink">
+                {tips.faq.slice(0, 5).map((f) => (
+                  <details key={f.q} className="group border-b-[1.5px] border-line">
+                    <summary className="flex list-none items-start justify-between gap-3 py-3 text-lg leading-snug font-bold">
+                      {f.q}
+                      <Icon name="plus" className="mt-0.5 transition group-open:rotate-45" />
+                    </summary>
+                    <p className="pr-8 pb-4">{f.a}</p>
+                  </details>
+                ))}
+              </div>
+              <p className="mt-4">
+                <Link href="/learn#faq" className="link">
+                  আরও প্রশ্ন
+                </Link>
+              </p>
+            </div>
+          ) : null}
+        </section>
+      </Visitors>
+    </>
   );
 }

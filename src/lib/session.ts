@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/Icon";
 import { bnNum as bn } from "./bn";
 import { STEP_KIND } from "./levelProgress";
 import type { PathUnit, PlanItem, User } from "./types";
@@ -9,7 +10,7 @@ import type { PathUnit, PlanItem, User } from "./types";
 
 export type SessionStep = {
   id: string;
-  icon: string;
+  icon: IconName;
   title: string;
   sub: string;
   href: string;
@@ -27,7 +28,8 @@ const CLASS_ENOUGH = 8;
 const TALK_ENOUGH = 5;
 const MISTAKES_ENOUGH = 5;
 
-const UNIT_KIND = { ...STEP_KIND, chapter: { icon: "🏁", bn: "টেস্ট" }, level: { icon: "🏁", bn: "টেস্ট" } };
+const TEST = { icon: "target", bn: "টেস্ট" } as const;
+const UNIT_KIND: Record<PathUnit["kind"], { icon: IconName; bn: string }> = { ...STEP_KIND, chapter: TEST, level: { ...TEST, icon: "flag" } };
 const TEST_SUB = { chapter: "এই অধ্যায়ে যা শিখলেন, মিলিয়ে দেখুন", level: "পাস করলে পরের লেভেল" };
 
 /** One of today's lessons as a step; a full lesson makes two, its words and the rest. */
@@ -42,7 +44,7 @@ function unitSteps(user: User, u: PathUnit): SessionStep[] {
     const again = u.lesson % 7 === 0 || u.lesson === 45;
     const words: SessionStep = {
       id: `${u.id}:words`,
-      icon: "📚",
+      icon: "words",
       title: again ? `পাঠ ${bn(u.lesson)}-এর শব্দ-রিভিশন` : `পাঠ ${bn(u.lesson)}-এর শব্দ`,
       sub: wordsDone
         ? "শব্দগুলো শেখা হয়ে গেছে"
@@ -50,7 +52,7 @@ function unitSteps(user: User, u: PathUnit): SessionStep[] {
           ? `${bn(learnt)}/${bn(target)} হয়েছে, বাকিগুলো শিখুন`
           : again
             ? `আগের ${bn(target)}টা শব্দ মনে করে বলুন`
-            : `${bn(target)}টা শব্দ: দেখুন → চিনুন → মনে করে বলুন`,
+            : `${bn(target)}টা শব্দ: দেখুন, চিনুন, মনে করে বলুন`,
       href: `/daily-words?day=${u.lesson}`,
       minutes: 10,
       done: wordsDone,
@@ -60,7 +62,7 @@ function unitSteps(user: User, u: PathUnit): SessionStep[] {
       id: u.id,
       icon: UNIT_KIND.plan.icon,
       title: `পাঠ ${bn(u.lesson)}: ${u.labelBn}`,
-      sub: u.done ? "চেকলিস্টের সব কাজ শেষ" : ticked ? `${bn(ticked)}/${bn(total)} কাজ হয়েছে, বাকিটা শেষ করুন` : "নিয়ম, কথোপকথন, অনুশীলন আর চেকলিস্ট",
+      sub: u.done ? "পাঠের সব কাজ শেষ" : ticked ? `${bn(ticked)}/${bn(total)} কাজ হয়েছে, বাকিটা শেষ করুন` : "নিয়ম, কথোপকথন আর অনুশীলন",
       href: u.href,
       minutes: 20,
       done: u.done,
@@ -71,7 +73,7 @@ function unitSteps(user: User, u: PathUnit): SessionStep[] {
   const { icon, bn: kindBn } = UNIT_KIND[u.kind];
   const step = { id: u.id, icon, href: u.href, minutes: u.minutes, done: u.done };
   if (u.kind === "chapter" || u.kind === "level") return [{ ...step, title: u.labelBn ?? u.label, sub: TEST_SUB[u.kind] }];
-  return [{ ...step, title: u.label, sub: u.labelBn ? `${kindBn} · ${u.labelBn}` : kindBn }];
+  return [{ ...step, title: u.label, sub: u.labelBn ? `${kindBn}: ${u.labelBn}` : kindBn }];
 }
 
 export function sessionSteps(user: User): SessionStep[] {
@@ -83,7 +85,7 @@ export function sessionSteps(user: User): SessionStep[] {
   if (toReview || t.reviews) {
     steps.push({
       id: "review",
-      icon: "🔁",
+      icon: "repeat",
       title: "শব্দ রিভিশন",
       sub: toReview ? `${bn(toReview)}টা শব্দ আজ দেখার কথা${t.reviews ? ` · ${bn(t.reviews)}টা হয়েছে` : ""}` : `আজ ${bn(t.reviews)}টা শব্দ রিভিশন হয়েছে`,
       href: "/review",
@@ -101,7 +103,7 @@ export function sessionSteps(user: User): SessionStep[] {
     const lesson = path.class.id.match(/^day-(\d+)$/)?.[1];
     steps.push({
       id: "class",
-      icon: "👩‍🏫",
+      icon: "board",
       title: `শিক্ষকের ক্লাস: ${lesson ? `পাঠ ${bn(Number(lesson))}` : path.class.label}`,
       sub: done ? "আজকের ক্লাস হয়ে গেছে" : answers ? `${bn(answers)}টা উত্তর দিয়েছেন, ক্লাস শেষ করুন` : "ম্যাডাম বাংলায় বুঝিয়ে মুখে অনুশীলন করাবেন",
       href: path.class.href,
@@ -116,7 +118,7 @@ export function sessionSteps(user: User): SessionStep[] {
     const toFix = Math.min(open, Math.max(0, MISTAKES_ENOUGH - fixed));
     steps.push({
       id: "mistakes",
-      icon: "📕",
+      icon: "notebook",
       title: "ভুলের খাতা",
       sub: toFix ? `নিজের ${bn(toFix)}টা ভুল বাক্য এবার ঠিক করে বলুন` : `আজ ${bn(fixed)}টা ভুল ঠিক করে বলেছেন`,
       href: "/mistakes",
@@ -128,7 +130,7 @@ export function sessionSteps(user: User): SessionStep[] {
 
   steps.push({
     id: "partner",
-    icon: "📞",
+    icon: "phone",
     title: "বন্ধুর সাথে ৫ মিনিট কথা",
     sub:
       t.talk >= TALK_ENOUGH
@@ -150,8 +152,8 @@ export function sessionSteps(user: User): SessionStep[] {
     const doneCount = plan.filter((it) => planItemDone(user, it)).length;
     steps.push({
       id: "plan",
-      icon: "📅",
-      title: nextItem ? `সপ্তাহের প্ল্যান: ${nextItem.titleBn}` : "এই সপ্তাহের প্ল্যান শেষ 🎉",
+      icon: "calendar",
+      title: nextItem ? `সপ্তাহের প্ল্যান: ${nextItem.titleBn}` : "এই সপ্তাহের প্ল্যান শেষ",
       sub: nextItem ? `${nextItem.whyBn} · ${bn(doneCount)}/${bn(plan.length)} হয়েছে` : "নতুন প্ল্যানের জন্য আবার লেভেল চেক দিন",
       href: nextItem?.href ?? "/teacher?lesson=check",
       minutes: 15,
@@ -161,7 +163,7 @@ export function sessionSteps(user: User): SessionStep[] {
   }
   steps.push({
     id: "journal",
-    icon: "✍️",
+    icon: "pencil",
     title: "ডায়েরিতে ৩–৫ লাইন",
     sub: t.journal ? "আজকের লেখা হয়ে গেছে" : (path.write ?? "নিজের দিনের কথা লিখুন, AI ভুল ধরে দেবে"),
     href: "/journal",

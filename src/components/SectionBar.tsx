@@ -2,37 +2,42 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { activeLink, areaFor, linksOf, TONE } from "@/lib/siteMap";
+import { useEffect, useRef } from "react";
+import { activeLink, areaFor, linksOf } from "@/lib/siteMap";
+import { Icon } from "./Icon";
 
-/**
- * Phones and tablets: under the header, the other pages of the part of the
- * site you are in, as tabs (on desktop the sidebar lists them).
- */
+/** On the pages of a skill: the other pages of that skill, as a row of links under the top bar. */
 export function SectionBar() {
   const pathname = usePathname();
   const area = areaFor(pathname);
-  if (!area) return null;
+  const on = area ? activeLink(area, pathname) : null;
+  const row = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const list = row.current;
+    const link = list?.querySelector<HTMLElement>("[aria-current]");
+    if (list && link) list.scrollTo({ left: link.offsetLeft - 60 });
+  }, [on]);
+
+  if (!area || area.id === "course" || area.id === "me" || pathname === area.href) return null;
   const links = linksOf(area);
   if (links.length < 2) return null;
-  const on = activeLink(area, pathname);
-  const tone = TONE[area.tone];
 
   return (
-    <div className="border-b border-line bg-white lg:hidden print:hidden">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4">
-        <Link href={area.href} className={`flex shrink-0 items-center gap-1.5 py-2.5 text-sm font-bold ${tone.text}`}>
-          <span aria-hidden>{area.icon}</span>
+    <nav data-l={area.l} aria-label={`${area.label}: সব পাতা`} className="border-b-[1.5px] border-line bg-white print:hidden">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 sm:px-6 lg:px-10">
+        <Link href={area.href} className="flag my-2 gap-1.5 py-0.5 transition hover:brightness-95">
+          <Icon name={area.icon} className="size-4" />
           {area.label}
         </Link>
-        <span className="h-5 w-px shrink-0 bg-line" aria-hidden />
-        <ul className="no-scrollbar flex min-w-0 flex-1 gap-1 overflow-x-auto" aria-label={`${area.label}-এর পাতা`}>
+        <ul ref={row} className="no-scrollbar relative flex min-w-0 flex-1 gap-1 overflow-x-auto">
           {links.map((l) => (
             <li key={l.href} className="shrink-0">
               <Link
                 href={l.href}
                 aria-current={l.href === on ? "page" : undefined}
-                className={`block border-b-2 px-2.5 py-2.5 text-sm font-medium whitespace-nowrap transition ${
-                  l.href === on ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"
+                className={`block border-b-[3px] px-2.5 pt-2.5 pb-2 text-sm font-bold whitespace-nowrap transition ${
+                  l.href === on ? "border-flag text-ink" : "border-transparent text-muted hover:text-ink"
                 }`}
               >
                 {l.title}
@@ -41,6 +46,6 @@ export function SectionBar() {
           ))}
         </ul>
       </div>
-    </div>
+    </nav>
   );
 }

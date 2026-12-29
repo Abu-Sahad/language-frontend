@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { bnNum } from "@/lib/bn";
 import { logPractice } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import type { Sentence } from "@/lib/types";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
-import { DayRangePicker, useSentenceDeck } from "./sentenceDeck";
+import { DeckBar, useSentenceDeck } from "./sentenceDeck";
+import { Sheet, Verdict } from "./Sheet";
 import { SpeakButton, speak } from "./SpeakButton";
 import { lastStudiedDay } from "./WordPractice";
 
@@ -27,7 +29,7 @@ function shuffledTiles(sentence: Sentence): Tile[] {
 
 export function SentenceBuilder() {
   const { user, loading } = useLearner();
-  if (loading) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
   return <Builder key={user?.id ?? "guest"} initialUpTo={lastStudiedDay(user)} />;
 }
 
@@ -35,46 +37,30 @@ function Builder({ initialUpTo }: { initialUpTo: number }) {
   const deck = useSentenceDeck(initialUpTo, shuffledTiles);
   const [score, setScore] = useState({ right: 0, total: 0 });
 
-  if (deck.error) return <p className="card text-bad">{deck.error}</p>;
-  if (!deck.loaded || !deck.current) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (deck.error) return <p className="font-bold text-bad">{deck.error}</p>;
+  if (!deck.loaded || !deck.current) return <div className="h-64 max-w-2xl animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
   return (
-    <div className="space-y-4">
-      <DayRangePicker upTo={deck.upTo} setUpTo={deck.setUpTo} count={deck.count}>
-        <span className="chip bg-good-soft text-good">
-          ✓ {bnNum(score.right)}/{bnNum(score.total)}
-        </span>
-      </DayRangePicker>
+    <div className="max-w-2xl">
+      <DeckBar upTo={deck.upTo} setUpTo={deck.setUpTo}>
+        {score.total ? `${bn(score.total)}টার ${bn(score.right)}টা ঠিক` : null}
+      </DeckBar>
       <Round
         key={deck.current.n}
         sentence={deck.current.sentence}
         tiles={deck.current.data}
         onChecked={(ok) => setScore((s) => ({ right: s.right + (ok ? 1 : 0), total: s.total + 1 }))}
         onNext={deck.next}
-        onRedo={deck.redo}
       />
     </div>
   );
 }
 
 /** Tap the shuffled words into the right order to rebuild the sentence. */
-function Round({
-  sentence,
-  tiles,
-  onChecked,
-  onNext,
-  onRedo,
-}: {
-  sentence: Sentence;
-  tiles: Tile[];
-  onChecked: (ok: boolean) => void;
-  onNext: () => void;
-  onRedo: () => void;
-}) {
+function Round({ sentence, tiles, onChecked, onNext }: { sentence: Sentence; tiles: Tile[]; onChecked: (ok: boolean) => void; onNext: () => void }) {
   const { user, refresh } = useLearner();
   const [picked, setPicked] = useState<Tile[]>([]);
   const [checked, setChecked] = useState<null | boolean>(null);
-  const pool = tiles.filter((t) => !picked.some((p) => p.id === t.id));
 
   function check() {
     const ok = picked.map((t) => t.text).join(" ") === sentence.en;
@@ -85,69 +71,57 @@ function Round({
   }
 
   return (
-    <div className="card">
-      <p className="text-sm text-muted">বাংলা বাক্যটা ইংরেজিতে সাজান · পাঠ {bnNum(sentence.day)}</p>
-      <p className="bn mt-1 text-2xl font-semibold">{sentence.bn}</p>
-
-      <div
-        className={`mt-5 flex min-h-16 flex-wrap items-center gap-2 rounded-2xl border-2 border-dashed p-3 transition ${
-          checked === true ? "border-good bg-good-soft" : checked === false ? "border-bad bg-bad-soft" : "border-line bg-paper"
-        }`}
-        aria-label="আপনার বাক্য"
-        aria-live="polite"
-      >
-        {picked.length === 0 ? <span className="text-muted">নিচের শব্দে চাপ দিয়ে এখানে আনুন…</span> : null}
-        {picked.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            disabled={checked !== null}
-            onClick={() => setPicked(picked.filter((p) => p.id !== t.id))}
-            className="animate-pop rounded-xl border border-brand/30 bg-white px-3 py-2 text-lg font-semibold shadow-sm"
-          >
-            {t.text}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 flex min-h-14 flex-wrap gap-2">
-        {pool.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            disabled={checked !== null}
-            onClick={() => setPicked([...picked, t])}
-            className="rounded-xl border border-line bg-white px-3 py-2 text-lg font-semibold shadow-sm transition hover:-translate-y-0.5 hover:border-brand"
-          >
-            {t.text}
-          </button>
-        ))}
-      </div>
+    <div className="animate-slide">
+      <p className="font-bold">শব্দগুলো সাজিয়ে বাক্য বানান</p>
+      <Sheet>
+        <p className="pt-1 text-xl font-bold">{sentence.bn}</p>
+        <p className="ruled -mx-4 mt-1 min-h-[1.6em] px-4 text-[1.4375rem] font-bold" aria-live="polite">
+          {picked.map((t) => t.text).join(" ") || "\u00a0"}
+        </p>
+      </Sheet>
 
       {checked === null ? (
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" disabled={pool.length > 0} onClick={check} className="btn-primary">
-            যাচাই করুন
-          </button>
-          <button type="button" onClick={onRedo} className="btn-ghost">
-            আবার সাজাই
-          </button>
-          <button type="button" onClick={onNext} className="btn-ghost">
-            বাদ দিন
-          </button>
-        </div>
-      ) : (
-        <div className="animate-pop mt-5">
-          <p className={`text-lg font-semibold ${checked ? "text-good" : "text-bad"}`}>
-            {checked ? "✓ একদম ঠিক! এবার জোরে একবার বলুন।" : "✗ হয়নি। সঠিক বাক্য:"}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1">
-            <p className="text-xl font-semibold">{sentence.en}</p>
-            <SpeakButton text={sentence.en} />
-            <SpeakButton text={sentence.en} slow />
+        <>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {tiles.map((t) => {
+              const used = picked.some((p) => p.id === t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  disabled={used}
+                  onClick={() => setPicked([...picked, t])}
+                  className={`rounded-lg border-[1.5px] px-3 pt-1 pb-1.5 text-lg font-bold transition ${used ? "border-dashed border-line text-transparent" : "border-ink bg-white hover:bg-flag"}`}
+                >
+                  {t.text}
+                </button>
+              );
+            })}
           </div>
-          <button type="button" onClick={onNext} className="btn-primary mt-4">
-            পরের বাক্য →
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" disabled={picked.length < tiles.length} onClick={check} className="btn-primary">
+              মিলিয়ে দেখুন
+            </button>
+            <button type="button" disabled={!picked.length} onClick={() => setPicked(picked.slice(0, -1))} className="btn-ghost">
+              <Icon name="undo" />
+              এক ধাপ পেছনে
+            </button>
+            <button type="button" onClick={onNext} className="btn-ghost">
+              অন্যটা দিন
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="mt-4 animate-rise" aria-live="polite">
+          <Verdict ok={checked} />
+          <p className="mt-2 flex items-start gap-1 text-lg font-bold">
+            <SpeakButton text={sentence.en} className="-ml-2" />
+            <span className="pt-0.5">{sentence.en}</span>
+          </p>
+          { }
+          <button type="button" autoFocus onClick={onNext} className="btn-primary mt-4">
+            পরেরটা
+            <Icon name="arrow-right" />
           </button>
         </div>
       )}

@@ -1,15 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { speak, speakSequence, stopSpeaking } from "./SpeakButton";
+import { useEffect, useRef, useState } from "react";
+import { Choices, PlayButton, Switch } from "./Controls";
+import { SpeakButton, speak, speakSequence, stopSpeaking } from "./SpeakButton";
 
-/** Read a story: tap a sentence to hear it, show/hide Bangla, or play it all. */
+const SPEED = [
+  { id: 0.7, label: "ধীরে" },
+  { id: 0.85, label: "স্বাভাবিক" },
+];
+
+/**
+ * A story as running text, like in a book. A tap on a sentence reads it and
+ * shows its Bangla on the strip under the text, so the eye stays in the
+ * English. The whole story can be heard; or read line by line with the Bangla.
+ */
 export function StoryReader({ sentences }: { sentences: [string, string][] }) {
-  const [showBn, setShowBn] = useState(false);
+  const [both, setBoth] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
+  const [rate, setRate] = useState(0.85);
+  const text = useRef<HTMLDivElement>(null);
+  const on = playing ?? open;
 
   useEffect(() => stopSpeaking, []);
+  useEffect(() => {
+    if (playing !== null) text.current?.querySelector(`[data-i="${playing}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [playing]);
 
   function playAll() {
     if (playing !== null) {
@@ -17,43 +33,63 @@ export function StoryReader({ sentences }: { sentences: [string, string][] }) {
       setPlaying(null);
       return;
     }
+    setOpen(null);
     speakSequence(
-      sentences.map(([en]) => ({ text: en, rate: 0.8 })),
+      sentences.map(([en]) => ({ text: en, rate })),
       setPlaying,
       () => setPlaying(null)
     );
   }
+  function tap(i: number) {
+    stopSpeaking();
+    setPlaying(null);
+    setOpen(i);
+    speak(sentences[i][0], rate);
+  }
 
   return (
-    <div className="card">
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" onClick={playAll}>
-          {playing !== null ? "■ থামান" : "▶ পুরো গল্প শুনুন"}
-        </button>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={showBn} onChange={(e) => setShowBn(e.target.checked)} className="h-4 w-4 accent-brand" />
-          সব বাক্যের বাংলা দেখান
-        </label>
+    <div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <PlayButton playing={playing !== null} onClick={playAll}>
+          গল্পটা শুনুন
+        </PlayButton>
+        <Choices label="পড়ার গতি" value={rate} options={SPEED} onChange={setRate} />
+        <Switch on={both} onChange={setBoth}>
+          পাশে বাংলা
+        </Switch>
       </div>
-      <p className="mt-3 text-sm text-muted">যে বাক্য বুঝছেন না, সেটায় চাপ দিন — শুনতে পাবেন আর বাংলা অর্থ দেখাবে।</p>
-      <div className="mt-4 space-y-1 text-xl leading-relaxed">
-        {sentences.map(([en, bn], i) => (
-          <p key={i}>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(open === i ? null : i);
-                speak(en);
-              }}
-              className={`rounded-lg px-1 text-left transition hover:bg-brand-soft ${
-                playing === i ? "bg-accent-soft" : open === i ? "bg-brand-soft" : ""
-              }`}
-            >
-              {en}
-            </button>
-            {showBn || open === i ? <span className="bn block px-1 text-base text-muted">{bn}</span> : null}
-          </p>
-        ))}
+
+      <div ref={text} className="mt-5">
+        {both ? (
+          <ol className="border-t-[1.5px] border-line">
+            {sentences.map(([en, bnText], i) => (
+              <li key={i} data-i={i} className={`flex scroll-my-28 items-start gap-2 border-b-[1.5px] border-line py-2.5 transition-colors ${playing === i ? "bg-soft" : ""}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg leading-snug font-bold">
+                    <span className={playing === i ? "hl hl-draw" : ""}>{en}</span>
+                  </span>
+                  <span className="mt-0.5 block text-muted">{bnText}</span>
+                </span>
+                <SpeakButton text={en} className="-mr-2" />
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <>
+            <p className="text-[1.3125rem] leading-[2.05]">
+              {sentences.map(([en], i) => (
+                <span key={i} data-i={i} className="scroll-my-28">
+                  <button type="button" onClick={() => tap(i)} className={`inline text-left transition-colors hover:text-brand ${on === i ? "hl hl-draw" : ""}`} aria-expanded={open === i}>
+                    {en}
+                  </button>{" "}
+                </span>
+              ))}
+            </p>
+            <p className="sticky bottom-20 mt-4 rounded-xl border-[1.5px] border-ink bg-soft px-4 pt-2.5 pb-3 lg:bottom-4" aria-live="polite">
+              {on === null ? "কোনো বাক্য না বুঝলে সেটায় চাপ দিন। বাক্যটা শুনবেন, আর বাংলা মানে এখানে আসবে।" : sentences[on][1]}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

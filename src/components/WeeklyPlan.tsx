@@ -1,45 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { bnNum as bn } from "@/lib/bn";
 import { planItemDone } from "@/lib/session";
 import type { PlanItem } from "@/lib/types";
+import { Icon, type IconName } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
 // This week's plan from the speaking level check: what to practise, why, and
 // a tick for each item already done.
 
-const ICON: Record<PlanItem["kind"], string> = { class: "👩‍🏫", scenario: "🎭", sound: "🎙️", shadow: "🎧" };
-const bn = (n: number) => n.toLocaleString("bn-BD");
+const ICON: Record<PlanItem["kind"], IconName> = { class: "board", scenario: "users", sound: "mic", shadow: "headphones" };
 
-export function WeeklyPlan({ items, title = "📅 আপনার এই সপ্তাহের প্ল্যান" }: { items: PlanItem[]; title?: string }) {
+export function WeeklyPlan({ items, title = "আপনার এই সপ্তাহের প্ল্যান" }: { items: PlanItem[]; title?: string }) {
   const { user } = useLearner();
   if (!items.length) return null;
   const done = items.map((it) => (user ? planItemDone(user, it) : false));
-  const count = done.filter(Boolean).length;
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{title}</h3>
-        <span className="text-sm text-muted">
-          {bn(count)}/{bn(items.length)} হয়েছে
+        <h3 className="text-lg">{title}</h3>
+        <span className="text-sm font-bold">
+          {bn(items.length)}টার {bn(done.filter(Boolean).length)}টা শেষ
         </span>
       </div>
-      <p className="bn text-sm text-muted">লেভেল চেকের ফল দেখে আপনার জন্য বাছাই করা। &quot;আজকের সেশন&quot;-এও একটা একটা করে আসবে।</p>
-      <ol className="mt-3 space-y-2">
+      <p className="text-sm text-muted">লেভেল চেকের ফল দেখে আপনার জন্য বাছা। “আজকের সেশন”-এও একটা একটা করে আসবে।</p>
+      <ol className="mt-3 border-t-[1.5px] border-ink">
         {items.map((it, i) => (
-          <li key={`${it.kind}-${it.id}`}>
-            <Link
-              href={it.href}
-              className={`flex items-start gap-3 rounded-xl border p-3 transition hover:border-brand ${done[i] ? "border-good/30 bg-good-soft/60" : "border-line bg-white"}`}
-            >
-              <span className="text-xl" aria-hidden>
-                {done[i] ? "✅" : ICON[it.kind]}
-              </span>
+          <li key={`${it.kind}-${it.id}`} className="border-b-[1.5px] border-line last:border-ink">
+            <Link href={it.href} className="group flex items-start gap-3.5 py-3 hover:bg-soft">
+              <Icon name={done[i] ? "check" : ICON[it.kind]} className={`mt-0.5 size-6 ${done[i] ? "text-good" : "text-deep"}`} />
               <span className="min-w-0 flex-1">
-                <span className={`block font-semibold ${done[i] ? "text-good" : ""}`}>{it.titleBn}</span>
-                <span className="bn block text-sm text-muted">{it.whyBn}</span>
+                <span className="block leading-snug font-bold">{it.titleBn}</span>
+                <span className="block text-sm text-muted">{it.whyBn}</span>
               </span>
-              {!done[i] ? <span className="shrink-0 self-center text-sm font-semibold text-brand">শুরু →</span> : null}
+              {done[i] ? null : <Icon name="arrow-right" className="mt-1 text-muted transition group-hover:translate-x-1" />}
             </Link>
           </li>
         ))}

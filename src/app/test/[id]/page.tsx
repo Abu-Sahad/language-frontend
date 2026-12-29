@@ -1,36 +1,31 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Quiz } from "@/components/Quiz";
-import { bnNum } from "@/lib/bn";
-import { ApiError, getTest } from "@/lib/api";
 import { PageHeader } from "@/components/PageHeader";
+import { Quiz } from "@/components/Quiz";
+import { getTest } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
+import { orNotFound } from "@/lib/chapter";
+import { lessonPage } from "@/lib/outline";
 
 export const metadata: Metadata = { title: "টেস্ট" };
 
+/** The word test of a revision lesson (lessons 7, 14 … 45). */
 export default async function TestPage({ params }: PageProps<"/test/[id]">) {
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id < 1) notFound();
-
-  let data;
-  try {
-    data = await getTest(id);
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) notFound();
-    throw e;
-  }
-  const { test, questions } = data;
-
+  const { test, questions } = await orNotFound(getTest(id));
+  const lesson = await lessonPage("plan", String(test.day));
+  const back = { href: lesson?.href ?? "/levels", label: lesson ? `পাঠ: ${lesson.labelBn}` : "সূচিপত্র" };
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl">
       <PageHeader
         path="/test"
-        parent={{ href: "/levels", label: "সূচিপত্র" }}
+        parent={back}
         title={test.title}
-        sub={<>পাঠ {bnNum(test.day)} · শব্দ: পাঠ {bnNum(test.coversDays[0])}–{bnNum(test.coversDays[1])}</>}
-        intro="সঠিক অর্থ বেছে নিন। ৮০% বা তার বেশি পেলে এগিয়ে যান; কম হলে ভুল শব্দগুলো আবার দেখে আরেকবার দিন।"
+        intro={`ঠিক মানেটা বেছে নিন। ${bn(questions.length)}টা প্রশ্ন; ৮০% বা বেশি পেলে এগিয়ে যান, কম হলে ভুল শব্দগুলো দেখে আবার দিন।`}
       />
-      {/* A new key per question set resets the quiz after router.refresh(). */}
-      <Quiz key={questions.map((q) => q.prompt).join("|")} test={test} questions={questions} />
+      {/* A new key per question set starts the test over after router.refresh(). */}
+      <Quiz key={questions.map((q) => q.prompt).join("|")} test={test} questions={questions} back={back} />
     </div>
   );
 }

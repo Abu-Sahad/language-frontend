@@ -7,17 +7,19 @@
 // per-bar tooltip on bars, reachable with the keyboard (← →).
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { bnNum as bn } from "@/lib/bn";
 
-export const SERIES = "#2563eb"; // slot 1 (brand blue)
-export const SERIES_2 = "#ea580c"; // slot 2 (orange: distinct from blue for colour-blind readers; always labelled)
-const GRID = "#e8ecf3";
-const BASE = "#c3cad6";
-const INK = "#0f172a";
-const INK_2 = "#5b6475";
+// Checked together on white for contrast and for colour-blind readers.
+export const SERIES = "#2f3fb5";
+export const SERIES_2 = "#d2600f";
+const GRID = "#dde1ee";
+const BASE = "#c3c9de";
+const INK = "#151936";
+const INK_2 = "#585d7b";
 
 const MONTHS = ["জানু", "ফেব্রু", "মার্চ", "এপ্রি", "মে", "জুন", "জুলা", "আগ", "সেপ্টে", "অক্টো", "নভে", "ডিসে"];
-/** "2026-12-07" → "7 ডিসে" */
-export const shortDate = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+/** "2026-12-07" → "৭ ডিসে" */
+export const shortDate = (d: string) => `${bn(Number(d.slice(8, 10)))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const dayNum = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10))) / 86_400_000;
 
 /** Width of an element, kept up to date. */
@@ -48,7 +50,7 @@ function Tooltip({ x, width, children }: { x: number; width: number; children: R
   return (
     <div
       role="status"
-      className="pointer-events-none absolute top-1 z-10 w-40 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs shadow-md"
+      className="pointer-events-none absolute top-1 z-10 w-40 rounded-lg border-[1.5px] border-ink bg-white px-2.5 py-1.5 text-xs"
       style={{ left }}
     >
       {children}
@@ -77,7 +79,7 @@ export function LineChart({
   max,
   height = 170,
   trend,
-  trendLabel = "ট্রেন্ড",
+  trendLabel = "ধারা",
   goal,
 }: {
   points: Point[];
@@ -144,7 +146,7 @@ export function LineChart({
           width={width}
           height={height}
           role="img"
-          aria-label={`${label}: ${data.map((p) => `${shortDate(p.date)} ${p.value}${unit}`).join(", ") || "কোনো তথ্য নেই"}`}
+          aria-label={`${label}: ${data.map((p) => `${shortDate(p.date)} ${bn(p.value)}${unit}`).join(", ") || "কোনো তথ্য নেই"}`}
           tabIndex={0}
           className="absolute top-0 left-0 block touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
           onPointerMove={onMove}
@@ -156,7 +158,7 @@ export function LineChart({
             <g key={t}>
               <line x1={m.l} x2={m.l + w} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? BASE : GRID} strokeWidth="1" />
               <text x={m.l - 6} y={Y(t) + 4} textAnchor="end" fontSize="11" fill={INK_2}>
-                {Math.round(t)}
+                {bn(Math.round(t))}
               </text>
             </g>
           ))}
@@ -168,7 +170,7 @@ export function LineChart({
           </text>
           {goal ? (
             <g>
-              <line x1={m.l} x2={m.l + w} y1={Y(goal.value)} y2={Y(goal.value)} stroke={BASE} strokeWidth="1" />
+              <line x1={m.l} x2={m.l + w} y1={Y(goal.value)} y2={Y(goal.value)} stroke={INK_2} strokeWidth="1.5" strokeDasharray="6 4" />
               <text x={m.l + 4} y={Y(goal.value) - 4} fontSize="10.5" fill={INK_2}>
                 {goal.label}
               </text>
@@ -200,7 +202,7 @@ export function LineChart({
           {a ? <line x1={X(a.date)} x2={X(a.date)} y1={m.t} y2={m.t + h} stroke={INK_2} strokeWidth="1" opacity="0.5" /> : null}
           {data.length ? (
             <text x={X(data.at(-1)!.date)} y={Y(data.at(-1)!.value) - 9} textAnchor="middle" fontSize="11.5" fontWeight="700" fill={INK}>
-              {data.at(-1)!.value}
+              {bn(data.at(-1)!.value)}
               {unit}
             </text>
           ) : null}
@@ -212,7 +214,7 @@ export function LineChart({
           <p className="flex items-center gap-1.5">
             <LineKey color={SERIES} />
             <b className="text-sm text-ink">
-              {a.value}
+              {bn(a.value)}
               {unit}
             </b>
             <span className="text-muted">{label}</span>
@@ -220,7 +222,7 @@ export function LineChart({
           {trendPts.length >= 2 ? (
             <p className="flex items-center gap-1.5">
               <LineKey color={SERIES_2} dashed />
-              <b className="text-ink">{trendAt(a.date)}</b>
+              <b className="text-ink">{bn(trendAt(a.date) ?? 0)}</b>
               <span className="text-muted">{trendLabel}</span>
             </p>
           ) : null}
@@ -246,7 +248,7 @@ export function LineLegend({ items }: { items: { label: string; color: string; d
 }
 
 /** Vertical bars per day (e.g. answers a day), with a tooltip on each bar. */
-export function ColumnChart({ points, from, to, label, unit = "", height = 150 }: { points: Point[]; from: string; to: string; label: string; unit?: string; height?: number }) {
+export function ColumnChart({ points, from, to, label, unit = "", height = 150, every = 1 }: { points: Point[]; from: string; to: string; label: string; unit?: string; height?: number; /** Days one bar stands for. */ every?: number }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const data = points.filter((p) => p.value != null) as { date: string; value: number }[];
@@ -255,21 +257,21 @@ export function ColumnChart({ points, from, to, label, unit = "", height = 150 }
   const w = Math.max(0, width - m.l - m.r);
   const h = height - m.t - m.b;
   const d0 = dayNum(from);
-  const slots = Math.max(1, dayNum(to) - d0 + 1);
+  const slots = Math.max(1, Math.round((dayNum(to) - d0) / every) + 1);
   const slot = w / slots;
   const bw = Math.max(2, Math.min(24, slot - 2));
-  const X = (d: string) => m.l + (dayNum(d) - d0) * slot + slot / 2;
+  const X = (d: string) => m.l + ((dayNum(d) - d0) / every) * slot + slot / 2;
   const Y = (v: number) => m.t + h - (v / yMax) * h;
   const a = active != null ? data[active] : null;
   return (
     <div ref={ref} className="relative w-full min-w-0" style={{ height }}>
       {width > 0 ? (
-        <svg width={width} height={height} role="img" aria-label={`${label}: ${data.map((p) => `${shortDate(p.date)} ${p.value}`).join(", ")}`} className="absolute top-0 left-0 block">
+        <svg width={width} height={height} role="img" aria-label={`${label}: ${data.map((p) => `${shortDate(p.date)} ${bn(p.value)}`).join(", ")}`} className="absolute top-0 left-0 block">
           {[0, yMax / 2, yMax].map((t) => (
             <g key={t}>
               <line x1={m.l} x2={m.l + w} y1={Y(t)} y2={Y(t)} stroke={t === 0 ? BASE : GRID} strokeWidth="1" />
               <text x={m.l - 6} y={Y(t) + 4} textAnchor="end" fontSize="11" fill={INK_2}>
-                {Math.round(t)}
+                {bn(Math.round(t))}
               </text>
             </g>
           ))}
@@ -297,7 +299,7 @@ export function ColumnChart({ points, from, to, label, unit = "", height = 150 }
                   height={h}
                   fill="transparent"
                   tabIndex={0}
-                  aria-label={`${shortDate(p.date)}: ${p.value}${unit}`}
+                  aria-label={`${shortDate(p.date)}: ${bn(p.value)}${unit}`}
                   onPointerEnter={() => setActive(i)}
                   onPointerLeave={() => setActive(null)}
                   onFocus={() => setActive(i)}
@@ -314,7 +316,7 @@ export function ColumnChart({ points, from, to, label, unit = "", height = 150 }
           <p className="text-muted">{shortDate(a.date)}</p>
           <p>
             <b className="text-sm text-ink">
-              {a.value}
+              {bn(a.value)}
               {unit}
             </b>{" "}
             <span className="text-muted">{label}</span>
@@ -340,7 +342,7 @@ export function BarList({
   return (
     <ul className="space-y-2.5">
       {rows.map((r) => (
-        <li key={r.key} className="group" title={r.title ?? `${r.value}${unit}`}>
+        <li key={r.key} className="group" title={r.title ?? `${bn(r.value)}${unit}`}>
           <div className="flex items-baseline justify-between gap-2 text-sm">
             <span className={r.muted ? "text-muted" : "text-ink"}>{r.label}</span>
             {r.note ? <span className="shrink-0 text-xs text-muted">{r.note}</span> : null}
@@ -352,8 +354,8 @@ export function BarList({
                 style={{ width: `${Math.max(r.value ? 2 : 0, (r.value / max) * 100)}%`, background: r.muted ? BASE : SERIES }}
               />
             </div>
-            <span className="w-10 shrink-0 text-right text-sm font-semibold text-ink">
-              {r.value}
+            <span className="w-12 shrink-0 text-right text-sm font-bold text-ink">
+              {bn(r.value)}
               {unit}
             </span>
           </div>

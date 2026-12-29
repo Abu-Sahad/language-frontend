@@ -4,12 +4,14 @@ import { useState } from "react";
 import { markDone } from "@/lib/api";
 import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
+import { compareWords } from "@/lib/compare";
 import { blankOut, judgeWord, seeded, type WordJudge } from "@/lib/judgeWord";
-import { useListen } from "@/lib/listen";
 import { useStoredState } from "@/lib/useStoredState";
-import { MicLevel } from "./AiPronounce";
+import { Bar } from "./Bar";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 import { NextStepAfter } from "./NextStepAfter";
+import { AnswerLine, Options, Sheet, Verdict } from "./Sheet";
 import { SpeakButton, speak } from "./SpeakButton";
 
 // Learning a list of words by trying to remember them, which works far better
@@ -18,6 +20,9 @@ import { SpeakButton, speak } from "./SpeakButton";
 // the full lessons.
 
 export type DrillWord = { en: string; bn: string; example?: string | null };
+
+/** What the voice reads: without the notes in brackets. */
+const sayOf = (en: string) => en.replace(/\s*\([^)]*\)/g, "").trim();
 
 /** English shown, pick the Bangla. A word got wrong comes back later. */
 export function Recognize({
@@ -42,10 +47,12 @@ export function Recognize({
 
   if (!w) {
     return (
-      <div className="space-y-3 text-center">
-        <p className="text-lg font-semibold text-good">✓ {total ? `${bn(total)}টা মানে চিনেছেন!` : "সব শব্দের মানে আগেই চেনা হয়েছে।"}</p>
+      <div className="animate-rise space-y-4">
+        <Verdict ok>{total ? `${bn(total)}টা শব্দের মানে চিনেছেন` : "সব শব্দের মানে আগেই চেনা"}</Verdict>
+        <p>এবার উল্টোটা: বাংলা দেখে ইংরেজিটা নিজে বলবেন বা লিখবেন।</p>
         <button type="button" className="btn-primary" onClick={onFinish} autoFocus>
-          এবার মনে করে বলুন →
+          এবার মনে করে বলুন
+          <Icon name="arrow-right" />
         </button>
       </div>
     );
@@ -64,45 +71,31 @@ export function Recognize({
     if (picked) return;
     setPicked(o);
     if (o === w.bn) {
-      speak(w.en, 0.9);
+      speak(sayOf(w.en), 0.9);
       onRight(w.en);
       setTimeout(() => {
         setPicked(null);
         setQueue((q) => q.slice(1));
-      }, 900);
+      }, 1000);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">
-        {bn(total - queue.length + 1)}/{bn(total)} · ভুল হলে শব্দটা পরে আবার আসবে
-      </p>
-      <div className="flex items-center justify-center gap-3 rounded-2xl bg-paper p-6">
-        <p className="text-3xl font-bold">{w.en}</p>
-        <button type="button" className="btn-ghost" onClick={() => speak(w.en, 0.8)} aria-label="শুনুন">
-          🔊
-        </button>
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-bold">মানে কোনটা?</p>
+        <span className="text-sm font-bold text-muted">বাকি {bn(queue.length)}টা</span>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {options.map((o) => (
-          <button
-            key={o}
-            type="button"
-            onClick={() => pick(o)}
-            className={`bn rounded-xl border p-3 text-left text-lg transition ${
-              picked && o === w.bn ? "border-good bg-good-soft" : picked === o ? "border-bad bg-bad-soft" : "border-line bg-white hover:border-brand"
-            }`}
-          >
-            {o}
-          </button>
-        ))}
-      </div>
+      <Sheet key={w.en + queue.length}>
+        <p className="ruled -mx-4 flex! items-center gap-1 px-4 text-[1.625rem] font-bold">
+          <span className="animate-slide">{w.en}</span>
+          <SpeakButton text={sayOf(w.en)} />
+        </p>
+      </Sheet>
+      <Options options={options} right={options.indexOf(w.bn)} picked={picked === null ? null : options.indexOf(picked)} onPick={(i) => pick(options[i])} />
       {picked && !right ? (
-        <div className="flex flex-wrap items-center gap-3" aria-live="polite">
-          <p className="bn text-bad">
-            ঠিক মানে: <b>{w.bn}</b>
-          </p>
+        <div className="mt-4 animate-rise space-y-3" aria-live="polite">
+          <p>শব্দটা একটু পরে আবার আসবে।</p>
           <button
             type="button"
             className="btn-primary"
@@ -112,7 +105,8 @@ export function Recognize({
               setQueue((q) => [...q.slice(1), q[0]]);
             }}
           >
-            পরেরটা →
+            পরেরটা
+            <Icon name="arrow-right" />
           </button>
         </div>
       ) : null}
@@ -122,7 +116,6 @@ export function Recognize({
 
 /** Bangla shown, say or write the English. A word not remembered comes back later. */
 export function Recall({
-  userId,
   words,
   all,
   seed,
@@ -131,7 +124,6 @@ export function Recall({
   doneLabel = "ঠিক আছে",
   onFinish,
 }: {
-  userId?: string;
   words: DrillWord[];
   /** The whole list: another of its words is a wrong answer, not a spelling slip. */
   all: DrillWord[];
@@ -143,17 +135,16 @@ export function Recall({
 }) {
   const [queue, setQueue] = useState(() => seeded(words, seed));
   const [total] = useState(words.length);
-  const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<null | { kind: WordJudge | "shown"; said: string }>(null);
   const [hint, setHint] = useState(false);
   const [missed, setMissed] = useState<string[]>([]);
-  const mic = useListen({ userId, src: "words" });
   const w = queue[0];
 
   if (!w) {
     return (
-      <div className="space-y-3 text-center">
-        <p className="text-lg font-semibold text-good">{total ? `${doneText} (${bn(total - missed.length)}/${bn(total)} প্রথমবারেই)` : "এখানে আর কোনো শব্দ বাকি নেই।"}</p>
+      <div className="animate-rise space-y-4">
+        <Verdict ok>{total ? doneText : "এখানে আর কোনো শব্দ বাকি নেই"}</Verdict>
+        {total ? <p>প্রথমবারেই পেরেছেন {bn(total)}টার মধ্যে {bn(total - missed.length)}টা।</p> : null}
         <button type="button" className="btn-primary" onClick={onFinish} autoFocus>
           {doneLabel}
         </button>
@@ -162,132 +153,99 @@ export function Recall({
   }
 
   const blank = w.example ? blankOut(w.example, w.en) : null;
+  const good = result?.kind === "right" || result?.kind === "close";
   const miss = () => setMissed((m) => (m.includes(w.en) ? m : [...m, w.en]));
 
   function check(said: string, spoken: boolean) {
     if (result || !said.trim()) return;
-    const kind = judgeWord(
+    let kind = judgeWord(
       said,
       w,
       all.filter((x) => x.en !== w.en),
       spoken
     );
+    // A whole sentence with a small word missing or changed.
+    if (kind === "wrong" && w.en.split(" ").length > 3 && compareWords(w.en, said).score >= 75) kind = "close";
     setResult({ kind, said });
     if (kind === "wrong") return miss();
-    speak(w.en, 0.9);
+    speak(sayOf(w.en), 0.9);
     onRight?.(w.en);
   }
 
   function next() {
     const again = result?.kind === "wrong" || result?.kind === "shown";
     setQueue((q) => (again ? [...q.slice(1), q[0]] : q.slice(1)));
-    setAnswer("");
     setResult(null);
     setHint(false);
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted">বাকি {bn(queue.length)}টা · ভুল হলে শব্দটা পরে আবার আসবে</p>
-      <div className="rounded-2xl bg-paper p-5 text-center">
-        <p className="bn text-3xl font-bold">{w.bn}</p>
-        {blank ? <p className="mt-2 text-ink/80">“{blank}”</p> : null}
-        {hint ? (
-          <p className="mt-2 font-mono text-lg tracking-widest text-brand" aria-label="ইঙ্গিত">
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-bold">ইংরেজিতে কী?</p>
+        <span className="text-sm font-bold text-muted">বাকি {bn(queue.length)}টা</span>
+      </div>
+      <Sheet key={w.en + queue.length}>
+        <p className="animate-slide pt-1 text-2xl font-bold">{w.bn}</p>
+        {blank && !result ? <p className="mt-0.5 text-muted">{blank}</p> : null}
+        {hint && !result ? (
+          <p className="mt-1.5 text-lg font-bold tracking-[0.25em] text-deep" aria-label="ইঙ্গিত">
             {w.en
               .split(" / ")[0]
               .split("")
               .map((c, i, s) => (i === 0 || c === " " || s[i - 1] === " " ? c : "_"))
-              .join(" ")}
+              .join("")}
           </p>
         ) : null}
-      </div>
-
-      {!result ? (
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            check(answer, false);
-          }}
-        >
-          <input
-            value={answer}
-            onChange={(e) => setAnswer(e.target.value)}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-white px-4 py-3 text-lg"
-            placeholder="ইংরেজিটা লিখুন…"
-            aria-label="ইংরেজি"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-          />
-          <button type="submit" className="btn-primary" disabled={!answer.trim()}>
-            যাচাই
-          </button>
-          {mic.mode ? (
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={mic.busy}
-              onClick={() =>
-                mic.listening
-                  ? mic.stop()
-                  : mic.start({
-                      lang: "en",
-                      onText: (t) => {
-                        setAnswer(t);
-                        check(t, true);
-                      },
-                    })
-              }
-            >
-              {mic.busy ? "AI শুনছে…" : mic.listening ? <><MicLevel level={mic.level} /> থামুন</> : "🎤 বলুন"}
-            </button>
-          ) : null}
-          <div className="flex w-full gap-3 text-sm">
-            {!hint ? (
+        {result ? (
+          <p className="ruled -mx-4 mt-2 flex! animate-rise items-center gap-1 px-4 text-[1.5rem] font-bold">
+            {w.en}
+            <SpeakButton text={sayOf(w.en)} />
+          </p>
+        ) : (
+          <AnswerLine label="ইংরেজি" src="words" placeholder="ইংরেজিটা লিখুন" onAnswer={check} autoFocus>
+            <span className="flex w-full flex-wrap gap-x-5 gap-y-1 pt-1 text-sm font-bold">
+              {!hint ? (
+                <button
+                  type="button"
+                  className="text-brand hover:underline"
+                  onClick={() => {
+                    setHint(true);
+                    miss();
+                  }}
+                >
+                  প্রথম অক্ষর দেখান
+                </button>
+              ) : null}
               <button
                 type="button"
-                className="text-brand hover:underline"
+                className="text-muted hover:text-ink hover:underline"
                 onClick={() => {
-                  setHint(true);
+                  setResult({ kind: "shown", said: "" });
                   miss();
                 }}
               >
-                💡 ইঙ্গিত
+                মনে নেই, দেখান
               </button>
-            ) : null}
-            <button
-              type="button"
-              className="text-muted hover:underline"
-              onClick={() => {
-                setResult({ kind: "shown", said: "" });
-                miss();
-              }}
-            >
-              জানি না, দেখান
-            </button>
-          </div>
-          {mic.error ? <p className="w-full text-sm text-bad">{mic.error}</p> : null}
-        </form>
-      ) : (
-        <div className={`space-y-2 rounded-2xl p-4 ${result.kind === "right" || result.kind === "close" ? "bg-good-soft" : "bg-warn-soft"}`} aria-live="polite">
-          <p className="flex flex-wrap items-center gap-2 text-lg">
-            {result.kind === "right" ? "✅ ঠিক!" : result.kind === "close" ? "✅ প্রায় ঠিক, বানানটা দেখুন:" : result.kind === "shown" ? "ইংরেজিটা:" : "❌ হয়নি। ঠিক উত্তর:"}
-            <b>{w.en}</b>
-            <SpeakButton text={w.en} />
-          </p>
-          {result.kind === "wrong" && result.said ? <p className="text-sm text-muted">আপনি: {result.said}</p> : null}
-          {w.example ? <p className="text-sm">“{w.example}”</p> : null}
-          {result.kind === "wrong" || result.kind === "shown" ? (
-            <p className="bn text-sm text-muted">জোরে ৩ বার বলুন: {w.en}। একটু পরে আবার জিজ্ঞেস করা হবে।</p>
-          ) : null}
-          <button type="button" className="btn-primary" onClick={next} autoFocus>
-            পরেরটা →
+            </span>
+          </AnswerLine>
+        )}
+      </Sheet>
+
+      {result ? (
+        <div className="mt-4 animate-rise space-y-2" aria-live="polite">
+          {result.kind === "shown" ? null : (
+            <Verdict ok={good}>{result.kind === "right" ? "ঠিক হয়েছে" : result.kind === "close" ? "প্রায় ঠিক, একবার মিলিয়ে নিন" : "হয়নি"}</Verdict>
+          )}
+          {result.kind !== "right" && result.said ? <p className="text-muted">আপনি: {result.said}</p> : null}
+          {w.example ? <p>{w.example}</p> : null}
+          {!good ? <p className="text-muted">জোরে তিনবার বলুন। একটু পরে শব্দটা আবার আসবে।</p> : null}
+          <button type="button" className="btn-primary mt-2" onClick={next} autoFocus>
+            পরেরটা
+            <Icon name="arrow-right" />
           </button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -308,7 +266,7 @@ function inSets(words: DrillWord[]) {
  * finished; its words come back in the revision from the next day. The place
  * reached is kept in the browser.
  */
-export function WordDrill({ kind, slug, words }: { kind: "words" | "basics"; slug: string; words: DrillWord[] }) {
+export function WordDrill({ kind, slug, words, title = "মনে করে বলুন" }: { kind: "words" | "basics" | "phrases"; slug: string; words: DrillWord[]; title?: string }) {
   const { user, learnerId, refresh } = useLearner();
   const [known, setKnown] = useStoredState<Known>(`drill.${kind}.${slug}`, NONE, isKnown);
   const [run, setRun] = useState<{ n: number; phase: "recognize" | "recall"; words: DrillWord[] } | null>(null);
@@ -348,86 +306,96 @@ export function WordDrill({ kind, slug, words }: { kind: "words" | "basics"; slu
     goOn(start);
   }
 
-  if (run) {
-    const learn = (stage: 1 | 2) => (en: string) => {
-      setKnown((k) => ({ ...k, [en]: stage }));
-      if (stage === 2 && words.every((w) => w.en === en || known[w.en] === 2)) finish();
-    };
-    const last = recalled === words.length;
-    return (
-      <div className="card animate-rise space-y-4 border-brand/40">
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-semibold">
-            {run.phase === "recognize" ? "🎯 মানে চিনুন" : "🧠 মনে করে বলুন"}
-            {sets.length > 1 ? (
-              <span className="ml-2 text-sm font-normal text-muted">
-                ভাগ {bn(run.n + 1)}/{bn(sets.length)}
-              </span>
-            ) : null}
-          </p>
-          <button type="button" className="btn-ghost px-3 py-1 text-sm" onClick={() => setRun(null)}>
-            থামুন
-          </button>
-        </div>
-        {run.phase === "recognize" ? (
-          <Recognize key={`${run.n}-pick`} words={run.words} all={words} seed={`${slug}-${run.n}`} onRight={learn(1)} onFinish={() => goOn(known)} />
-        ) : (
-          <Recall
-            key={`${run.n}-say`}
-            userId={user?.id}
-            words={run.words}
-            all={words}
-            seed={`${slug}-${run.n}`}
-            onRight={learn(2)}
-            doneText={last ? `✅ ${bn(words.length)}টাই মনে করে বলেছেন!` : "✅ এই ভাগ শেষ!"}
-            doneLabel={last ? "শেষ" : "পরের ভাগ →"}
-            onFinish={() => goOn(known)}
-          />
-        )}
-      </div>
-    );
-  }
+  const learn = (stage: 1 | 2) => (en: string) => {
+    setKnown((k) => ({ ...k, [en]: stage }));
+    if (stage === 2 && words.every((w) => w.en === en || known[w.en] === 2)) finish();
+  };
+  const last = recalled === words.length;
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${done || end ? "border-good/30 bg-good-soft" : "border-line bg-white"}`} aria-live="polite">
-      <div className="min-w-[14rem] flex-1">
-        <p className={`font-semibold ${done || end ? "text-good" : ""}`}>{done || end ? "✓ শেখা হয়েছে" : "🧠 এবার মনে করে বলুন"}</p>
-        <p className="bn text-sm text-muted">
-          {done || end
-            ? "শব্দগুলো কাল থেকে রিভিশনে আসবে, যাতে ভুলে না যান।"
-            : recalled
-              ? `${bn(recalled)}/${bn(words.length)} মনে করে বলেছেন, বাকিগুলো বলুন।`
-              : `আগে মানে চিনবেন, তারপর বাংলা দেখে ইংরেজিটা নিজে বলবেন বা লিখবেন। ${bn(words.length)}টা শব্দ, প্রায় ${bn(Math.ceil(words.length / 4))} মিনিট।`}
-        </p>
-        {problem ? <p className="text-sm text-bad">সেভ হয়নি। আবার চাপুন।</p> : null}
-        {end && !user ? <p className="text-sm text-muted">প্রোফাইল খুললে অগ্রগতি সেভ হবে, আর শব্দগুলো রিভিশনে আসবে।</p> : null}
+    <section aria-label={title}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl sm:text-2xl">{title}</h2>
+        <span className="shrink-0 text-sm font-bold">
+          {bn(recalled)}/{bn(words.length)}
+        </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {end?.xp ? <span className="chip bg-violet-soft text-violet">+{bn(end.xp)} XP</span> : null}
-        {done || end ? (
+      {/* One mark for each word: pale when its meaning is known, full when it is remembered. */}
+      {words.length > 20 ? (
+        <Bar value={recalled / words.length} label="মনে করে বলেছেন" fill="bg-good" className="mt-3 h-3" />
+      ) : (
+        <div className="mt-3 flex h-3 gap-[3px]" aria-hidden>
+          {words.map((w) => (
+            <span key={w.en} className={`min-w-0 flex-1 rounded-full border-[1.5px] ${known[w.en] === 2 ? "border-good bg-good" : known[w.en] === 1 ? "border-ink bg-flag" : "border-ink bg-white"}`} />
+          ))}
+        </div>
+      )}
+
+      <div className="mt-4">
+        {run ? (
           <>
-            <button type="button" className="btn-ghost" onClick={again}>
-              🔁 আবার
+            {run.phase === "recognize" ? (
+              <Recognize key={`${run.n}-pick`} words={run.words} all={words} seed={`${slug}-${run.n}`} onRight={learn(1)} onFinish={() => goOn(known)} />
+            ) : (
+              <Recall
+                key={`${run.n}-say`}
+                words={run.words}
+                all={words}
+                seed={`${slug}-${run.n}`}
+                onRight={learn(2)}
+                doneText={last ? `${bn(words.length)}টা শব্দই মনে করে বলেছেন` : "এই ভাগটা শেষ"}
+                doneLabel={last ? "শেষ" : "পরের ভাগ"}
+                onFinish={() => goOn(known)}
+              />
+            )}
+            <button type="button" className="mt-5 text-sm font-bold text-muted hover:text-ink hover:underline" onClick={() => setRun(null)}>
+              এখন থাক, পরে করব
             </button>
-            {end ? <NextStepAfter kind={kind} slug={slug} /> : null}
           </>
-        ) : problem || recalled === words.length ? (
-          <button type="button" className="btn-primary" onClick={finish}>
-            শেষ করুন ✓
-          </button>
-        ) : (
-          <>
-            {user ? (
-              <button type="button" className="px-2 text-sm text-muted hover:text-brand hover:underline" onClick={finish}>
-                আগে থেকেই জানি ✓
+        ) : done || end ? (
+          <div className="animate-rise space-y-3" aria-live="polite">
+            <Verdict ok>
+              শেখা হয়েছে
+              {end?.xp ? <span className="flag ml-2">+{bn(end.xp)} XP</span> : null}
+            </Verdict>
+            <p>{user ? "শব্দগুলো কাল থেকে রিভিশনে আসবে, যাতে ভুলে না যান।" : "নাম দিয়ে শুরু করলে অগ্রগতি সেভ থাকবে, আর শব্দগুলো রিভিশনে আসবে।"}</p>
+            <div className="flex flex-wrap gap-2">
+              <NextStepAfter kind={kind} slug={slug} />
+              <button type="button" className="btn-ghost" onClick={again}>
+                <Icon name="repeat" />
+                আবার
               </button>
-            ) : null}
-            <button type="button" className="btn-primary" onClick={() => goOn(known)}>
-              ▶ {recalled ? "চালিয়ে যান" : "শুরু করুন"}
-            </button>
-          </>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p>
+              {recalled
+                ? `${bn(recalled)}টা মনে করে বলেছেন, আর ${bn(words.length - recalled)}টা বাকি।`
+                : "আগে মানে চিনবেন, তারপর বাংলা দেখে ইংরেজিটা নিজে বলবেন বা লিখবেন। যেটা ভুল হবে, সেটা একটু পরে আবার আসবে।"}
+            </p>
+            {problem ? <p className="text-bad">সেভ হয়নি। আবার চাপুন।</p> : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {problem || last ? (
+                <button type="button" className="btn-primary" onClick={finish}>
+                  <Icon name="check" />
+                  শেষ করুন
+                </button>
+              ) : (
+                <button type="button" className="btn-primary" onClick={() => goOn(known)}>
+                  {recalled ? "চালিয়ে যান" : "শুরু করুন"}
+                  <Icon name="arrow-right" />
+                </button>
+              )}
+              {user && !last ? (
+                <button type="button" className="text-sm font-bold text-muted hover:text-ink hover:underline" onClick={finish}>
+                  সবগুলো আগে থেকেই জানি
+                </button>
+              ) : null}
+            </div>
+          </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

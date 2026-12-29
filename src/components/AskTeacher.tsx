@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { askTeacher, type AskAnswer } from "@/lib/api";
+import { Icon } from "./Icon";
 import { SpeakButton } from "./SpeakButton";
 import { useListen } from "@/lib/listen";
 import { MicLevel } from "./AiPronounce";
@@ -53,14 +54,13 @@ export function AskButton() {
         // Keep the page's text selection: read it before the click moves focus.
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => show()}
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-white px-2 text-sm text-muted transition hover:border-brand hover:text-brand"
+        className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-bold transition hover:bg-paper"
         aria-label="শিক্ষককে প্রশ্ন করুন"
         title="শিক্ষককে প্রশ্ন করুন (বাংলায়ও)"
       >
-        <span aria-hidden>🙋</span>
-        <span className="hidden lg:inline">প্রশ্ন</span>
+        <Icon name="help" />
+        <span className="hidden min-[1360px]:inline">প্রশ্ন করুন</span>
       </button>
-      {/* In <body>: the nav's backdrop blur would otherwise trap a fixed overlay inside it. */}
       {open ? createPortal(
         <AskPanel
           turns={turns}
@@ -129,24 +129,21 @@ function AskPanel(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/30 backdrop-blur-[2px]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45" onMouseDown={onClose}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-label="শিক্ষককে প্রশ্ন করুন"
-        className="flex h-full w-full max-w-md animate-rise flex-col bg-white shadow-2xl"
+        className="flex h-full w-full max-w-md animate-slide flex-col border-l-[1.5px] border-ink bg-white"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-soft text-xl" aria-hidden>
-            👩‍🏫
-          </span>
+        <header className="flex items-center gap-3 border-b-[1.5px] border-ink px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="font-bold">শিক্ষককে জিজ্ঞেস করুন</p>
             <p className="bn truncate text-xs text-muted">বাংলায় বা ইংরেজিতে, যা খুশি: grammar, শব্দ, কীভাবে বলব…</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md border border-line px-2 py-0.5 text-sm text-muted hover:text-ink" aria-label="বন্ধ">
-            ✕
+          <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-lg hover:bg-paper" aria-label="বন্ধ">
+            <Icon name="close" />
           </button>
         </header>
 
@@ -161,7 +158,7 @@ function AskPanel(props: {
                   </button>
                 ))}
               </div>
-              <p className="bn mt-4 text-xs text-muted">টিপস: পেজের কোনো লেখা সিলেক্ট করে 🙋 চাপলে ঐ লেখাটা নিয়েই প্রশ্ন করতে পারবেন।</p>
+              <p className="bn mt-4 text-xs text-muted">টিপস: পেজের কোনো লেখা সিলেক্ট করে উপরের “প্রশ্ন” বোতামে চাপলে ঐ লেখাটা নিয়েই প্রশ্ন করতে পারবেন।</p>
             </div>
           ) : null}
           {turns.map((t, i) => (
@@ -219,7 +216,7 @@ function AskPanel(props: {
             <p className="mb-2 flex items-center gap-2 rounded-lg bg-brand-soft px-2 py-1 text-xs">
               <span className="min-w-0 flex-1 truncate">নির্বাচিত লেখা: “{selection}”</span>
               <button type="button" onClick={props.clearSelection} aria-label="বাদ দিন" className="text-muted hover:text-ink">
-                ✕
+                <Icon name="close" className="size-4" />
               </button>
             </p>
           ) : null}
@@ -249,11 +246,11 @@ function AskPanel(props: {
                 aria-label={mic.listening ? "বলা শেষ" : "বাংলায় বলুন"}
                 title={mic.listening ? "বলা শেষ হলে চাপুন" : "বাংলায় বলুন"}
               >
-                {mic.busy ? "…" : mic.listening ? <MicLevel level={mic.mode === "ai" ? mic.level : 0.6} /> : "🎤"}
+                {mic.busy ? "…" : mic.listening ? <MicLevel level={mic.mode === "ai" ? mic.level : 0.6} /> : <Icon name="mic" />}
               </button>
             ) : null}
-            <button type="submit" className="btn-primary px-3" disabled={!draft.trim() || busy}>
-              ➤
+            <button type="submit" className="btn-primary px-3" disabled={!draft.trim() || busy} aria-label="পাঠান">
+              <Icon name="send" />
             </button>
           </div>
         </form>

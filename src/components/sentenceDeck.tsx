@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { bnNum } from "@/lib/bn";
 import { getSentences } from "@/lib/api";
 import type { Sentence } from "@/lib/types";
+import { LessonRange } from "./WordPractice";
 
 export type Current<T> = { n: number; sentence: Sentence; data: T };
 
@@ -42,7 +42,7 @@ export function useSentenceDeck<T>(initialUpTo: number, prepare: (s: Sentence) =
         setError(null);
         pick(r.sentences);
       })
-      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "লোড হয়নি"));
+      .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : "আসেনি, পাতাটা আবার খুলুন।"));
     return () => {
       cancelled = true;
     };
@@ -50,47 +50,15 @@ export function useSentenceDeck<T>(initialUpTo: number, prepare: (s: Sentence) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [upTo]);
 
-  return {
-    upTo,
-    setUpTo,
-    count: list?.length ?? 0,
-    loaded: list !== null,
-    error,
-    current,
-    next: () => list && pick(list),
-    redo: () => current && show(current.sentence),
-  };
+  return { upTo, setUpTo, loaded: list !== null, error, current, next: () => list && pick(list) };
 }
 
-export function DayRangePicker({
-  upTo,
-  setUpTo,
-  count,
-  children,
-}: {
-  upTo: number;
-  setUpTo: (n: number) => void;
-  count: number;
-  children?: React.ReactNode;
-}) {
+/** Which lessons the sentences come from, and how it is going. */
+export function DeckBar({ upTo, setUpTo, children }: { upTo: number; setUpTo: (n: number) => void; children?: React.ReactNode }) {
   return (
-    <div className="card flex flex-wrap items-center gap-3 py-4 sm:py-4">
-      <label className="flex items-center gap-2">
-        <span className="text-sm text-muted">বাক্য আসবে পাঠ ১ থেকে</span>
-        <select
-          value={upTo}
-          onChange={(e) => setUpTo(Number(e.target.value))}
-          className="rounded-xl border border-line bg-white px-3 py-1.5"
-        >
-          {Array.from({ length: 45 }, (_, i) => i + 1).map((d) => (
-            <option key={d} value={d}>
-              পাঠ {bnNum(d)}
-            </option>
-          ))}
-        </select>
-        <span className="text-sm text-muted">পর্যন্ত ({bnNum(count)}টা বাক্য)</span>
-      </label>
-      <div className="ml-auto flex gap-2">{children}</div>
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <LessonRange value={upTo} onChange={setUpTo} />
+      <span className="font-bold">{children}</span>
     </div>
   );
 }

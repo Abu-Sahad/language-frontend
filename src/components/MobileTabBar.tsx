@@ -3,50 +3,36 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { bnNum } from "@/lib/bn";
-import { areaFor } from "@/lib/siteMap";
+import { areaFor, MENU } from "@/lib/siteMap";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
-/** Bottom tab bar for phones: আজ, কোর্স, শব্দ, দক্ষতা, আমি. */
+/** Phones and tablets: the site's places at the bottom, under the thumb. */
 export function MobileTabBar() {
   const pathname = usePathname();
   const { user } = useLearner();
   const due = user?.stats.wordsDue ?? 0;
   const area = areaFor(pathname)?.id;
-  const isWords = pathname === "/words" || pathname === "/review";
-  const isSkill = !!area && area !== "course" && area !== "me" && !isWords;
-
-  const tabs = [
-    { href: "/", icon: "🏠", label: "আজ", active: pathname === "/" || pathname === "/guide", badge: 0 },
-    { href: "/levels", icon: "📖", label: "কোর্স", active: area === "course", badge: 0 },
-    { href: "/words", icon: "📒", label: "শব্দ", active: isWords, badge: due },
-    { href: "/skill", icon: "🧩", label: "দক্ষতা", active: pathname === "/skill" || isSkill, badge: 0 },
-    { href: "/dashboard", icon: "👤", label: "আমি", active: area === "me", badge: 0 },
-  ];
 
   return (
-    <nav
-      aria-label="মোবাইল মেনু"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden"
-    >
-      <ul className="grid grid-cols-5">
-        {tabs.map((t) => (
-          <li key={t.label}>
-            <Link
-              href={t.href}
-              aria-current={t.active ? "page" : undefined}
-              className={`relative flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-[11px] font-semibold ${t.active ? "text-brand" : "text-muted"}`}
-            >
-              <span aria-hidden className={`absolute top-0 h-0.5 w-10 rounded-full ${t.active ? "bg-brand" : "bg-transparent"}`} />
-              <span className="text-xl leading-none" aria-hidden>
-                {t.icon}
-              </span>
-              {t.label}
-              {t.badge ? (
-                <span className="absolute top-1 left-1/2 ml-2 rounded-md bg-accent px-1.5 text-[10px] font-bold text-white">{bnNum(t.badge)}</span>
-              ) : null}
-            </Link>
-          </li>
-        ))}
+    <nav aria-label="মেনু" className="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-white pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+      <ul className="mx-auto grid max-w-xl grid-cols-5">
+        {MENU.filter((m) => m.phone).map((m) => {
+          const on = m.on(pathname, area) || (m.href === "/skill" && area === "speaking");
+          return (
+            <li key={m.href}>
+              <Link href={m.href} aria-current={on ? "page" : undefined} className={`relative flex flex-col items-center gap-0.5 pt-1.5 pb-1 text-xs font-bold ${on ? "text-ink" : "text-muted"}`}>
+                <span className={`grid h-7 w-12 place-items-center rounded-lg transition-colors ${on ? "bg-sun" : ""}`}>
+                  <Icon name={m.icon} className="size-[1.375rem]" />
+                </span>
+                {m.short}
+                {m.href === "/words" && due ? (
+                  <span className="absolute top-0.5 left-1/2 ml-2.5 rounded bg-accent px-1 text-[0.6875rem] leading-4 text-white">{bnNum(due)}</span>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

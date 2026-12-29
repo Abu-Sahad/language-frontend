@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Bar } from "@/components/Bar";
+import { Icon } from "@/components/Icon";
 import { useLearner } from "@/components/LearnerProvider";
-import { bnNum } from "@/lib/bn";
+import { PageHeader } from "@/components/PageHeader";
+import { TestQuestion, TestReview } from "@/components/TestQuestion";
 import { getPlacement, submitPlacement } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import type { PlacementQuestion, PlacementResult } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
 
 /** Answers so far and the result, kept in the browser so a reload resumes the test. */
 type Sitting = { answers: number[]; result: PlacementResult | null };
-const isSitting = (v: unknown): v is Sitting =>
-  typeof v === "object" && v !== null && Array.isArray((v as Sitting).answers);
+const isSitting = (v: unknown): v is Sitting => typeof v === "object" && v !== null && Array.isArray((v as Sitting).answers);
 const FRESH: Sitting = { answers: [], result: null };
 
-const SECTION = { basics: "একদম শুরু", phase1: "ভিত্তি (A1)", phase2: "পরের ধাপ (A2 – B1−)" } as const;
+const SECTION = { basics: "একদম শুরু", phase1: "ভিত্তি (A1)", phase2: "পরের ধাপ (A2 থেকে B1−)" } as const;
 
 export default function PlacementPage() {
   const { user, refresh } = useLearner();
@@ -30,8 +33,7 @@ export default function PlacementPage() {
   }, []);
 
   function answer(i: number) {
-    if (!questions) return;
-    if (answers.length >= questions.length) return;
+    if (!questions || answers.length >= questions.length) return;
     const next = [...answers, i];
     setSitting({ answers: next, result: null });
     if (next.length === questions.length) submit(next);
@@ -47,103 +49,72 @@ export default function PlacementPage() {
     );
   }
 
-  if (error) return <p className="card text-bad">{error}</p>;
-  if (!questions) return <div className="card h-64 animate-pulse" aria-busy="true" />;
+  if (error) return <p className="text-bad">{error}</p>;
+  if (!questions) return <div className="mx-auto h-72 max-w-2xl animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
 
   if (!started) {
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="hero text-center">
-          <p className="text-5xl" aria-hidden>
-            🧭
-          </p>
-          <h1 className="page-title mt-2">ছোট টেস্ট: কোন অধ্যায় থেকে শুরু?</h1>
-          <p className="bn mt-3 text-white/85">
-            {bnNum(questions.length)}টা প্রশ্ন, ৩–৪ মিনিট। না জানলে আন্দাজ করবেন না — &quot;জানি না&quot; চাপুন, তাহলে ফল ঠিক আসবে।
-          </p>
-          <button type="button" onClick={() => setStarted(true)} className="btn-primary mt-6 bg-white text-brand hover:bg-brand-soft">
-            টেস্ট শুরু করুন →
-          </button>
-        </div>
-        <p className="bn card text-center text-sm">
-          এই ছোট টেস্ট শুধু বলে কোন অধ্যায় থেকে শুরু করবেন। বেশিরভাগ মানুষের জন্য মূল{" "}
-          <Link href="/level-test" className="font-semibold text-brand underline">
-            🎯 লেভেল টেস্টটাই
+      <div className="mx-auto max-w-2xl">
+        <PageHeader
+          path="/placement"
+          parent={{ href: "/level-test", label: "লেভেল টেস্ট" }}
+          title="ছোট টেস্ট: কোন অধ্যায় থেকে শুরু?"
+          intro={`${bn(questions.length)}টা প্রশ্ন, তিন-চার মিনিট। না জানলে আন্দাজ করবেন না, “জানি না” চাপুন, তাহলে ফল ঠিক আসবে।`}
+        />
+        <button type="button" onClick={() => setStarted(true)} className="btn-primary px-7 text-lg">
+          শুরু করি
+          <Icon name="arrow-right" />
+        </button>
+        <p className="mt-6 text-muted">
+          এটা শুধু বলে কোথা থেকে শুরু করবেন। C1 পর্যন্ত নিজের লেভেল জানতে মূল{" "}
+          <Link href="/level-test" className="link">
+            লেভেল টেস্টটা
           </Link>{" "}
-          ভালো: সেটাও কোথা থেকে শুরু করবেন বলে দেয়, আর C1 পর্যন্ত আপনার লেভেল মাপে।
+          দিন।
+          {user?.placement != null ? ` আগের বার পেয়েছিলেন ${bn(user.placement)}/${bn(questions.length)}।` : ""}
         </p>
-        {user?.placement != null ? (
-          <p className="card text-center text-muted">
-            আগের বার আপনি পেয়েছিলেন {bnNum(user.placement)}/{bnNum(questions.length)}। আবার দিলে নতুন ফল সেভ হবে।
-          </p>
-        ) : null}
       </div>
     );
   }
 
   if (result) {
-    const pct = Math.round((result.score / result.total) * 100);
+    const chapter = result.chapter ?? 1;
     return (
-      <div className="mx-auto max-w-2xl space-y-6">
-        <div className="card text-center">
-          <p className="text-sm text-muted">আপনার ফল</p>
-          <p className="mt-1 text-5xl font-bold text-brand">
-            {bnNum(result.score)}/{bnNum(result.total)}
+      <div className="mx-auto max-w-2xl animate-rise space-y-9">
+        <section>
+          <p className="font-bold text-muted">
+            {bn(result.total)}টার {bn(result.score)}টা ঠিক
           </p>
-          <p className="mt-1 text-muted">{pct}%</p>
-          <p className="chip mt-3 bg-violet-soft text-violet">{result.level}</p>
-          <p className="bn mx-auto mt-4 max-w-lg text-lg">{result.adviceBn}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/levels" className="btn-ghost">
-              📖 সূচিপত্র
+          <h1 className="page-title mt-1">
+            <span className="mark">Chapter {chapter} থেকে শুরু করুন</span>
+          </h1>
+          <p className="mt-3 text-lg">{result.adviceBn}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link href={`/chapter/${chapter}`} className="btn-primary px-6 text-lg">
+              Chapter {chapter} খুলুন
+              <Icon name="arrow-right" />
             </Link>
-            <Link href={`/chapter/${result.chapter ?? 1}`} className="btn-primary">
-              অধ্যায় {bnNum(result.chapter ?? 1)} খুলুন →
-            </Link>
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                clearSitting();
+                setStarted(true);
+              }}
+            >
+              আবার টেস্ট দিন
+            </button>
           </div>
           {!user ? (
             <p className="mt-4 text-sm text-muted">
-              অগ্রগতি সেভ করতে{" "}
-              <Link href="/" className="font-semibold text-brand underline">
-                হোম পাতায় নাম দিয়ে প্রোফাইল খুলুন
+              <Link href="/#start" className="link">
+                নাম দিন
               </Link>
-              ।
+              , তাহলে ফলটা আর আপনার অগ্রগতি সেভ থাকবে।
             </p>
           ) : null}
-        </div>
-
-        <p className="text-center">
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => {
-              clearSitting();
-              setStarted(true);
-            }}
-          >
-            ↺ আবার টেস্ট দিন
-          </button>
-        </p>
-
-        <details className="card">
-          <summary className="cursor-pointer font-semibold">উত্তরগুলো দেখুন</summary>
-          <ol className="mt-3 space-y-3">
-            {questions.map((q, i) => {
-              const ok = answers[i] === result.correct[i];
-              return (
-                <li key={q.q} className="rounded-xl border border-line p-3">
-                  <p className="font-semibold">
-                    {ok ? "✓" : "✗"} {q.q}
-                  </p>
-                  <p className="text-sm text-good">সঠিক: {q.options[result.correct[i]]}</p>
-                  {!ok ? (
-                    <p className="text-sm text-bad">আপনার: {answers[i] >= 0 ? q.options[answers[i]] : "জানি না"}</p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
-        </details>
+        </section>
+        <TestReview rows={questions.map((q, i) => ({ q: q.q, options: q.options, answer: result.correct[i], choice: answers[i] }))} />
       </div>
     );
   }
@@ -153,44 +124,25 @@ export default function PlacementPage() {
   if (!q) {
     // All answered but the result never arrived (reload while sending).
     return (
-      <div className="card mx-auto max-w-2xl text-center">
-        <p className="bn text-lg">সব প্রশ্নের উত্তর দেওয়া হয়েছে।</p>
+      <div className="mx-auto max-w-2xl">
+        <p className="text-lg">সব প্রশ্নের উত্তর দেওয়া হয়েছে।</p>
         <button type="button" className="btn-primary mt-4" onClick={() => submit(answers.slice(0, questions.length))}>
-          ফল দেখুন →
+          ফল দেখুন
+          <Icon name="arrow-right" />
         </button>
       </div>
     );
   }
-
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <div className="flex items-center justify-between text-sm text-muted">
-        <span>{SECTION[q.section]}</span>
-        <span>
-          প্রশ্ন {bnNum(i + 1)}/{bnNum(questions.length)}
-        </span>
+    <div className="mx-auto max-w-2xl">
+      <div className="flex items-center gap-4">
+        <Bar value={i / questions.length} label="টেস্ট কতদূর" className="h-3 flex-1" fill="bg-flag" />
+        <b>
+          {bn(i + 1)}/{bn(questions.length)}
+        </b>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={i} aria-valuemax={questions.length}>
-        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(i / questions.length) * 100}%` }} />
-      </div>
-      <div key={i} className="card animate-rise">
-        <p className="text-2xl font-semibold">{q.q}</p>
-        <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          {q.options.map((o, oi) => (
-            <button
-              key={o}
-              type="button"
-              onClick={() => answer(oi)}
-              className="rounded-xl border border-line bg-white px-4 py-3 text-left text-lg font-medium transition hover:border-brand hover:bg-brand-soft"
-            >
-              {o}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={() => answer(-1)} className="mt-3 text-sm text-muted underline">
-          জানি না
-        </button>
-      </div>
+      <p className="mt-5 font-bold text-deep">{SECTION[q.section]}</p>
+      <TestQuestion key={i} q={q.q} options={q.options} onPick={answer} />
     </div>
   );
 }

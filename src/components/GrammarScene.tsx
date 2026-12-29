@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { bnNum } from "@/lib/bn";
 import { grammarScenes, type MoveScene, type PlaceId, type PlaceScene, type Tile, type TimeScene } from "@/lib/grammarScenes";
+import { Icon } from "./Icon";
 import { SpeakButton } from "./SpeakButton";
 
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,25 +18,26 @@ export function GrammarScene({ slug }: { slug: string }) {
   const key = `${i}-${run}`;
 
   return (
-    <section className="card overflow-hidden" aria-label="ছবিতে বুঝুন">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">🎬 ছবিতে বুঝুন</h2>
-        <button type="button" onClick={() => setRun(run + 1)} className="btn-ghost px-3 py-1.5 text-sm">
-          ↻ আবার চালান
+    <section className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white" aria-label="ছবিতে বুঝুন">
+      <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-1.5">
+        <p className="font-bold">ছবিতে দেখুন</p>
+        <button type="button" onClick={() => setRun(run + 1)} className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold hover:bg-soft">
+          <Icon name="repeat" className="size-4" />
+          আবার চালান
         </button>
       </div>
-      <div className="mt-4">
+      <div className="px-4 pt-4 pb-4">
         {scenes.kind === "time" ? <Timeline key={key} scene={scenes.items[i]} /> : scenes.kind === "move" ? <Moving key={key} scene={scenes.items[i]} /> : <Place key={key} scene={scenes.items[i]} />}
       </div>
       {count > 1 ? (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 border-t-[1.5px] border-line px-4 py-2.5">
           {scenes.items.map((x, n) => (
             <button
               key={n}
               type="button"
               aria-pressed={n === i}
               onClick={() => setI(n)}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition ${n === i ? "border-brand bg-brand text-white" : "border-line hover:border-brand"}`}
+              className={`rounded-lg border-[1.5px] px-3 py-1 text-sm font-bold transition ${n === i ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}
             >
               {"word" in x ? x.word : `উদাহরণ ${bnNum(n + 1)}`}
             </button>
@@ -109,7 +111,7 @@ function Timeline({ scene }: { scene: TimeScene }) {
         })}
       </svg>
       <Said en={scene.en} bn={scene.bn} />
-      <p className="bn mt-3 rounded-xl bg-brand-soft p-3 text-center">{scene.noteBn}</p>
+      <p className="mt-2 text-center">{scene.noteBn}</p>
     </div>
   );
 }
@@ -117,10 +119,10 @@ function Timeline({ scene }: { scene: TimeScene }) {
 // ---------- Words changing places ----------
 
 const TILE: Record<NonNullable<Tile["tone"]>, string> = {
-  subject: "border-brand/40 bg-brand-soft text-brand-dark",
-  verb: "border-accent/40 bg-accent-soft text-accent",
-  helper: "border-violet/40 bg-violet-soft text-violet",
-  new: "border-good/40 bg-good-soft text-good",
+  subject: "bg-[#93a5ff]",
+  verb: "bg-[#ff9b54]",
+  helper: "bg-[#ffc93c]",
+  new: "bg-[#4fd6a8]",
 };
 
 function Moving({ scene }: { scene: MoveScene }) {
@@ -153,15 +155,15 @@ function Moving({ scene }: { scene: MoveScene }) {
       <p className="bn text-sm font-semibold text-muted">{after ? scene.toBn : scene.fromBn}</p>
       <div ref={row} className="mt-3 flex min-h-28 flex-wrap items-center justify-center gap-2" aria-live="polite">
         {tiles.map((x) => (
-          <span key={x.id} data-id={x.id} className={`rounded-xl border-2 px-4 py-2.5 text-lg font-bold ${x.tone ? TILE[x.tone] : "border-line bg-white"}`}>
+          <span key={x.id} data-id={x.id} className={`rounded-lg border-[1.5px] border-ink px-3.5 pt-1.5 pb-2 text-lg font-bold ${x.tone ? TILE[x.tone] : "bg-white"}`}>
             {x.text}
           </span>
         ))}
       </div>
       <button type="button" onClick={change} className="btn-primary mt-3">
-        {after ? "← আগেরটা দেখুন" : "বদলে দিন →"}
+        {after ? "আগেরটা দেখুন" : "বদলে দিন"}
       </button>
-      <p className={`bn mt-4 rounded-xl bg-brand-soft p-3 transition-opacity duration-500 ${after ? "" : "opacity-0"}`} aria-hidden={!after}>
+      <p className={`mt-4 transition-opacity duration-500 ${after ? "" : "opacity-0"}`} aria-hidden={!after}>
         {scene.noteBn}
       </p>
     </div>
@@ -217,7 +219,7 @@ function Place({ scene }: { scene: PlaceScene }) {
   );
   return (
     <div>
-      <svg viewBox="0 0 400 196" className="mx-auto w-full max-w-lg rounded-2xl bg-gradient-to-b from-brand-soft to-white" role="img" aria-label={scene.en}>
+      <svg viewBox="0 0 400 196" className="mx-auto w-full max-w-lg" role="img" aria-label={scene.en}>
         <path d="M0 151 h400" className="stroke-line" strokeWidth="2" />
         {road ? <path d="M0 152 h400 v26 h-400 z M10 165 h30 m20 0 h30 m20 0 h30 m20 0 h30 m20 0 h30 m20 0 h30 m20 0 h30" className="fill-ink/60 stroke-white" strokeWidth="2" /> : null}
         {layer === "back" ? theBall : null}

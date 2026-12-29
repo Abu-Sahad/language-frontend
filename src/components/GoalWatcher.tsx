@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { celebrateOnce } from "@/lib/celebrate";
 import { useStoredState } from "@/lib/useStoredState";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
 // Watches today's XP on every page and throws confetti (once a day) the
@@ -34,15 +35,13 @@ export function GoalWatcher() {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit max-w-[92vw] animate-pop rounded-2xl bg-ink px-5 py-3 text-white shadow-2xl md:bottom-8"
+      className="fixed inset-x-0 bottom-20 z-50 mx-auto w-fit max-w-[92vw] animate-pop rounded-2xl bg-ink px-5 py-3 text-white lg:bottom-8"
     >
       <button type="button" onClick={() => setToast(false)} className="flex items-center gap-3 text-left">
-        <span className="text-2xl" aria-hidden>
-          🎉
-        </span>
+        <Icon name="trophy" className="size-7 text-sun" />
         <span>
-          <span className="block font-bold">আজকের লক্ষ্য পূরণ — {bn(goal)} XP!</span>
-          <span className="bn block text-sm text-white/80">দারুণ! এখন যা করবেন সব বোনাস।</span>
+          <span className="block font-bold">আজকের লক্ষ্য পূরণ: {bn(goal)} XP</span>
+          <span className="bn block text-sm text-white/80">এখন যা করবেন সব বাড়তি।</span>
         </span>
       </button>
     </div>

@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { bnNum as bn } from "@/lib/bn";
 import { checkWordUse, getWordDay, getWordDays, saveWordStep, setWordGoal } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import { celebrate } from "@/lib/celebrate";
-import { norm } from "@/lib/judgeWord";
-import type { DayWord, PathUnit, User, WordDaysOverview, WordDayTask, WordStage, WordUseCheck } from "@/lib/types";
+import type { DayWord, User, WordDaysOverview, WordDayTask, WordStage } from "@/lib/types";
+import { Bar } from "./Bar";
+import { Choices } from "./Controls";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
+import { NeedProfile } from "./NeedProfile";
+import { OpenAnswer } from "./OpenAnswer";
+import { PageHeader } from "./PageHeader";
 import { SpeakButton } from "./SpeakButton";
 import { Recall, Recognize } from "./WordDrill";
 
@@ -19,81 +24,49 @@ import { Recall, Recognize } from "./WordDrill";
 
 const TOTAL_LESSONS = 45;
 
-const STEPS: { stage: Exclude<WordStage, 0>; icon: string; title: string; sub: string }[] = [
-  { stage: 1, icon: "👀", title: "দেখুন ও শুনুন", sub: "শব্দ, উচ্চারণ, মানে আর বাক্যে কীভাবে বসে" },
-  { stage: 2, icon: "🎯", title: "চিনুন", sub: "ইংরেজি শব্দ দেখে ঠিক মানেটা বাছুন" },
-  { stage: 3, icon: "🧠", title: "মনে করে বলুন", sub: "বাংলা দেখে ইংরেজিটা নিজে লিখুন বা বলুন: এটাই আসল শেখা" },
-  { stage: 4, icon: "✍️", title: "নিজের বাক্যে", sub: "শেখা শব্দ দিয়ে একটা বাক্য (বোনাস)" },
-];
 type Mode = "meet" | "recognize" | "recall" | "use" | "review" | "practice";
-
-function Pips({ stage }: { stage: number }) {
-  return (
-    <span className="flex gap-1" role="img" aria-label={`${bn(Math.min(stage, 4))}/৪ ধাপ`}>
-      {[1, 2, 3, 4].map((s) => (
-        <span
-          key={s}
-          className={`h-2 w-4 rounded-full ${stage >= s ? (s === 3 ? "bg-good" : s === 4 ? "bg-violet" : "bg-brand") : "bg-line"}`}
-        />
-      ))}
-    </span>
-  );
-}
-
-function Bar({ done, target, className = "" }: { done: number; target: number; className?: string }) {
-  const pct = target ? Math.min(100, Math.round((done / target) * 100)) : 0;
-  return (
-    <div className={`h-2.5 rounded-full bg-line ${className}`} role="img" aria-label={`${bn(done)}/${bn(target)}`}>
-      <div className={`h-2.5 rounded-full ${pct >= 100 ? "bg-good" : "bg-brand"}`} style={{ width: `${Math.max(pct ? 3 : 0, pct)}%` }} />
-    </div>
-  );
-}
-
-// ---------- Page ----------
+const STEPS: { stage: Exclude<WordStage, 0>; mode: Mode; title: string; sub: string }[] = [
+  { stage: 1, mode: "meet", title: "দেখুন ও শুনুন", sub: "মানে, উচ্চারণ, বাক্যে কীভাবে বসে" },
+  { stage: 2, mode: "recognize", title: "মানে চিনুন", sub: "ইংরেজি দেখে ঠিক মানেটা বাছুন" },
+  { stage: 3, mode: "recall", title: "মনে করে বলুন", sub: "বাংলা দেখে ইংরেজিটা নিজে" },
+  { stage: 4, mode: "use", title: "নিজের বাক্যে", sub: "বাড়তি: শব্দটা দিয়ে একটা বাক্য" },
+];
+const INTRO = "পাঠের নতুন শব্দ চার ধাপে। বাংলা দেখে ইংরেজিটা নিজে বলতে পারলে তবেই শেখা, তারপর ঠিক সময়ে রিভিশনে ফিরে আসবে।";
 
 export function DailyWords() {
   const { user, loading } = useLearner();
   const params = useSearchParams();
-  if (loading) return <div className="card h-64 animate-pulse" aria-busy="true" />;
-  if (!user) {
+  if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
+  if (!user)
     return (
-      <div className="card space-y-3">
-        <h1 className="text-2xl font-bold">📚 পাঠের শব্দ</h1>
-        <p className="bn text-muted">কোন পাঠের কয়টা শব্দ শিখলেন, তার হিসাব রাখতে আগে প্রোফাইল খুলুন।</p>
-        <Link href="/" className="btn-primary">
-          হোম পাতায় নাম দিয়ে শুরু করুন
-        </Link>
-      </div>
+      <>
+        <PageHeader path="/daily-words" title="আজকের শব্দ" intro={INTRO} />
+        <NeedProfile why="কোন শব্দ কতটা শিখলেন, সেটা আপনার নামে জমা থাকে।" />
+      </>
     );
-  }
   const asked = Number(params.get("day"));
   // Today's full lesson, if there is one; else the page opens at the next one on the way.
   const today = user.path.today.find((u) => u.lesson)?.lesson ?? null;
   const day = Number.isInteger(asked) && asked >= 1 && asked <= TOTAL_LESSONS ? asked : user.path.lesson;
-  const pack = user.path.today.find((u) => u.kind === "words" || u.kind === "basics");
+  const pack = today ? undefined : user.path.today.find((u) => u.kind === "words" || u.kind === "basics");
   return (
-    <div className="space-y-6">
-      {pack && !today ? <TodayPack unit={pack} /> : null}
+    <>
+      <PageHeader path="/daily-words" title="আজকের শব্দ" intro={INTRO} />
+      {pack ? (
+        // A day whose new words come from a word pack, not from a full lesson.
+        <section className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-soft p-5">
+          <p>
+            আজকের নতুন শব্দ Chapter {pack.chapter}-এ
+            <b className="block text-xl">{pack.labelBn ?? pack.label}</b>
+          </p>
+          <Link href={pack.href} className={pack.done ? "btn-ghost" : "btn-primary"}>
+            {pack.done ? "আবার দেখি" : "শিখি"}
+            <Icon name="arrow-right" />
+          </Link>
+        </section>
+      ) : null}
       <WordDayPage key={`${user.id}-${day}`} user={user} day={day} today={today} />
-    </div>
-  );
-}
-
-/** On a day whose new words come from a word pack, not from a full lesson. */
-function TodayPack({ unit }: { unit: PathUnit }) {
-  return (
-    <section className="card flex flex-wrap items-center justify-between gap-4 border-brand bg-brand-soft/50">
-      <div>
-        <p className="text-sm text-muted">আজকের নতুন শব্দ · অধ্যায় {bn(unit.chapter)}</p>
-        <p className="text-xl font-bold">
-          {unit.done ? "✓ " : ""}
-          {unit.label} {unit.labelBn ? <span className="text-base font-normal text-muted">{unit.labelBn}</span> : null}
-        </p>
-      </div>
-      <Link href={unit.href} className={unit.done ? "btn-ghost" : "btn-primary"}>
-        {unit.done ? "আবার দেখুন" : "শিখুন →"}
-      </Link>
-    </section>
+    </>
   );
 }
 
@@ -105,7 +78,6 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
   const [mode, setMode] = useState<Mode | null>(null);
   const [round, setRound] = useState(0);
   const [version, setVersion] = useState(0);
-  const [goalBusy, setGoalBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -130,7 +102,6 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
   }, [user.id]);
 
   async function changeGoal(goal: number) {
-    setGoalBusy(true);
     try {
       await setWordGoal(user.id, goal);
       setOverview((o) => (o ? { ...o, goal } : o));
@@ -139,8 +110,6 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
       refresh();
     } catch (e) {
       setError((e as Error).message);
-    } finally {
-      setGoalBusy(false);
     }
   }
 
@@ -154,9 +123,7 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
             ...t,
             done: res.done,
             target: res.target,
-            words: t.words.map((w) =>
-              w.en === en ? { ...w, stage: Math.max(w.stage, res.stage) as WordStage, checked: "check" in body ? true : w.checked } : w
-            ),
+            words: t.words.map((w) => (w.en === en ? { ...w, stage: Math.max(w.stage, res.stage) as WordStage, checked: "check" in body ? true : w.checked } : w)),
           }
         : t
     );
@@ -170,97 +137,56 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
     setRound((r) => r + 1);
   }
 
+  if (!task) return error ? <p className="text-bad">{error}</p> : <div className="h-64 animate-pulse rounded-2xl bg-paper" aria-busy="true" />;
+
+  const isLesson = task.kind === "lesson";
+  const complete = task.target > 0 && task.done >= task.target;
+  const counts = STEPS.map((s) => task.words.filter((w) => w.stage >= s.stage).length);
+  const nextStep = isLesson ? STEPS.find((s, i) => s.stage <= 3 && counts[i] < task.words.length) : undefined;
+  const seed = `${user.id}-${day}-${round}`;
   const goal = overview?.goal ?? user.stats.wordGoal ?? 10;
-  const isLesson = task?.kind === "lesson";
-  const complete = task ? task.target > 0 && task.done >= task.target : false;
-  const counts = task ? STEPS.map((s) => task.words.filter((w) => w.stage >= s.stage).length) : [0, 0, 0, 0];
-  const nextStep = isLesson && task ? STEPS.find((s, i) => s.stage <= 3 && counts[i] < task.words.length) : undefined;
 
   return (
-    <div className="space-y-6">
-      <header className="card space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="eyebrow">📚 পাঠের শব্দ{day === today ? " · আজ" : ""}</p>
-            <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
-              পাঠ {bn(day)}
-              {task ? <span className="font-normal text-muted">: {task.kind === "lesson" ? task.titleBn : task.kind === "final" ? "শেষ রিভিশন" : "শব্দ-রিভিশন"}</span> : null}
-            </h1>
-            {task?.covers ? (
-              <p className="bn mt-1 text-muted">
-                পাঠ {bn(task.covers[0])}–{bn(task.covers[1])}-এর শব্দ থেকে, আগে দুর্বলগুলো। মনে করে ঠিক বললেই গোনা হবে।
-              </p>
-            ) : null}
-          </div>
+    <div className="space-y-12">
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 className="text-2xl">
+            পাঠ {bn(day)}: {isLesson ? task.titleBn : task.kind === "final" ? "শেষ রিভিশন" : "আগের শব্দ ঝালাই"}
+          </h2>
           {today && day !== today ? (
-            <Link href="/daily-words" className="btn-ghost text-sm">
-              ← আজকের পাঠে (পাঠ {bn(today)})
+            <Link href="/daily-words" className="link">
+              আজকের পাঠে ফিরি
             </Link>
           ) : null}
         </div>
+        <p className="mt-2 flex items-baseline justify-between font-bold">
+          {complete ? "সব হয়ে গেছে" : isLesson ? "শেখা হয়েছে" : "ঝালাই হয়েছে"}
+          <span>
+            {bn(task.done)}/{bn(task.target)}
+          </span>
+        </p>
+        <Bar value={task.target ? task.done / task.target : 0} label="কতগুলো শব্দ হলো" fill={complete ? "bg-good" : "bg-flag"} className="mt-1.5 h-3.5" />
+        {error ? <p className="mt-2 text-bad">{error}</p> : null}
 
-        {task ? (
-          <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div>
-              <p className="text-lg">
-                <b className={`text-3xl ${complete ? "text-good" : "text-brand"}`}>{bn(task.done)}</b>
-                <span className="text-muted">/{bn(task.target)}</span>{" "}
-                {isLesson ? "শব্দ শেখা হয়েছে" : "শব্দ রিভিশন হয়েছে"}
-                {complete ? " 🎉" : ""}
-              </p>
-              <Bar done={task.done} target={task.target} className="mt-2" />
-            </div>
-            {isLesson ? (
-              <div className="text-sm">
-                <p className="text-muted">প্রতি পাঠে কয়টা নতুন শব্দ?</p>
-                <div className="mt-1 flex gap-1.5" role="radiogroup" aria-label="প্রতি পাঠে কয়টা নতুন শব্দ">
-                  {(overview?.goals ?? [10, 15, 20]).map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      role="radio"
-                      aria-checked={g === goal}
-                      disabled={goalBusy}
-                      onClick={() => g !== goal && void changeGoal(g)}
-                      className={`rounded-full border px-3 py-1 font-semibold ${g === goal ? "border-brand bg-brand text-white" : "border-line bg-white hover:border-brand"}`}
-                    >
-                      {bn(g)}
-                      {g === 10 ? <span className="font-normal"> (সুপারিশ)</span> : null}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        ) : error ? (
-          <p className="text-bad">{error}</p>
-        ) : (
-          <div className="h-16 animate-pulse rounded-xl bg-paper" />
-        )}
-
-        {isLesson && task ? (
-          <ol className="grid gap-2 sm:grid-cols-4">
+        {isLesson ? (
+          <ol className="mt-5 grid border-y-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-4 lg:divide-x-[1.5px] lg:divide-line">
             {STEPS.map((s, i) => {
               const all = counts[i] >= task.words.length;
-              const locked = s.stage === 4 && counts[2] === 0;
-              const m: Mode = s.stage === 1 ? "meet" : s.stage === 2 ? "recognize" : s.stage === 3 ? "recall" : "use";
+              const on = mode === s.mode;
               return (
-                <li key={s.stage}>
+                <li key={s.stage} className="max-lg:border-b-[1.5px] max-lg:border-line max-lg:last:border-0">
                   <button
                     type="button"
-                    disabled={locked}
-                    onClick={() => start(m)}
-                    className={`h-full w-full rounded-xl border p-3 text-left transition ${mode === m ? "border-brand ring-2 ring-brand/30" : all ? "border-good/40 bg-good-soft/50" : "border-line bg-white hover:border-brand"} disabled:opacity-50`}
+                    disabled={s.stage === 4 && counts[2] === 0}
+                    aria-pressed={on}
+                    onClick={() => start(s.mode)}
+                    className={`flex h-full w-full items-start gap-3 px-3 py-3 text-left transition-colors disabled:opacity-45 ${on ? "bg-soft" : "hover:bg-soft"}`}
                   >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {s.icon} {bn(s.stage)}. {s.title}
-                      </span>
-                      <span className={`text-sm font-bold ${all ? "text-good" : "text-muted"}`}>
-                        {all ? "✓" : `${bn(counts[i])}/${bn(task.words.length)}`}
-                      </span>
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] font-bold ${all ? "border-flag bg-flag" : "border-ink bg-white"}`}>{all ? <Icon name="check" /> : bn(s.stage)}</span>
+                    <span className="leading-snug">
+                      <b className="block">{s.title}</b>
+                      <span className="text-sm text-muted">{counts[i] && !all ? `${bn(task.words.length)}টার ${bn(counts[i])}টা হয়েছে` : s.sub}</span>
                     </span>
-                    <span className="bn mt-1 block text-xs text-muted">{s.sub}</span>
                   </button>
                 </li>
               );
@@ -268,159 +194,97 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
           </ol>
         ) : null}
 
-        {task && !mode ? (
-          <div className="flex flex-wrap items-center gap-3">
-            {isLesson ? (
-              nextStep ? (
-                <button type="button" className="btn-primary" onClick={() => start(nextStep.stage === 1 ? "meet" : nextStep.stage === 2 ? "recognize" : "recall")}>
-                  {counts[0] === 0 ? "▶ শুরু করুন" : `▶ চালিয়ে যান: ${nextStep.title}`}
-                </button>
-              ) : (
-                <>
-                  <button type="button" className="btn-primary" onClick={() => start("use")}>
-                    ✍️ বাক্যে ব্যবহার করুন (বোনাস)
-                  </button>
-                  <button type="button" className="btn-ghost" onClick={() => start("practice")}>
-                    🔁 এই পাঠের শব্দ আবার অনুশীলন
-                  </button>
-                </>
-              )
-            ) : complete ? (
-              <button type="button" className="btn-ghost" onClick={() => start("practice")}>
-                🔁 আবার অনুশীলন
+        {!mode ? (
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+            {isLesson && nextStep ? (
+              <button type="button" className="btn-primary px-6 text-lg" onClick={() => start(nextStep.mode)}>
+                {counts[0] === 0 ? "শুরু করি" : nextStep.title}
+                <Icon name="arrow-right" />
+              </button>
+            ) : !isLesson && !complete ? (
+              <button type="button" className="btn-primary px-6 text-lg" onClick={() => start("review")}>
+                {task.done ? "চালিয়ে যাই" : "শুরু করি"}
+                <Icon name="arrow-right" />
               </button>
             ) : (
-              <button type="button" className="btn-primary" onClick={() => start("review")}>
-                ▶ {task.done ? "রিভিশন চালিয়ে যান" : "রিভিশন শুরু করুন"}
+              <button type="button" className="btn-ghost" onClick={() => start("practice")}>
+                <Icon name="repeat" />
+                আবার অনুশীলন
               </button>
             )}
+            {isLesson ? (
+              <span className="flex items-center gap-2.5 text-sm">
+                পাঠে কয়টা নতুন শব্দ
+                <Choices label="পাঠে কয়টা নতুন শব্দ" value={goal} onChange={(g) => g !== goal && void changeGoal(g)} options={(overview?.goals ?? [10, 15, 20]).map((g) => ({ id: g, label: bn(g) }))} />
+              </span>
+            ) : null}
           </div>
-        ) : null}
-      </header>
-
-      {task && mode ? (
-        <section className="card animate-rise space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">
-              {mode === "meet"
-                ? "👀 দেখুন ও শুনুন"
-                : mode === "recognize"
-                  ? "🎯 মানে চিনুন"
-                  : mode === "recall"
-                    ? "🧠 মনে করে বলুন"
-                    : mode === "use"
-                      ? "✍️ নিজের বাক্যে"
-                      : mode === "review"
-                        ? "🔁 রিভিশন"
-                        : "🔁 আবার অনুশীলন"}
-            </h2>
-            <button type="button" className="btn-ghost text-sm" onClick={() => setMode(null)}>
-              বন্ধ করুন
+        ) : (
+          <div className="mt-7 max-w-3xl">
+            {mode === "meet" ? (
+              <Meet key={round} words={task.words} onSeen={(en) => save(en, { stage: 1 })} onNext={() => start("recognize")} />
+            ) : mode === "recognize" ? (
+              <Recognize key={round} words={task.words.filter((w) => w.stage < 2)} all={task.words} seed={seed} onRight={(en) => save(en, { stage: 2 })} onFinish={() => start("recall")} />
+            ) : mode === "recall" ? (
+              <Recall
+                key={round}
+                words={task.words.filter((w) => w.stage < 3)}
+                all={task.words}
+                seed={seed}
+                onRight={(en) => save(en, { stage: 3 })}
+                doneText="এই পাঠের সব শব্দ শেখা হলো। কাল থেকে রিভিশনে আসবে।"
+                onFinish={() => setMode(null)}
+              />
+            ) : mode === "use" ? (
+              <UseInSentence
+                key={round}
+                day={day}
+                words={task.words.filter((w) => w.stage >= 3)}
+                onUsed={(en) => setTask((t) => (t ? { ...t, words: t.words.map((w) => (w.en === en ? { ...w, stage: 4 } : w)) } : t))}
+                onXp={refresh}
+              />
+            ) : mode === "review" ? (
+              <Recall
+                key={round}
+                words={task.words.filter((w) => !w.checked).slice(0, Math.max(0, task.target - task.done))}
+                all={task.words}
+                seed={seed}
+                onRight={(en) => save(en, { check: true })}
+                doneText="ঝালাই শেষ। দুর্বল শব্দগুলো রিভিশনে আবার আসবে।"
+                onFinish={() => setMode(null)}
+              />
+            ) : (
+              <Recall key={round} words={task.words.slice(0, 20)} all={task.words} seed={seed} doneText="অনুশীলন শেষ" onFinish={() => setMode(null)} />
+            )}
+            <button type="button" className="mt-5 text-sm font-bold text-muted hover:text-ink hover:underline" onClick={() => setMode(null)}>
+              এখন থাক
             </button>
           </div>
-          {mode === "meet" ? (
-            <Meet key={round} words={task.words} onSeen={(en) => save(en, { stage: 1 })} onNext={() => start("recognize")} />
-          ) : mode === "recognize" ? (
-            <Recognize
-              key={round}
-              words={task.words.filter((w) => w.stage < 2)}
-              all={task.words}
-              seed={`${user.id}-${day}-${round}`}
-              onRight={(en) => save(en, { stage: 2 })}
-              onFinish={() => start("recall")}
-            />
-          ) : mode === "recall" ? (
-            <Recall
-              key={round}
-              userId={user.id}
-              words={task.words.filter((w) => w.stage < 3)}
-              all={task.words}
-              seed={`${user.id}-${day}-${round}`}
-              onRight={(en) => save(en, { stage: 3 })}
-              doneText="✅ এই পাঠের সব শব্দ শেখা হলো! কাল থেকে রিভিশনে আসবে।"
-              onFinish={() => setMode(null)}
-            />
-          ) : mode === "use" ? (
-            <UseInSentence
-              key={round}
-              user={user}
-              day={day}
-              words={task.words.filter((w) => w.stage >= 3)}
-              onUsed={(en) =>
-                setTask((t) => (t ? { ...t, words: t.words.map((w) => (w.en === en ? { ...w, stage: 4 } : w)) } : t))
-              }
-              onXp={refresh}
-            />
-          ) : mode === "review" ? (
-            <Recall
-              key={round}
-              userId={user.id}
-              words={task.words.filter((w) => !w.checked).slice(0, Math.max(0, task.target - task.done))}
-              all={task.words}
-              seed={`${user.id}-${day}-${round}`}
-              onRight={(en) => save(en, { check: true })}
-              doneText="✅ রিভিশন শেষ! দুর্বল শব্দগুলো রিভিশন ডেকে আবার আসবে।"
-              onFinish={() => setMode(null)}
-            />
-          ) : (
-            <Recall
-              key={round}
-              userId={user.id}
-              words={task.words.slice(0, 20)}
-              all={task.words}
-              seed={`${user.id}-${day}-${round}`}
-              doneText="✅ অনুশীলন শেষ!"
-              onFinish={() => setMode(null)}
-            />
-          )}
-        </section>
+        )}
+      </section>
+
+      {user.stats.wordsDue > 0 && !mode ? (
+        <p>
+          আগে শেখা {bn(user.stats.wordsDue)}টা শব্দ আজ আবার দেখার পালা।{" "}
+          <Link href="/review" className="link">
+            রিভিশন করি
+          </Link>
+        </p>
       ) : null}
 
-      {user.stats.wordsDue > 0 && !mode ? <RevisionBox user={user} /> : null}
-
-      {task ? <WordList task={task} /> : null}
-
-      {user.stats.wordsDue > 0 && !mode ? null : <RevisionBox user={user} />}
-
-      <DayMap user={user} overview={overview} day={day} today={today} />
-
-      <details className="card">
-        <summary className="cursor-pointer font-semibold">📖 কেন এভাবে শেখানো হচ্ছে?</summary>
-        <ul className="bn mt-3 space-y-2 text-sm">
-          <li>
-            <b>অল্প অল্প করে, রোজ।</b> শব্দ শেখার নামকরা বইগুলো (Word Power Made Easy, English Vocabulary in Use, 4000 Essential English Words, 1100 Words You Need to Know) একবারে ৫–২০টার বেশি নতুন শব্দ দেয় না। নতুনদের জন্য এক পাঠে ১০টা সবচেয়ে টেকসই।
-          </li>
-          <li>
-            <b>বেশি দরকারি শব্দ আগে।</b> পাঠের শব্দগুলো রোজকার জীবনের; ১৫ বা ২০ বাছলে বাকি শব্দ আসে বিষয়ভিত্তিক প্যাক থেকে, A1 → A2 → B1 ক্রমে।
-          </li>
-          <li>
-            <b>বাক্যে দেখা।</b> প্রতিটা শব্দ উচ্চারণ আর একটা উদাহরণসহ, যাতে বোঝা যায় শব্দটা কোথায় কীভাবে বসে।
-          </li>
-          <li>
-            <b>বারবার পড়া নয়, মনে করে বলা।</b> গবেষণা বলে, নিজে মনে করার চেষ্টাতেই শব্দ সবচেয়ে ভালো মনে থাকে। তাই বাংলা দেখে নিজে ইংরেজি বলতে পারলে তবেই &quot;শেখা&quot; ধরা হয়।
-          </li>
-          <li>
-            <b>নিজে ব্যবহার করা।</b> নিজের বাক্যে বসালে শব্দটা &quot;চেনা&quot; থেকে &quot;নিজের&quot; হয়ে যায়।
-          </li>
-          <li>
-            <b>ফাঁক দিয়ে রিভিশন।</b> শেখা শব্দ পরদিন, তারপর ২, ৪, ৭, ১৫, ৩০ দিন পর আবার আসে; ভুল হলে আবার শুরু থেকে। আর প্রতি ছয়টা পাঠের পরে একটা পাঠ শুধু আগের শব্দগুলো ঝালাইয়ের।
-          </li>
-        </ul>
-      </details>
+      {mode ? null : <Words task={task} />}
+      {overview ? <LessonMap user={user} overview={overview} day={day} today={today} /> : null}
     </div>
   );
 }
 
-// ---------- Steps ----------
-
 function Meet({ words, onSeen, onNext }: { words: DayWord[]; onSeen: (en: string) => Promise<unknown>; onNext: () => void }) {
   const [busy, setBusy] = useState(false);
-  const unseen = words.filter((w) => w.stage < 1);
 
   async function seeAll() {
     setBusy(true);
     try {
-      for (const w of unseen) await onSeen(w.en);
+      for (const w of words) if (w.stage < 1) await onSeen(w.en);
       onNext();
     } finally {
       setBusy(false);
@@ -428,249 +292,139 @@ function Meet({ words, onSeen, onNext }: { words: DayWord[]; onSeen: (en: string
   }
 
   return (
-    <div className="space-y-4">
-      <p className="bn text-sm text-muted">প্রতিটা শব্দ শুনুন, জোরে বলুন, তারপর উদাহরণটা পড়ুন। মানে মনে রাখার চেষ্টা করুন: পরের ধাপে জিজ্ঞেস করা হবে।</p>
-      <ul className="grid gap-3 sm:grid-cols-2">
+    <div>
+      <p>প্রতিটা শব্দ শুনে জোরে বলুন, তারপর বাক্যটা পড়ুন।</p>
+      <ul className="mt-3 border-t-[1.5px] border-ink">
         {words.map((w) => (
-          <li key={w.en} className={`rounded-2xl border p-4 ${w.stage >= 1 ? "border-line bg-white" : "border-brand/30 bg-brand-soft/40"}`}>
-            <div className="flex items-start justify-between gap-2">
-              <p className="flex items-center gap-2 text-xl font-bold">
-                {w.en} <SpeakButton text={w.en} />
-              </p>
-              {w.source === "extra" ? <span className="chip bg-violet-soft text-xs text-violet">{w.pack ?? "প্যাক"}</span> : null}
-            </div>
-            <p className="bn text-lg">{w.bn}</p>
+          <li key={w.en} className="grid gap-x-6 border-b-[1.5px] border-line py-3 last:border-ink sm:grid-cols-[1fr_1.4fr]">
+            <p className="flex items-start justify-between gap-2">
+              <span className="leading-snug">
+                <b className="text-xl">{w.en}</b>
+                <span className="block">{w.bn}</span>
+              </span>
+              <SpeakButton text={w.en} />
+            </p>
             {w.example ? (
-              <p className="mt-2 flex items-start gap-2 text-sm text-ink/80">
-                <span>“{w.example}”</span>
-                <SpeakButton text={w.example} slow />
+              <p className="flex items-start gap-1 text-lg leading-snug">
+                <SpeakButton text={w.example} className="-ml-2 sm:ml-0" />
+                <span className="pt-1">{w.example}</span>
               </p>
             ) : null}
-            {w.stage < 1 ? (
-              <button type="button" className="mt-2 text-sm font-semibold text-brand hover:underline" onClick={() => void onSeen(w.en)}>
-                ✓ দেখেছি
-              </button>
-            ) : (
-              <p className="mt-2 text-xs text-good">✓ দেখা হয়েছে</p>
-            )}
           </li>
         ))}
       </ul>
-      <button type="button" className="btn-primary" disabled={busy} onClick={() => void seeAll()}>
-        {busy ? "সেভ হচ্ছে…" : "সব দেখা হলো, এবার চিনুন →"}
+      <button type="button" className="btn-primary mt-5" disabled={busy} onClick={() => void seeAll()}>
+        {busy ? "সেভ হচ্ছে…" : "সব দেখা হলো, এবার মানে চিনি"}
+        <Icon name="arrow-right" />
       </button>
     </div>
   );
 }
 
-function UseInSentence({
-  user,
-  day,
-  words,
-  onUsed,
-  onXp,
-}: {
-  user: User;
-  day: number;
-  words: DayWord[];
-  onUsed: (en: string) => void;
-  onXp: () => void;
-}) {
-  const fresh = words.filter((w) => w.stage < 4);
-  const [en, setEn] = useState(fresh[0]?.en ?? words[0]?.en ?? "");
-  const [sentence, setSentence] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<WordUseCheck | null>(null);
-  const [error, setError] = useState<string | null>(null);
+function UseInSentence({ day, words, onUsed, onXp }: { day: number; words: DayWord[]; onUsed: (en: string) => void; onXp: () => void }) {
+  const [en, setEn] = useState((words.find((w) => w.stage < 4) ?? words[0])?.en ?? "");
   const word = words.find((w) => w.en === en);
-
-  if (!words.length) return <p className="bn text-muted">আগে কয়েকটা শব্দ &quot;মনে করে বলুন&quot; ধাপে শিখে নিন, তারপর বাক্যে ব্যবহার করুন।</p>;
-
-  async function submit() {
-    setBusy(true);
-    setError(null);
-    setRes(null);
-    try {
-      const r = await checkWordUse({ userId: user.id, day, en, sentence });
-      setRes(r);
-      if (r.usedRight) onUsed(en);
-      if (r.xp) onXp();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  if (!word) return <p>আগে কয়েকটা শব্দ “মনে করে বলুন” ধাপে শিখে নিন, তারপর বাক্যে বসান।</p>;
   return (
-    <div className="space-y-4">
-      <p className="bn text-sm text-muted">একটা শব্দ বাছুন, তারপর নিজের জীবনের কথা দিয়ে একটা বাক্য লিখুন। AI দেখবে শব্দটা ঠিক মানে বসেছে কি না।</p>
-      <div className="flex flex-wrap gap-1.5">
+    <div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="কোন শব্দ">
         {words.map((w) => (
           <button
             key={w.en}
             type="button"
-            onClick={() => {
-              setEn(w.en);
-              setRes(null);
-            }}
-            className={`chip border ${w.en === en ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+            aria-pressed={w.en === en}
+            onClick={() => setEn(w.en)}
+            className={`flex items-center gap-1 rounded-lg border-[1.5px] px-2.5 pb-0.5 font-bold ${w.en === en ? "border-ink bg-ink text-white" : w.stage >= 4 ? "border-flag bg-flag" : "border-ink bg-white hover:bg-soft"}`}
           >
-            {w.stage >= 4 ? "✓ " : ""}
+            {w.stage >= 4 ? <Icon name="check" className="size-4" /> : null}
             {w.en}
           </button>
         ))}
       </div>
-      {word ? (
-        <p className="bn text-sm">
-          <b>{word.en}</b> = {word.bn}
-          {word.example ? <span className="text-muted"> · যেমন: {word.example}</span> : null}
-        </p>
-      ) : null}
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (sentence.trim()) void submit();
-        }}
-      >
-        <textarea
-          value={sentence}
-          onChange={(e) => {
-            setSentence(e.target.value);
-            setRes(null);
-          }}
-          rows={2}
-          maxLength={300}
-          className="w-full rounded-xl border border-line px-4 py-3 text-lg"
-          placeholder={`"${en}" দিয়ে একটা বাক্য…`}
-          aria-label="আপনার বাক্য"
-          spellCheck={false}
-        />
-        <button type="submit" className="btn-primary" disabled={busy || (sentence.match(/[A-Za-z']+/g) ?? []).length < 3}>
-          {busy ? "দেখছি…" : "যাচাই করুন"}
-        </button>
-      </form>
-      {error ? <p className="text-bad">{error}</p> : null}
-      {res ? (
-        <div className={`space-y-1 rounded-2xl p-4 ${res.usedRight ? "bg-good-soft" : "bg-warn-soft"}`} aria-live="polite">
-          <p className="font-semibold">{res.usedRight ? (res.correct ? "✅ চমৎকার!" : "✅ শব্দটা ঠিক বসেছে, ব্যাকরণ একটু দেখুন") : "আরেকবার চেষ্টা করুন"}</p>
-          {res.tipBn ? <p className="bn">{res.tipBn}</p> : null}
-          {res.corrected && norm(res.corrected) !== norm(sentence) ? (
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="text-muted">ঠিক রূপ:</span> <b>{res.corrected}</b> <SpeakButton text={res.corrected} />
+      <div className="mt-4">
+        <OpenAnswer
+          key={en}
+          label={`${en} দিয়ে একটা বাক্য`}
+          start="নিজের জীবনের একটা কথা লিখুন"
+          sample={word.example ?? undefined}
+          head={
+            <p className="text-lg">
+              <b>{word.en}</b> ({word.bn}) দিয়ে নিজের একটা বাক্য
             </p>
-          ) : null}
-          {res.betterBn ? <p className="bn text-sm text-muted">💡 {res.betterBn}</p> : null}
-          {res.xp ? <p className="text-sm text-good">+{bn(res.xp)} XP</p> : null}
-        </div>
-      ) : null}
+          }
+          check={async (sentence, userId) => {
+            const r = await checkWordUse({ userId, day, en, sentence });
+            if (r.usedRight) onUsed(en);
+            if (r.xp) onXp();
+            return {
+              ok: r.usedRight,
+              verdict: r.usedRight ? (r.correct ? "চমৎকার" : "শব্দটা ঠিক বসেছে, বাক্যটা একটু ঠিক করুন") : "আরেকবার চেষ্টা করুন",
+              corrected: r.corrected,
+              tip: [r.tipBn, r.betterBn].filter(Boolean).join(" "),
+            };
+          }}
+        />
+      </div>
     </div>
   );
 }
 
-// ---------- Lists ----------
+const STAGE_BN = ["নতুন", "দেখেছেন", "মানে চেনেন", "শেখা", "বাক্যে বসিয়েছেন"];
 
-function WordList({ task }: { task: WordDayTask }) {
-  const shown = task.kind === "lesson" ? task.words : task.words.slice(0, task.target);
+function Words({ task }: { task: WordDayTask }) {
+  const lesson = task.kind === "lesson";
+  const shown = lesson ? task.words : task.words.slice(0, task.target);
   return (
-    <section className="card">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">{task.kind === "lesson" ? "এই পাঠের শব্দ" : "রিভিশনের শব্দ (দুর্বলগুলো আগে)"}</h2>
-        {task.kind === "lesson" ? (
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <Pips stage={3} /> দেখা · চেনা · <span className="text-good">শেখা</span> · <span className="text-violet">বাক্যে</span>
-          </p>
-        ) : null}
-      </div>
-      <ul className="mt-3 divide-y divide-line">
-        {shown.map((w) => (
-          <li key={w.en} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-            <span className="w-28 font-semibold sm:w-40">{w.en}</span>
-            <span className="bn min-w-[6rem] flex-1 text-muted">{w.bn}</span>
-            <span className="ml-auto flex items-center gap-2">
-              {w.box > 0 ? <span className="text-xs text-muted">বাক্স {bn(w.box)}</span> : null}
-              {task.kind === "lesson" ? (
-                <Pips stage={w.stage} />
-              ) : (
-                <span className={`text-sm ${w.checked ? "text-good" : "text-muted"}`}>{w.checked ? "✓ হয়েছে" : `পাঠ ${bn(w.day)}`}</span>
-              )}
-            </span>
-          </li>
-        ))}
+    <section aria-labelledby="words-h">
+      <h2 id="words-h" className="text-xl">
+        {lesson ? "এই পাঠের শব্দ" : "ঝালাইয়ের শব্দ, দুর্বলগুলো আগে"}
+      </h2>
+      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-ink md:grid-cols-2">
+        {shown.map((w) => {
+          const good = lesson ? w.stage >= 3 : w.checked;
+          return (
+            <li key={w.en} className="flex items-center gap-2 border-b-[1.5px] border-line py-1.5">
+              <SpeakButton text={w.en} />
+              <span className="min-w-0 flex-1 leading-snug">
+                <b>{w.en}</b> <span className="text-muted">{w.bn}</span>
+              </span>
+              <span className={`shrink-0 text-sm ${good ? "font-bold text-good" : "text-muted"}`}>{lesson ? STAGE_BN[w.stage] : w.checked ? "হয়েছে" : `পাঠ ${bn(w.day)}`}</span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
 }
 
-function RevisionBox({ user }: { user: User }) {
-  const due = user.stats.wordsDue;
-  return (
-    <section className="card flex flex-wrap items-center gap-4">
-      <span className="hidden text-4xl sm:block" aria-hidden>
-        🔁
-      </span>
-      <div className="min-w-[14rem] flex-1">
-        <h2 className="text-lg font-semibold">রিভিশন</h2>
-        <p className="bn text-sm text-muted">
-          {due > 0 ? `আগে শেখা ${bn(due)}টা শব্দ আজ আবার দেখার পালা।` : "আজ রিভিশনের কোনো শব্দ বাকি নেই।"} শেখা শব্দ পরদিন, তারপর ২, ৪, ৭, ১৫, ৩০ দিন পর ফিরে আসে।
-          মোট {bn(user.stats.wordsLearned)}টা শব্দ পাকা হওয়ার পথে, {bn(user.stats.wordsMastered)}টা পুরো পাকা।
-        </p>
-      </div>
-      <Link href="/review" className={due > 0 ? "btn-primary" : "btn-ghost"}>
-        {due > 0 ? `রিভিশন করুন (${bn(due)})` : "রিভিশন পাতা"}
-      </Link>
-    </section>
-  );
-}
-
-function DayMap({ user, overview, day, today }: { user: User; overview: WordDaysOverview | null; day: number; today: number | null }) {
+function LessonMap({ user, overview, day, today }: { user: User; overview: WordDaysOverview; day: number; today: number | null }) {
   const counts = user.stats.wordDays ?? {};
-  const list = overview?.days ?? [];
-  if (!list.length) return <div className="card h-48 animate-pulse" aria-busy="true" />;
-  const weeks: (typeof list)[] = [];
-  for (let i = 0; i < list.length; i += 7) weeks.push(list.slice(i, i + 7));
-  const totalDone = list.reduce((s, d) => s + (d.kind === "lesson" ? (counts[d.day]?.[0] ?? d.done) : 0), 0);
-  const totalTarget = list.reduce((s, d) => s + (d.kind === "lesson" ? (counts[d.day]?.[1] ?? d.target) : 0), 0);
-
   return (
-    <section className="card space-y-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold">পাঠ ধরে শব্দের হিসাব</h2>
-        <p className="text-sm text-muted">
-          মোট {bn(totalDone)}/{bn(totalTarget)} নতুন শব্দ শেখা
-        </p>
-      </div>
-      <div className="space-y-1.5">
-        {weeks.map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7 gap-1.5">
-            {week.map((d) => {
-              const [done, target] = counts[d.day] ?? [d.done, d.target];
-              const full = target > 0 && done >= target;
-              const started = done > 0;
-              return (
-                <Link
-                  key={d.day}
-                  href={`/daily-words?day=${d.day}`}
-                  title={`পাঠ ${bn(d.day)}: ${d.titleBn}`}
-                  aria-current={d.day === day ? "page" : undefined}
-                  className={`rounded-lg border p-1.5 text-center text-xs transition hover:border-brand sm:p-2 ${
-                    d.day === day ? "border-brand ring-2 ring-brand/30" : full ? "border-good/40 bg-good-soft" : started ? "border-brand/30 bg-brand-soft/50" : "border-line bg-white"
-                  }`}
-                >
-                  <span className="block font-semibold">
-                    {d.kind === "final" ? "🏁" : d.kind === "review" ? "🔁" : ""}
-                    {bn(d.day)}
-                    {d.day === today ? <span className="text-brand">•</span> : null}
-                  </span>
-                  <span className={`block tabular-nums ${full ? "text-good" : "text-muted"}`}>{full ? "✓" : `${bn(done)}/${bn(target)}`}</span>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <p className="text-xs text-muted">🔁 = শব্দ-রিভিশন · 🏁 = শেষ রিভিশন · • = আজ</p>
-    </section>
+    <details className="group border-y-[1.5px] border-ink">
+      <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
+        অন্য পাঠের শব্দ
+        <Icon name="down" className="transition group-open:rotate-180" />
+      </summary>
+      <ol className="flex flex-wrap gap-1.5 pb-5">
+        {overview.days.map((d) => {
+          const [done, target] = counts[d.day] ?? [d.done, d.target];
+          const full = target > 0 && done >= target;
+          return (
+            <li key={d.day}>
+              <Link
+                href={`/daily-words?day=${d.day}`}
+                title={`পাঠ ${bn(d.day)}: ${d.titleBn}, ${bn(done)}/${bn(target)}`}
+                aria-current={d.day === day ? "page" : undefined}
+                className={`grid size-11 place-items-center rounded-lg border-[1.5px] font-bold ${
+                  d.day === day ? "border-ink bg-ink text-white" : full ? "border-flag bg-flag" : done || d.day === today ? "border-flag bg-white" : "border-line text-muted hover:border-ink"
+                }`}
+              >
+                {bn(d.day)}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }

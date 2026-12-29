@@ -98,7 +98,7 @@ export function useListen({ userId, preferAi = false, src = "other" }: { userId?
       };
       r.onerror = (e) => {
         setListening(false);
-        if (e.error === "not-allowed") setError("মাইক্রোফোনের অনুমতি দিন (address bar-এর মাইক আইকনে চাপুন)।");
+        if (e.error === "not-allowed") setError("মাইক্রোফোনের অনুমতি দিন (ওপরে ঠিকানার পাশে মাইকের ছবিতে চাপ দিন)।");
         else if (e.error === "no-speech") setError("কিছু শোনা যায়নি। আবার চাপুন, একটু জোরে বলুন।");
       };
       r.onend = () => setListening(false);

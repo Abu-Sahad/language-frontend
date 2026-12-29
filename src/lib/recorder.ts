@@ -31,7 +31,7 @@ export function canRecord() {
 export function micProblem(e: unknown) {
   const name = (e as { name?: string })?.name;
   if (name === "NotAllowedError" || name === "SecurityError")
-    return "মাইক্রোফোনের অনুমতি দিন (address bar-এর 🔒 বা মাইক আইকনে চাপ দিয়ে Allow করুন)।";
+    return "মাইক্রোফোনের অনুমতি দিন (ওপরে ঠিকানার পাশের তালা বা মাইকের ছবিতে চাপ দিয়ে Allow করুন)।";
   if (name === "NotFoundError") return "কোনো মাইক্রোফোন পাওয়া যায়নি। হেডফোন/মাইক লাগিয়ে আবার চেষ্টা করুন।";
   if (name === "NotReadableError") return "মাইক অন্য কোনো অ্যাপ ব্যবহার করছে। সেটা বন্ধ করে আবার চেষ্টা করুন।";
   return "মাইক চালু করা গেল না। আবার চেষ্টা করুন।";

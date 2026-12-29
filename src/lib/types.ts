@@ -56,6 +56,8 @@ export type TenseDrill = {
   ladder: { start: string; startBn: string; steps: TenseItem[] } | null;
   open: { id: string; tense: string; promptBn: string; sample: string }[];
 };
+/** One answer to a question about the learner's own life, looked at by the AI. */
+export type AnswerCheck = { correct: boolean; corrected: string; tipBn: string; better: string };
 export type TenseCheck = { rightTense: boolean; correct: boolean; corrected: string; tipBn: string; ai: boolean };
 
 export type TestInfo = {
@@ -346,7 +348,29 @@ export type QuizQuestion = { q: string; options: string[]; answer: number; whyBn
 
 /** `day`: the lesson (পাঠ) that practises it, if any; `chapter`: the chapter it belongs to. */
 export type GrammarSummary = { slug: string; title: string; titleBn: string; day: number | null; level?: string; area?: string; chapter?: number; summaryBn: string };
+/**
+ * One exercise of a lesson; `item`: its name in the practice bank, so that answers count for the grammar map.
+ * `from`: the lesson it comes from, to look at again after a wrong answer.
+ * `listen`: the voice reads `say` and nothing of it is written, except `show`.
+ */
+export type Exercise =
+  | { type: "listen"; say: string; ask: string; show?: string; options: string[]; hints?: string[]; answer: number; whyBn?: string }
+  | { type: "choice"; q: string; bn: string; options: string[]; answer: number; whyBn: string; item?: string; from?: { href: string; label: string } }
+  | { type: "fix"; words: string[]; wrong: number; right: string; whyBn: string }
+  | { type: "order"; bn: string; tiles: string[]; accept: string[]; sentence: string }
+  | { type: "type"; bn: string; hint: string; accept: string[] };
+/** A paragraph, examples ([English, Bangla]), a table, a tip or the place of the moving picture. */
+export type LessonBlock = { p: string } | { examples: [string, string][] } | { table: { head: string[] | null; rows: string[][] } } | { note: string } | { scene: true };
+/** A grammar lesson in full. *word* in a text is marked with the highlighter. */
+export type Lesson = {
+  intro: string;
+  sections: { title: string; blocks: LessonBlock[] }[];
+  mistakes: { wrong: string; right: string; whyBn: string }[];
+  say: { taskBn: string; starters: string[] };
+  exercises: Exercise[];
+};
 export type GrammarTopic = GrammarSummary & {
+  lesson: Lesson | null;
   explainBn: string[];
   rules: [string, string][];
   examples: [string, string][];
@@ -397,7 +421,8 @@ export type Basics = {
   days: [string, string][];
   months: [string, string][];
   time: [string, string][];
-  groups: { id: string; icon: string; title: string; words: [string, string][] }[];
+  /** Each word with its Bangla and a sentence. */
+  groups: { id: string; icon: string; title: string; introBn?: string; taskBn?: string; words: [string, string, string?][] }[];
   /** The words of each section one by one, for practice: a group's id, "numbers" or "time". */
   drills: Record<string, Word[]>;
 };
@@ -423,7 +448,7 @@ export type WritingCheck = {
 };
 export type JournalEntry = { id: number; prompt: string; text: string; words: number; createdAt: string };
 export type WritingPrompt = { chapter: number; en: string; bn: string };
-export type DoneKind = "wordday" | "grammar" | "reading" | "conversation" | "basics" | "sounds" | "words" | "phrases" | "level" | "exercise" | "talk" | "class" | "scenario" | "chapter" | "listening";
+export type DoneKind = "wordday" | "grammar" | "reading" | "conversation" | "basics" | "sounds" | "words" | "phrases" | "level" | "exercise" | "talk" | "class" | "scenario" | "chapter" | "listening" | "speak";
 
 // ---------- Pronunciation, word packs, level roadmap ----------
 
@@ -443,17 +468,17 @@ export type SoundLesson = SoundSummary & {
 
 export type WordPack = { id: string; level: string; icon: string; title: string; titleBn: string; words: { en: string; bn: string; example: string }[] };
 
-export type LevelStep = {
-  kind: "basics" | "grammar" | "reading" | "conversation" | "sounds" | "words" | "chat" | "plan" | "page" | "listening" | "phrases" | "scenario";
-  slug?: string;
-  days?: [number, number];
-  label: string;
-  labelBn?: string;
-  href: string;
-};
+export type LessonKind = "basics" | "grammar" | "reading" | "conversation" | "sounds" | "words" | "plan" | "listening" | "phrases";
+/** A lesson: a numbered page of its chapter. `review`: a full lesson that brings back the ones before it. */
+export type LevelStep = { kind: LessonKind; slug: string; label: string; labelBn: string; minutes: number; href: string; review?: boolean };
+/** What a chapter has besides its lessons: a talk with the AI or a page to use. */
+export type LiveLink = { kind: "chat" | "scenario" | "page"; slug?: string; label: string; labelBn: string; href: string };
 export type ChapterSummary = { n: number; level: number; icon: string; title: string; titleBn: string; goalBn: string };
 /** A chapter as the contents page and the progress code need it. */
 export type ChapterOutline = ChapterSummary & { steps: LevelStep[] };
+/** The course as every page has it (the chapter tabs, the progress): names only. */
+export type CourseLevel = { id: number; code: string; titleBn: string; chapters: { n: number; level: number; title: string; titleBn: string; steps: LevelStep[] }[] };
+export type CourseChapter = CourseLevel["chapters"][number];
 /** `chapters`: the first and the last chapter that cites a syllabus book. */
 export type Reference = { id: string; kind: "syllabus" | "further"; bd?: boolean; title: string; by: string; whyBn: string; chapters: [number, number] | null };
 /** A starter book: which lessons here teach each unit ("1–2", "App. 4"). */
@@ -472,6 +497,7 @@ export type WarmUp = {
   questions: (ChapterQuestion & { from: { href: string; label: string } })[];
 };
 export type ChapterDetail = ChapterOutline & {
+  live: LiveLink[];
   sceneBn: string;
   canDo: string[];
   /** Tap-to-build patterns: {0}, {1} in the text are filled from slots[0], slots[1] ([en, bn] pairs). */

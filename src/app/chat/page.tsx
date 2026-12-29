@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ChatBot } from "@/components/ChatBot";
 import { PageSkeleton } from "@/components/PageSkeleton";
 
-export const metadata: Metadata = { title: "চ্যাটবট — ইংরেজিতে কথা বলুন" };
+export const metadata: Metadata = { title: "চ্যাট: লিখে ইংরেজিতে কথা বলুন" };
 
 export default function ChatPage() {
   return (

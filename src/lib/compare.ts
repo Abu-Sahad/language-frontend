@@ -44,3 +44,27 @@ export function compareWords(expected: string, actual: string) {
   const score = want.length ? Math.max(0, Math.round(((right - extra * 0.5) / want.length) * 100)) : 0;
   return { marks, score };
 }
+
+const SHORT: [RegExp, string][] = [
+  [/\bcan't\b/g, "cannot"],
+  [/\bcan not\b/g, "cannot"],
+  [/\bwon't\b/g, "will not"],
+  [/\bshan't\b/g, "shall not"],
+  [/\blet's\b/g, "let us"],
+  [/n't\b/g, " not"],
+  [/\bi'm\b/g, "i am"],
+  [/'re\b/g, " are"],
+  [/'ve\b/g, " have"],
+  [/'ll\b/g, " will"],
+  // she's / it's / who's: "is" or "has"; both sides are made the same.
+  [/\b(he|she|it|that|there|here|what|who|where|how)'s\b/g, "$1 is"],
+  [/\b(he|she|it) has (?=(been|got|gone|had|lost|left|come|finished|started|just|already|never|\w+ed)\b)/g, "$1 is "],
+  [/\b(i|you|he|she|it|we|they)'d\b/g, "$1 would"],
+];
+const plain = (s: string) => {
+  let out = words(s).join(" ");
+  for (const [from, to] of SHORT) out = out.replace(from, to);
+  return out.replace(/\s+/g, " ").trim();
+};
+/** The same sentence, whatever its capitals, punctuation and short forms: "I'm not ready." = "i am not ready". */
+export const sameSentence = (a: string, b: string) => plain(a) === plain(b);

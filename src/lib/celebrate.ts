@@ -1,7 +1,8 @@
 // A short burst of confetti over the page, for finishing a day, reaching the
 // daily goal or fixing a mistake. Skipped for people who ask for less motion.
 
-const COLORS = ["#2563eb", "#ea580c", "#fbbf24", "#16a34a", "#7c3aed", "#db2777"];
+/** The page flags of the levels. */
+const COLORS = ["#ffc93c", "#ff9b54", "#ff8093", "#d58cf0", "#93a5ff", "#5cc8f2", "#4fd6a8"];
 
 /** Throws confetti from the given point (default: top middle of the screen). */
 export function celebrate({ x, y, pieces = 90 }: { x?: number; y?: number; pieces?: number } = {}) {

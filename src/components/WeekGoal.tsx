@@ -1,51 +1,42 @@
 "use client";
 
+import { bnNum as bn } from "@/lib/bn";
 import type { WeekUnit } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
+import { Icon } from "./Icon";
 
-// End-of-week self-check, like the "I can…" box at the end of a coursebook
-// unit: the learner ticks what they can really do now; anything unticked is
-// what to practise again before moving on.
+// What the learner can really do now, ticked by the learner: anything left
+// open is what to look at again before the test.
 
-const bn = (n: number) => n.toLocaleString("bn-BD");
 const isTicks = (v: unknown): v is boolean[] => Array.isArray(v) && v.every((x) => typeof x === "boolean");
 const NONE: boolean[] = [];
 
 export function WeekGoal({ week }: { week: WeekUnit }) {
   const [ticks, setTicks] = useStoredState<boolean[]>(`week-goal.${week.n}`, NONE, isTicks);
-  const done = week.canDo.filter((_, i) => ticks[i]).length;
-  const all = done === week.canDo.length;
+  const left = week.canDo.filter((_, i) => !ticks[i]).length;
 
   return (
-    <section className="card border-violet/30" aria-labelledby={`week-goal-${week.n}`}>
-      <p className="text-sm font-semibold text-violet">
-        পাঠ {bn(week.days[0])}–{bn(week.days[1])} · {week.level}
-      </p>
-      <h2 id={`week-goal-${week.n}`} className="mt-1 text-xl font-semibold">
-        এ পর্যন্ত কী কী পারছেন? ({week.titleBn})
-      </h2>
-      <p className="bn mt-1 text-sm text-muted">সত্যিই পারলে টিক দিন। যেটায় টিক দিতে পারছেন না, টেস্টের আগে সেই পাঠটা আর একবার দেখুন।</p>
-      <ul className="mt-4 space-y-2">
+    <div>
+      <p>সত্যিই পারলে টিক দিন। যেটায় টিক দিতে মন সায় দিচ্ছে না, টেস্টের আগে সেই পাঠটা আরেকবার দেখুন।</p>
+      <ul className="mt-3 border-t-[1.5px] border-line">
         {week.canDo.map((c, i) => (
-          <li key={c}>
-            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 ${ticks[i] ? "border-good bg-good-soft" : "border-line"}`}>
-              <input
-                type="checkbox"
-                className="mt-1 h-5 w-5 shrink-0 accent-brand"
-                checked={!!ticks[i]}
-                onChange={(e) => {
-                  const next = week.canDo.map((_, j) => (j === i ? e.target.checked : !!ticks[j]));
-                  setTicks(next);
-                }}
-              />
-              <span className="bn">{c}</span>
+          <li key={c} className="border-b-[1.5px] border-line">
+            <label className="flex cursor-pointer items-start gap-3 py-2.5 hover:bg-soft">
+              <input type="checkbox" className="peer sr-only" checked={!!ticks[i]} onChange={(e) => setTicks(week.canDo.map((_, j) => (j === i ? e.target.checked : !!ticks[j])))} />
+              <span
+                aria-hidden
+                className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] outline-offset-2 outline-brand peer-focus-visible:outline-[2.5px] ${ticks[i] ? "border-good bg-good text-white" : "border-ink bg-white"}`}
+              >
+                {ticks[i] ? <Icon name="check" className="size-4" /> : null}
+              </span>
+              <span className="font-bold">{c}</span>
             </label>
           </li>
         ))}
       </ul>
-      <p className={`bn mt-3 font-semibold ${all ? "text-good" : "text-muted"}`}>
-        {all ? "🎉 এই অংশের সব লক্ষ্য পূরণ! এবার টেস্ট দিন।" : `${bn(done)}/${bn(week.canDo.length)} পারছি`}
+      <p className="mt-2 text-muted" aria-live="polite">
+        {left ? `আর ${bn(left)}টা বাকি` : "সব পারছেন, টেস্ট দেওয়ার সময় হয়েছে।"}
       </p>
-    </section>
+    </div>
   );
 }

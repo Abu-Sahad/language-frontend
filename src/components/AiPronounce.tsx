@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { assessSpeech, logPractice, speechStatus, type SpeechAssessment, type WordMark } from "@/lib/api";
+import { bnNum as bn } from "@/lib/bn";
 import { useRecorder } from "@/lib/recorder";
+import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 import { speak } from "./SpeakButton";
 
-// "🎯 AI pronunciation check": the learner reads a sentence aloud, Whisper
+// The AI pronunciation check: the learner reads a sentence aloud, Whisper
 // listens, and the page shows a score for each skill, which words came
 // through, where the long pauses were, and Bangla tips for the hard sounds.
-
-const bn = (n: number) => n.toLocaleString("bn-BD");
 
 /** true / false once the server has answered whether AI listening is on. */
 export function useWhisper() {
@@ -25,24 +25,28 @@ export function useWhisper() {
   return on;
 }
 
-const WORD_STYLE: Record<WordMark["status"], string> = {
-  ok: "bg-good-soft text-good",
-  close: "bg-warn-soft text-warn",
-  missed: "bg-bad-soft text-bad",
-  skipped: "bg-paper text-muted line-through decoration-2",
+/** Each word as it was heard: right, near, another word, or not said. */
+export const WORD_STYLE: Record<WordMark["status"], string> = {
+  ok: "text-good",
+  close: "text-warn underline decoration-dotted decoration-2 underline-offset-4",
+  missed: "text-bad underline decoration-wavy decoration-[1.5px] underline-offset-4",
+  skipped: "text-muted line-through decoration-2",
 };
 const WORD_HELP: Record<WordMark["status"], string> = {
-  ok: "ঠিক শোনা গেছে",
-  close: "কাছাকাছি শোনা গেছে",
+  ok: "ঠিক",
+  close: "কাছাকাছি",
   missed: "অন্য শব্দ শোনা গেছে",
   skipped: "শোনা যায়নি",
 };
 const VERDICT: Record<SpeechAssessment["verdict"], { text: string; tone: string }> = {
-  great: { text: "চমৎকার! একদম পরিষ্কার শোনা গেছে।", tone: "text-good" },
-  good: { text: "ভালো হয়েছে। রঙিন শব্দগুলো আরেকবার ঠিক করে নিন।", tone: "text-brand" },
-  retry: { text: "আরেকবার চেষ্টা করুন: আগে শুনুন, তারপর ধীরে ধীরে পুরোটা বলুন।", tone: "text-warn" },
-  silent: { text: "কিছু শোনা যায়নি। মাইকের কাছে মুখ এনে একটু জোরে বলুন।", tone: "text-bad" },
+  great: { text: "একদম পরিষ্কার শোনা গেছে।", tone: "text-good" },
+  good: { text: "ভালো হয়েছে। দাগ দেওয়া শব্দগুলো আরেকবার ঠিক করে নিন।", tone: "text-ink" },
+  retry: { text: "আরেকবার: আগে শুনুন, তারপর ধীরে পুরোটা বলুন।", tone: "text-warn" },
+  silent: { text: "কিছু শোনা যায়নি। মাইকের কাছে এসে একটু জোরে বলুন।", tone: "text-bad" },
 };
+const toneOf = (score: number) => (score >= 85 ? "good" : score >= 65 ? "ink" : "warn");
+const FILL = { good: "bg-good", ink: "bg-ink", warn: "bg-flag" };
+const STROKE = { good: "stroke-good", ink: "stroke-ink", warn: "stroke-flag" };
 
 export function MicLevel({ level }: { level: number }) {
   return (
@@ -55,15 +59,14 @@ export function MicLevel({ level }: { level: number }) {
 }
 
 function Bar({ label, value, hint }: { label: string; value: number; hint: string }) {
-  const tone = value >= 85 ? "bg-good" : value >= 65 ? "bg-brand" : "bg-warn";
   return (
     <div title={hint}>
-      <div className="flex justify-between text-xs">
-        <span className="font-medium">{label}</span>
-        <span className="text-muted">{bn(value)}</span>
+      <div className="flex justify-between text-sm">
+        <span className="font-bold">{label}</span>
+        <span>{bn(value)}</span>
       </div>
-      <div className="mt-1 h-2 rounded-full bg-line">
-        <div className={`h-2 rounded-full ${tone}`} style={{ width: `${Math.max(3, value)}%` }} />
+      <div className="mt-1 h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white">
+        <div className={`grow-x h-full ${FILL[toneOf(value)]}`} style={{ width: `${Math.max(3, value)}%` }} />
       </div>
     </div>
   );
@@ -71,75 +74,60 @@ function Bar({ label, value, hint }: { label: string; value: number; hint: strin
 
 export function AssessmentView({ a, audioUrl }: { a: SpeechAssessment; audioUrl?: string | null }) {
   const v = VERDICT[a.verdict];
+  const score = a.scores.overall;
   return (
-    <div className="animate-rise space-y-3">
+    <div className="animate-rise space-y-3.5">
       <div className="flex items-center gap-4">
-        <div
-          className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
-          // Theme colours (good / brand / warn / line); the theme is inline, so no CSS variables.
-          style={{ background: `conic-gradient(${a.scores.overall >= 85 ? "#15803d" : a.scores.overall >= 65 ? "#2563eb" : "#b26a00"} ${a.scores.overall * 3.6}deg, #e3e8f0 0deg)` }}
-          role="img"
-          aria-label={`মোট স্কোর ${a.scores.overall}`}
-        >
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-white text-2xl font-black">{bn(a.scores.overall)}</span>
-        </div>
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className={`bn font-semibold ${v.tone}`}>{v.text}</p>
-          {a.heard ? <p className="text-sm text-muted">AI যা শুনেছে: “{a.heard}”</p> : null}
+        <svg viewBox="0 0 80 80" className="size-20 shrink-0" role="img" aria-label={`মোট স্কোর ${bn(score)}`}>
+          <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" className="stroke-line" />
+          <circle cx="40" cy="40" r="34" fill="none" strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 - score} className={`draw ${STROKE[toneOf(score)]}`} transform="rotate(-90 40 40)" />
+          <text x="40" y="42" textAnchor="middle" dominantBaseline="central" fontSize="24" fontWeight="700" fill="currentColor">
+            {bn(score)}
+          </text>
+        </svg>
+        <div className="min-w-0 flex-1">
+          <p className={`font-bold ${v.tone}`}>{v.text}</p>
+          {a.heard ? <p className="text-sm text-muted">শোনা গেছে: {a.heard}</p> : null}
         </div>
       </div>
 
       {a.heard ? (
         <>
-          <p className="flex flex-wrap gap-1.5 text-lg" aria-label="প্রতিটা শব্দ">
+          <p className="flex flex-wrap gap-x-2 gap-y-1 text-lg" aria-label="প্রতিটা শব্দ">
             {a.words.map((w, i) => (
               <button
                 key={`${w.word}-${i}`}
                 type="button"
                 onClick={() => speak(w.word, 0.7)}
-                title={`${WORD_HELP[w.status]}${w.heard && w.status !== "ok" ? `: “${w.heard}”` : ""} · শুনতে চাপুন`}
-                className={`rounded px-1.5 font-medium ${WORD_STYLE[w.status]}`}
+                title={`${WORD_HELP[w.status]}${w.heard && w.status !== "ok" ? `: ${w.heard}` : ""} · শুনতে চাপুন`}
+                className={`font-bold ${WORD_STYLE[w.status]}`}
               >
                 {w.word}
               </button>
             ))}
           </p>
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-            <span>
-              <span className="mr-1 inline-block h-2 w-2 rounded-full bg-good" />
-              ঠিক
-            </span>
-            <span>
-              <span className="mr-1 inline-block h-2 w-2 rounded-full bg-warn" />
-              কাছাকাছি
-            </span>
-            <span>
-              <span className="mr-1 inline-block h-2 w-2 rounded-full bg-bad" />
-              অন্য শব্দ শোনা গেছে
-            </span>
-            <span>
-              <span className="mr-1 inline-block h-2 w-2 rounded-full bg-muted" />
-              বাদ পড়েছে
-            </span>
-            <span>· শব্দে চাপ দিলে শুনবেন</span>
+          <p className="text-sm text-muted">
+            <span className={WORD_STYLE.close}>কাছাকাছি</span>, <span className={WORD_STYLE.missed}>অন্য শব্দ</span>, <span className={WORD_STYLE.skipped}>বাদ পড়েছে</span>। শব্দে চাপ দিলে
+            শুনবেন।
           </p>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Bar label="🎯 শব্দ ঠিক" value={a.scores.accuracy} hint="কতগুলো শব্দ ঠিকঠাক শোনা গেছে" />
-            <Bar label="🌊 সাবলীলতা" value={a.scores.fluency} hint="গতি আর লম্বা থামা" />
-            <Bar label="🔊 স্পষ্টতা" value={a.scores.clarity} hint="AI কতটা নিশ্চিত হয়ে শুনতে পেরেছে" />
+            <Bar label="শব্দ ঠিক" value={a.scores.accuracy} hint="কতগুলো শব্দ ঠিকঠাক শোনা গেছে" />
+            <Bar label="সাবলীলতা" value={a.scores.fluency} hint="গতি আর লম্বা থামা" />
+            <Bar label="স্পষ্টতা" value={a.scores.clarity} hint="AI কতটা নিশ্চিত হয়ে শুনতে পেরেছে" />
           </div>
 
-          <p className="text-xs text-muted">
-            গতি: {bn(a.wpm)} শব্দ/মিনিট {a.wpm ? (a.wpm < 80 ? "(একটু ধীর)" : a.wpm > 180 ? "(একটু দ্রুত)" : "(ভালো)") : ""} · সময়: {bn(a.seconds)} সেকেন্ড
-            {a.pauses.length ? ` · লম্বা থামা: ${a.pauses.map((p) => `“${p.after}”-এর পর ${bn(p.seconds)}s`).join(", ")}` : ""}
+          <p className="text-sm text-muted">
+            মিনিটে {bn(a.wpm)}টা শব্দ{a.wpm ? (a.wpm < 80 ? ", একটু ধীর" : a.wpm > 180 ? ", একটু দ্রুত" : ", ভালো গতি") : ""}।
+            {a.pauses.length ? ` লম্বা থামা: ${a.pauses.map((p) => `“${p.after}”-এর পরে ${bn(p.seconds)} সেকেন্ড`).join(", ")}।` : ""}
           </p>
 
           {a.tips.length ? (
             <ul className="space-y-1.5">
               {a.tips.map((t) => (
-                <li key={t.sound + t.tip} className="bn rounded-xl bg-violet-soft px-3 py-2 text-sm">
-                  💡 {t.tip}
+                <li key={t.sound + t.tip} className="flex gap-2">
+                  <Icon name="bulb" className="mt-1 size-5" />
+                  {t.tip}
                 </li>
               ))}
             </ul>
@@ -149,8 +137,8 @@ export function AssessmentView({ a, audioUrl }: { a: SpeechAssessment; audioUrl?
 
       {audioUrl ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">নিজের গলা শুনুন:</span>
-          <audio src={audioUrl} controls className="h-8 max-w-full" />
+          <span className="font-bold">নিজের গলা শুনুন</span>
+          <audio src={audioUrl} controls className="h-9 max-w-full" />
         </div>
       ) : null}
     </div>
@@ -164,13 +152,16 @@ export function AssessmentView({ a, audioUrl }: { a: SpeechAssessment; audioUrl?
 export function AiPronounce({
   target,
   onResult,
-  label = "🎯 AI দিয়ে উচ্চারণ যাচাই",
+  label = "AI দিয়ে উচ্চারণ মাপুন",
   intro = true,
+  quiet = false,
 }: {
   target: string;
   onResult?: (a: SpeechAssessment) => void;
   label?: string;
   intro?: boolean;
+  /** Second to another button on the page. */
+  quiet?: boolean;
 }) {
   const whisper = useWhisper();
   const { user, refresh } = useLearner();
@@ -217,18 +208,16 @@ export function AiPronounce({
   const recording = rec.state !== "idle";
   return (
     <div className="space-y-3">
-      {intro && !shown && !recording && !busy ? (
-        <p className="bn text-sm text-muted">AI আপনার গলা শুনে প্রতিটা শব্দ, গতি আর স্পষ্টতার স্কোর দেবে, সাথে বাংলায় টিপস।</p>
-      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         {recording ? (
-          <button type="button" onClick={rec.stop} className="btn-primary bg-bad hover:bg-bad">
+          <button type="button" onClick={rec.stop} className="btn-bad">
             <MicLevel level={rec.level} />
-            {rec.state === "starting" ? "মাইক চালু হচ্ছে…" : "শুনছি… বলা শেষ হলে চাপুন"}
+            {rec.state === "starting" ? "মাইক চালু হচ্ছে…" : "শুনছি… বলা শেষ?"}
           </button>
         ) : (
-          <button type="button" onClick={begin} disabled={busy} className={shown ? "btn-ghost" : "btn-primary"}>
-            {busy ? "AI শুনে দেখছে…" : shown ? "🔁 আবার বলুন" : label}
+          <button type="button" onClick={begin} disabled={busy} className={shown || quiet ? "btn-ghost" : "btn-primary"}>
+            <Icon name={shown ? "repeat" : "mic"} />
+            {busy ? "শুনে দেখছে…" : shown ? "আবার বলুন" : label}
           </button>
         )}
         {recording ? (
@@ -237,7 +226,8 @@ export function AiPronounce({
           </button>
         ) : null}
       </div>
-      {rec.error || problem ? <p className="bn text-sm text-bad">{rec.error ?? problem}</p> : null}
+      {intro && !shown && !recording && !busy ? <p className="text-sm text-muted">প্রতিটা শব্দ, গতি আর স্পষ্টতার আলাদা স্কোর, সাথে কীভাবে ঠিক করবেন।</p> : null}
+      {rec.error || problem ? <p className="text-sm text-bad">{rec.error ?? problem}</p> : null}
       {shown ? <AssessmentView a={shown} audioUrl={audioUrl} /> : null}
     </div>
   );

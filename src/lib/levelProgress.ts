@@ -1,54 +1,52 @@
-import type { ChapterOutline, DoneKind, Level, LevelStep, User } from "./types";
+import type { IconName } from "@/components/Icon";
+import type { CourseChapter, CourseLevel, LessonKind, LevelStep, User } from "./types";
 
 // Progress through the chapters (zero -> C1), worked out from the learner's
 // profile: finished lessons, passed chapter tests and passed level tests.
 
-const TRACKED = new Set<string>(["basics", "grammar", "reading", "conversation", "sounds", "words", "phrases", "listening"]);
+type Chapter = { n: number; steps: LevelStep[] };
 
-/** Every step of a level, chapter after chapter. */
-export const levelSteps = (level: Level): LevelStep[] => level.chapters.flatMap((c) => c.steps);
-
-/** How many of a range of lessons are done, and the first one that isn't. */
-export function planDone(user: User | null, [from, to]: [number, number]) {
-  let n = 0;
-  let firstOpen: number | null = null;
-  for (let d = from; d <= to; d++) {
-    if (user?.progress[String(d)]?.status === "done") n++;
-    else firstOpen ??= d;
-  }
-  return { n, total: to - from + 1, firstOpen };
+export function isStepDone(user: User | null, step: { kind: LessonKind; slug: string }): boolean {
+  if (!user) return false;
+  if (step.kind === "plan") return user.progress[step.slug]?.status === "done";
+  return !!user.done[step.kind]?.includes(step.slug);
 }
 
-/** true / false for the lessons of a chapter, null for the rest (chat, plain pages, a role-play not done yet). */
-export function isStepDone(user: User | null, step: LevelStep): boolean | null {
-  if (step.kind === "plan" && step.days) {
-    const { n, total } = planDone(user, step.days);
-    return n === total;
-  }
-  if (!step.slug) return null;
-  const done = !!user?.done[step.kind as DoneKind]?.includes(step.slug);
-  return done || TRACKED.has(step.kind) ? done : null;
+export function chapterProgress(user: User | null, chapter: Chapter) {
+  return { done: chapter.steps.filter((s) => isStepDone(user, s)).length, total: chapter.steps.length };
 }
 
-function countSteps(user: User | null, steps: LevelStep[]) {
-  const lessons = steps.filter((s) => s.kind === "plan" || TRACKED.has(s.kind));
-  return { done: lessons.filter((s) => isStepDone(user, s)).length, total: lessons.length };
-}
-
-export const levelProgress = (user: User | null, level: Level) => countSteps(user, levelSteps(level));
-export const chapterProgress = (user: User | null, chapter: ChapterOutline) => countSteps(user, chapter.steps);
-
-export const levelPassed = (user: User | null, level: Level) => !!user?.done.level?.includes(String(level.id));
+export const levelPassed = (user: User | null, level: { id: number }) => !!user?.done.level?.includes(String(level.id));
 /** The chapter's own test is passed. */
 export const chapterPassed = (user: User | null, n: number) => !!user?.done.chapter?.includes(String(n));
 
 /** The level the learner is on (a visitor: the first); null when the whole course is done. */
-export const currentLevel = (user: User | null, levels: Level[]) => (user ? (levels.find((l) => l.id === user.path.level) ?? null) : levels[0]);
+export const currentLevel = <L extends { id: number }>(user: User | null, levels: L[]): L | null => (user ? (levels.find((l) => l.id === user.path.level) ?? null) : (levels[0] ?? null));
 
 /** The chapter the learner is at; null when only the level-up test is left, or nothing at all. */
-export function currentChapter(user: User | null, levels: Level[]): ChapterOutline | null {
+export function currentChapter(user: User | null, levels: CourseLevel[]): CourseChapter | null {
   const n = user ? user.path.chapter : 1;
   return levels.flatMap((l) => l.chapters).find((c) => c.n === n) ?? null;
+}
+
+export type NextPage = { href: string; label: string; labelBn: string; kind: LessonKind | "test" | "chapter" | "level"; n?: number };
+
+/**
+ * Where a chapter goes on for the learner: its first lesson that isn't done
+ * (after lesson number `from`, if given, then from the start), its test when
+ * all are done, and after the test the next chapter or the level-up test.
+ */
+export function nextPage(user: User | null, levels: CourseLevel[], n: number, from = 0): NextPage | null {
+  const level = levels.find((l) => l.chapters.some((c) => c.n === n));
+  const chapter = level?.chapters.find((c) => c.n === n);
+  if (!level || !chapter) return null;
+  const order = [...chapter.steps.slice(from), ...chapter.steps.slice(0, from)];
+  const open = order.find((s) => !isStepDone(user, s));
+  if (open) return { ...open, n: chapter.steps.indexOf(open) + 1 };
+  if (!chapterPassed(user, n)) return { href: `/chapter/${n}/test`, label: "Test", labelBn: "অধ্যায়ের টেস্ট", kind: "test" };
+  const after = levels.flatMap((l) => l.chapters).find((c) => c.n === n + 1);
+  if (level.chapters.at(-1) === chapter && !levelPassed(user, level)) return { href: `/levels/${level.id}`, label: `${level.code} level-up test`, labelBn: `${level.code} লেভেল-আপ টেস্ট`, kind: "level" };
+  return after ? { href: `/chapter/${after.n}`, label: after.title, labelBn: after.titleBn, kind: "chapter", n: after.n } : null;
 }
 
 /** C1, the last of the levels 0–6. */
@@ -59,26 +57,15 @@ const TOP_LEVEL = 6;
  */
 export const talkLevel = (user: User | null) => (user ? Math.max(user.path.level ?? TOP_LEVEL, user.testLevel ?? 0) : 0);
 
-/** Where a step should take the learner now (a range of lessons opens at the first unfinished one). */
-export function stepHref(user: User | null, step: LevelStep) {
-  if (step.kind === "plan" && step.days) {
-    const { firstOpen } = planDone(user, step.days);
-    return `/lesson/${firstOpen ?? step.days[0]}`;
-  }
-  return step.href;
-}
-
-export const STEP_KIND: Record<LevelStep["kind"], { icon: string; bn: string }> = {
-  basics: { icon: "🔤", bn: "শুরুর পাঠ" },
-  grammar: { icon: "🧠", bn: "Grammar" },
-  plan: { icon: "📘", bn: "পুরো পাঠ" },
-  words: { icon: "🗂️", bn: "শব্দ" },
-  phrases: { icon: "🗨️", bn: "কাজের বাক্য" },
-  sounds: { icon: "🎙️", bn: "উচ্চারণ" },
-  reading: { icon: "📖", bn: "গল্প" },
-  listening: { icon: "🎧", bn: "শোনা" },
-  conversation: { icon: "🎭", bn: "কথোপকথন" },
-  chat: { icon: "💬", bn: "AI-এর সাথে চ্যাট" },
-  scenario: { icon: "📞", bn: "AI-এর সাথে কথা" },
-  page: { icon: "📌", bn: "অনুশীলন" },
+/** What each kind of lesson is called and shown with. */
+export const STEP_KIND: Record<LessonKind, { icon: IconName; bn: string }> = {
+  basics: { icon: "star", bn: "শুরুর পাঠ" },
+  grammar: { icon: "pencil", bn: "নিয়ম" },
+  plan: { icon: "talk", bn: "কথায় লাগান" },
+  words: { icon: "words", bn: "শব্দ" },
+  phrases: { icon: "phrase", bn: "কাজের বাক্য" },
+  sounds: { icon: "mic", bn: "উচ্চারণ" },
+  reading: { icon: "book", bn: "গল্প" },
+  listening: { icon: "headphones", bn: "শোনা" },
+  conversation: { icon: "users", bn: "কথোপকথন" },
 };

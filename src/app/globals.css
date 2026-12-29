@@ -1,50 +1,84 @@
 @import "tailwindcss";
 
 /*
- * English45 design system — clean white and blue.
+ * English45 design system: a well-used English exercise book.
  *
- * White surfaces on a cool light-grey page, one confident blue for actions,
- * and a small colour per skill (কথা বলা orange, শোনা violet, পড়া green,
- * লেখা pink, শব্দ teal, Grammar blue) so each part of the site is easy to
- * recognise. One typeface, Noto Sans Bengali, for Bangla and English alike.
- * Every page builds on these tokens and the component classes below, so
- * restyling here restyles the whole site.
+ * White paper and dark ink; the four ruled lines (red, blue, blue, red) that
+ * everyone here learnt their letters on; a highlighter; and page flags, one
+ * colour for each level of the course. Buttons are ink. Colour means
+ * something: a flag colour is a level (or a skill), green is right, red is
+ * wrong, blue ink is a link. No shadows on the page, no icons in tinted
+ * squares, no emoji.
+ *
+ * Latin letters are set in Andika, a typeface made for people learning to
+ * read; Bangla in Anek Bangla. The colours of a level come from data-l on any
+ * element around (0 Starter … 6 C1), so everything inside follows it.
  */
 @theme inline {
-  --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-andika), var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-andika), var(--font-anek), ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #0f172a;
-  --color-muted: #5b6475;
-  --color-line: #e3e8f0;
-  --color-paper: #f5f7fb;
-  --color-night: #0f1d3d;
-  --color-sun: #fbbf24;
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
-  --color-brand-soft: #eaf1ff;
-  --color-accent: #ea580c;
-  --color-accent-soft: #fff1e7;
-  --color-violet: #7c3aed;
-  --color-violet-soft: #f3eeff;
-  --color-pink: #db2777;
-  --color-pink-soft: #fdeef6;
-  --color-teal: #0f8f83;
-  --color-teal-soft: #e5f6f4;
-  --color-good: #15803d;
-  --color-good-soft: #e7f7ec;
-  --color-warn: #a15c07;
-  --color-warn-soft: #fef5d9;
-  --color-bad: #dc2626;
-  --color-bad-soft: #fdecec;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 1.3;
+  --text-3xl: 2.125rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.625rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 3.375rem;
+  --text-5xl--line-height: 1.1;
 
-  --animate-pop: pop 0.35s ease-out;
-  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.6875rem;
+  --radius-2xl: 0.875rem;
 
+  --color-ink: #151936;
+  --color-muted: #585d7b;
+  --color-line: #dde1ee;
+  --color-paper: #f1f3fa;
+  --color-brand: #2f3fb5;
+  --color-brand-dark: #232f8c;
+  --color-brand-soft: #eceefb;
+  --color-good: #117a4b;
+  --color-good-soft: #e3f6ec;
+  --color-warn: #8a5b00;
+  --color-warn-soft: #fff6da;
+  --color-bad: #c92a3b;
+  --color-bad-soft: #fdebed;
+  --color-rule-red: #ef9a9a;
+  --color-rule-blue: #9dbcf2;
+
+  /* The level (or skill) around: a bright flag, its pale paper, and an ink of the same colour for text. */
+  --color-flag: var(--flag);
+  --color-soft: var(--soft);
+  --color-deep: var(--deep);
+
+  /* The same colours by name, where one page shows several (charts, the skills side by side). */
+  --color-night: #151936;
+  --color-sun: #ffc93c;
+  --color-accent: #a8480b;
+  --color-accent-soft: #ffefe2;
+  --color-violet: #8a2fb0;
+  --color-violet-soft: #f9ecfd;
+  --color-pink: #b3263c;
+  --color-pink-soft: #ffeaed;
+  --color-teal: #0b7150;
+  --color-teal-soft: #e1f8ef;
+
+  --animate-pop: pop 0.3s ease-out;
+  --animate-rise: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-shake: shake 0.4s ease-in-out;
-  --animate-fade: fade 0.4s ease-out;
-  --animate-slide: slide 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-float: float 5s ease-in-out infinite;
+  --animate-fade: fade 0.35s ease-out;
+  --animate-slide: slide 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @keyframes shake {
     20%, 60% { transform: translateX(-6px); }
@@ -57,12 +91,9 @@
     from { transform: translateX(28px); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
-  @keyframes float {
-    50% { transform: translateY(-8px); }
-  }
   @keyframes pop {
-    0% { transform: scale(0.9); opacity: 0.4; }
-    60% { transform: scale(1.04); }
+    0% { transform: scale(0.94); opacity: 0.4; }
+    60% { transform: scale(1.02); }
     100% { transform: scale(1); opacity: 1; }
   }
   @keyframes rise {
@@ -71,38 +102,34 @@
   }
 }
 
+:root,
+[data-l="0"] { --flag: #ffc93c; --soft: #fff6da; --deep: #8a5b00; }
+[data-l="1"] { --flag: #ff9b54; --soft: #ffefe2; --deep: #a8480b; }
+[data-l="2"] { --flag: #ff8093; --soft: #ffeaed; --deep: #b3263c; }
+[data-l="3"] { --flag: #d58cf0; --soft: #f9ecfd; --deep: #8a2fb0; }
+[data-l="4"] { --flag: #93a5ff; --soft: #edf0ff; --deep: #3a4cc7; }
+[data-l="5"] { --flag: #5cc8f2; --soft: #e4f6fd; --deep: #0b6c94; }
+[data-l="6"] { --flag: #4fd6a8; --soft: #e1f8ef; --deep: #0b7150; }
+
 html {
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 8rem;
 }
 
 body {
-  background: var(--color-paper);
+  background: #fff;
   color: var(--color-ink);
-}
-
-h1,
-h2,
-h3,
-h4 {
-  text-wrap: balance;
-  letter-spacing: -0.01em;
+  font-size: var(--text-base);
+  line-height: 1.65;
 }
 
 ::selection {
-  background: #bfdbfe;
+  background: var(--flag);
   color: var(--color-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2.5px solid var(--color-brand);
   outline-offset: 2px;
-}
-
-/* Bangla script needs a little more line height to stay readable — but not
-   headings, which set their own (a loose heading reads as separate lines). */
-:lang(bn):not(:is(h1, h2, h3, h4), :is(h1, h2, h3, h4) *),
-.bn {
-  line-height: 1.75;
 }
 
 @layer base {
@@ -110,23 +137,75 @@ h4 {
   h2,
   h3,
   h4 {
-    line-height: 1.3;
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
   }
 }
 
-/* Lists and cards marked .reveal rise into view as the page is scrolled. Done
-   by the browser itself; where it can't, they are simply there. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal {
-      animation: reveal linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0px entry 140px;
-    }
+/* The four lines of an English exercise book, drawn behind a line of text at
+   the heights of Andika's letters: red at the top of the tall ones, blue and
+   blue around the small ones, red under the tails. Wrapped text gets its lines
+   again on every row. */
+.ruled {
+  --r1: 0.434em;
+  --r2: 0.715em;
+  --r3: 1.215em;
+  --r4: 1.465em;
+  display: block;
+  line-height: 1.6;
+  background-image: linear-gradient(
+    transparent var(--r1),
+    var(--color-rule-red) var(--r1) calc(var(--r1) + 1.5px),
+    transparent calc(var(--r1) + 1.5px) var(--r2),
+    var(--color-rule-blue) var(--r2) calc(var(--r2) + 1.5px),
+    transparent calc(var(--r2) + 1.5px) var(--r3),
+    var(--color-rule-blue) var(--r3) calc(var(--r3) + 1.5px),
+    transparent calc(var(--r3) + 1.5px) var(--r4),
+    var(--color-rule-red) var(--r4) calc(var(--r4) + 1.5px),
+    transparent calc(var(--r4) + 1.5px)
+  );
+  background-size: 100% 1.6em;
+}
+/* On whole pixels, so that all four are equally thick. */
+@supports (top: round(1.5px, 1px)) {
+  .ruled {
+    --r1: round(0.434em, 1px);
+    --r2: round(0.715em, 1px);
+    --r3: round(1.215em, 1px);
+    --r4: round(1.465em, 1px);
+    line-height: round(1.6em, 1px);
+    background-size: 100% round(1.6em, 1px);
   }
 }
-@keyframes reveal {
-  from { opacity: 0.2; transform: translateY(26px) scale(0.98); }
+/* The text on the lines writes itself once, from the left. */
+.writes {
+  animation: writes 0.9s 0.15s cubic-bezier(0.4, 0, 0.4, 1) backwards;
+}
+@keyframes writes {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 -5% 0 0); }
+}
+
+/* The highlighter, in the colour of the level. */
+.hl {
+  background: linear-gradient(transparent 54%, var(--flag) 54%, var(--flag) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* Pulled across the words once. */
+.hl-draw {
+  background-repeat: no-repeat;
+  animation: hl 0.5s 0.1s ease-out backwards;
+}
+@keyframes hl {
+  from { background-size: 0 100%; }
+  to { background-size: 100% 100%; }
 }
 
 /* A line drawn from nothing to its length (rings, timelines). The element sets
@@ -144,6 +223,26 @@ h4 {
 }
 @keyframes grow-x {
   from { transform: scaleX(0); }
+}
+
+/* Bars that move while a voice speaks. */
+.waves i {
+  width: 3.5px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: wave 0.9s ease-in-out infinite alternate;
+}
+.waves i:nth-child(2) {
+  animation-delay: -0.55s;
+}
+.waves i:nth-child(3) {
+  animation-delay: -0.25s;
+}
+@keyframes wave {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
 }
 
 /* A card with two sides: add .flipped to turn it over. */
@@ -173,96 +272,88 @@ h4 {
   *::after {
     animation-iteration-count: 1 !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
 
 @layer components {
+  /* A sheet of paper with a thin edge: only for things that belong together. */
   .card {
-    @apply rounded-2xl border border-line bg-white p-5 sm:p-6;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    @apply rounded-2xl border-[1.5px] border-line bg-white p-5 sm:p-6;
   }
 
   .btn-primary,
   .btn-ghost,
   .btn-good,
   .btn-bad {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 pt-2 pb-2.5 text-center leading-snug font-bold transition select-none disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-primary {
-    @apply bg-brand text-white shadow-sm shadow-brand/25 hover:bg-brand-dark;
+    @apply bg-ink text-white hover:bg-brand;
   }
   .btn-ghost {
-    @apply border border-line bg-white text-ink hover:border-brand/40 hover:bg-brand-soft hover:text-brand-dark;
+    @apply bg-white text-ink inset-ring-[1.5px] inset-ring-ink hover:bg-soft;
   }
   .btn-good {
-    @apply bg-good text-white shadow-sm hover:brightness-110;
+    @apply bg-good text-white hover:brightness-110;
   }
   .btn-bad {
-    @apply bg-bad text-white shadow-sm hover:brightness-110;
+    @apply bg-bad text-white hover:brightness-110;
+  }
+  .btn-primary:active,
+  .btn-ghost:active,
+  .btn-good:active,
+  .btn-bad:active {
+    transform: translateY(1px);
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-sm font-semibold;
+    @apply inline-flex items-center gap-1 rounded-md px-2 py-px text-sm font-bold;
+  }
+  /* A page flag with a word on it: level codes, "now". */
+  .flag {
+    @apply inline-flex shrink-0 items-center rounded-md bg-flag px-2 text-sm leading-[1.7] font-bold text-ink;
   }
 
-  /* Small label above a heading. */
+  /* Blue ink link inside text. */
+  .link {
+    @apply font-bold text-brand underline decoration-brand/35 decoration-[1.5px] underline-offset-4 hover:decoration-brand;
+  }
+
+  /* Small line above a heading. */
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-sm font-semibold text-brand;
+    @apply font-bold text-deep;
   }
 
-  /* The blue panel at the top of key pages. */
-  .hero {
-    @apply relative isolate overflow-hidden rounded-2xl p-6 text-white sm:p-10;
-    background: linear-gradient(135deg, #1e40af 0%, var(--color-brand) 55%, #3b82f6 100%);
-    box-shadow: 0 20px 40px -28px rgba(29, 78, 216, 0.7);
-  }
-  .hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-    background-size: 32px 32px;
-    mask-image: linear-gradient(115deg, transparent 35%, black 100%);
-  }
-  .hero .eyebrow {
-    @apply text-white/85;
-  }
-
-  /* Page heading block used by hub and list pages. */
   .page-title {
-    @apply text-3xl leading-tight font-bold sm:text-4xl;
+    @apply text-3xl sm:text-4xl;
   }
 
   /* Highlighted word in a heading. */
   .mark {
-    @apply text-brand;
-  }
-  .hero .mark {
-    @apply text-sun;
+    background: linear-gradient(transparent 58%, var(--flag) 58%, var(--flag) 94%, transparent 94%);
   }
 
   .tab {
-    @apply rounded-lg px-4 py-2 text-sm font-semibold text-muted transition hover:bg-white hover:text-ink sm:text-base;
+    @apply rounded-lg px-3.5 pt-1.5 pb-2 text-sm font-bold text-muted transition hover:text-ink sm:text-base;
+  }
+  .tab-active {
+    @apply rounded-lg bg-ink px-3.5 pt-1.5 pb-2 text-sm font-bold text-white sm:text-base;
   }
 
-  .tab-active {
-    @apply rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm sm:text-base;
+  .field {
+    @apply w-full rounded-xl border-[1.5px] border-ink bg-white px-3.5 py-2.5 outline-none placeholder:text-muted/70 focus:border-brand focus:ring-3 focus:ring-brand/20;
   }
 
   .table-plain {
     @apply w-full border-collapse text-left text-sm sm:text-base;
   }
-
   .table-plain th {
-    @apply border-b border-line bg-paper px-3 py-2 font-semibold;
+    @apply border-b-[1.5px] border-ink px-3 py-2 align-bottom font-bold first:pl-0;
   }
-
   .table-plain td {
-    @apply border-b border-line px-3 py-2 align-top;
+    @apply border-b-[1.5px] border-line px-3 py-2 align-top first:pl-0;
   }
 
   .no-scrollbar {
@@ -274,26 +365,24 @@ h4 {
 
   .thin-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-line) transparent;
+    scrollbar-color: #c3c9de transparent;
   }
 }
 
 /* Printing (the certificate, the speaking report): only the page content, no navigation. */
 @media print {
-  body > :not(main),
   .no-print {
     display: none !important;
   }
   body {
     background: white;
-    padding: 0 !important;
   }
-  main {
+  main,
+  main > * {
     padding: 0 !important;
     max-width: none !important;
   }
   .certificate {
-    box-shadow: none;
     break-inside: avoid;
   }
   @page {
@@ -309,7 +398,21 @@ h4 {
     page: report;
   }
   .print-report .card {
-    box-shadow: none;
     break-inside: avoid;
   }
+}
+
+/* The home page is another one for a learner than for a visitor. Until the
+   profile is there, the mark set in <head> says which of the two to show. */
+[data-learner] .for-visitors,
+html:not([data-learner]) .for-learners {
+  display: none;
+}
+
+/* The chapters sliding in on a phone. */
+.drawer {
+  animation: drawer 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes drawer {
+  from { transform: translateX(-100%); }
 }
