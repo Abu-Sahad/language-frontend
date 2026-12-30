@@ -271,7 +271,7 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
           <ul className="mt-3 flex flex-wrap gap-2">
             {data.reportDates.slice(0, 21).map((d) => (
               <li key={d}>
-                <Link href={`/speaking/report?date=${d}`} className="block rounded-lg border-[1.5px] border-ink px-3 pb-0.5 font-bold hover:bg-flag">
+                <Link href={`/speaking/report?date=${d}`} className="block rounded-lg border-[1.5px] border-edge px-3 pb-0.5 font-bold hover:bg-flag">
                   {shortDate(d)}
                 </Link>
               </li>
@@ -280,7 +280,7 @@ function Body({ data, ml }: { data: SpeakingStats; ml: SpeakingML | null }) {
         </section>
       ) : null}
 
-      <div className="border-b-[1.5px] border-ink">
+      <div className="border-b-[1.5px] border-line">
         <Table data={data} />
         <Method />
       </div>
@@ -298,7 +298,7 @@ function Mini(props: { title: string; note: string; unit: string; max?: number; 
   );
 }
 
-const FOLD = "group border-t-[1.5px] border-ink";
+const FOLD = "group border-t-[1.5px] border-line";
 const FOLD_HEAD = "flex list-none items-center justify-between gap-3 py-3 font-bold";
 
 function Table({ data }: { data: SpeakingStats }) {

@@ -65,7 +65,7 @@ function Bar({ label, value, hint }: { label: string; value: number; hint: strin
         <span className="font-bold">{label}</span>
         <span>{bn(value)}</span>
       </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white">
+      <div className="mt-1 h-2 overflow-hidden rounded-full border-[1.5px] border-edge bg-white">
         <div className={`grow-x h-full ${FILL[toneOf(value)]}`} style={{ width: `${Math.max(3, value)}%` }} />
       </div>
     </div>

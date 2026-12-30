@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Contents } from "@/components/home/Contents";
 import { HomeSwitch, Visitors } from "@/components/home/HomeSwitch";
-import { LevelBook } from "@/components/home/LevelBook";
+import { RoadHero } from "@/components/home/RoadHero";
 import { StartForm } from "@/components/home/StartForm";
 import { Icon } from "@/components/Icon";
 import { Runner } from "@/components/lesson/Runner";
-import { GUTTER, Ruled } from "@/components/lesson/Shell";
+import { GUTTER } from "@/components/lesson/Shell";
 import { getLevels, getTips } from "@/lib/api";
 import { bnNum as bn } from "@/lib/bn";
 import { STEP_KIND } from "@/lib/levelProgress";
@@ -53,11 +53,11 @@ function Inside({ levels }: { levels: Level[] }) {
         </Link>
         , {c.titleBn}। ভেতরে {bn(c.steps.length)}টা ছোট পাঠ, শেষে একটা টেস্ট।
       </p>
-      <ol className="mt-5 border-t-[1.5px] border-ink">
+      <ol className="mt-5">
         {rows.map((r) => (
-          <li key={r.href} className="border-b-[1.5px] border-line last:border-ink">
-            <Link href={r.href} className="flex items-center gap-3.5 py-2.5 transition-colors hover:bg-soft sm:-mx-3 sm:rounded-lg sm:px-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-lg border-[1.5px] border-ink bg-white text-lg leading-none font-bold">{r.tile}</span>
+          <li key={r.href} className="reveal border-b-[1.5px] border-line last:border-transparent">
+            <Link href={r.href} className="group flex items-center gap-3.5 rounded-xl py-2.5 transition-colors hover:bg-soft sm:-mx-3 sm:px-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-soft text-lg leading-none font-bold transition-colors group-hover:bg-flag">{r.tile}</span>
               <span className="min-w-0 flex-1 leading-snug">
                 <span className="font-bold">
                   {r.title}
@@ -91,44 +91,16 @@ export default async function Home() {
   return (
     <>
       <HomeSwitch>
-        <section className="grid border-b-[1.5px] border-ink xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]">
-          <div className="flex flex-col justify-center py-9 sm:py-14">
-            <h1 className="text-[clamp(2rem,10vw,3.75rem)] leading-[1.12] xl:text-[clamp(2.75rem,3.7vw,3.9rem)]">
-              <span className="block">
-                <Ruled>A, B, C থেকে শুরু</Ruled>
-              </span>
-              <span className={`${GUTTER} block pt-1`}>শেষে ইংরেজিতে তর্ক</span>
-            </h1>
-            <div className={`${GUTTER} mt-6`}>
-              <p className="max-w-xl text-xl leading-relaxed">
-                {chapters ? `${bn(chapters)}টা অধ্যায়, একটার পর একটা। ` : ""}প্রতিটায় নিয়ম বুঝবেন বাংলায়, শব্দ শিখবেন, শুনবেন আর নিজের মুখে বলবেন। ভুল হলে AI শিক্ষক সাথে সাথে ধরিয়ে দেয়। পুরোটা ফ্রি।
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link href="/chapter/1" className="btn-primary px-7 pt-3 pb-3.5 text-xl">
-                  Chapter 1 খুলুন
-                  <Icon name="arrow-right" className="size-6" />
-                </Link>
-                <Link href="/level-test" className="link text-lg">
-                  কিছুটা জানি, আমার লেভেল দেখি
-                </Link>
-              </div>
-            </div>
-          </div>
-          {levels ? (
-            <div className="border-ink max-xl:border-t-[1.5px] xl:border-l-[1.5px]">
-              <LevelBook levels={levels.map((l) => ({ id: l.id, code: l.code, goal: l.goalBn, chapters: l.chapters.map((c) => ({ n: c.n, title: c.titleBn })) }))} />
-            </div>
-          ) : null}
-        </section>
+        <RoadHero levels={levels?.map((l) => ({ id: l.id, code: l.code, goal: l.goalBn })) ?? []} chapters={chapters} />
 
-        <section data-l="1" aria-labelledby="inside" className="border-b-[1.5px] border-ink xl:grid xl:grid-cols-[minmax(0,1fr)_25.5rem]">
+        <section data-l="1" aria-labelledby="inside" className="border-b-[1.5px] border-line xl:grid xl:grid-cols-[minmax(0,1fr)_25.5rem]">
           <div className={`${GUTTER} py-10 sm:py-14`}>
             <h2 id="inside" className={Heading}>
               একটা অধ্যায়ের ভেতরে
             </h2>
             {levels ? <Inside levels={levels} /> : null}
           </div>
-          <div className="border-ink bg-soft px-4 py-10 max-xl:border-t-[1.5px] sm:px-8 xl:border-l-[1.5px] xl:px-7 xl:py-14">
+          <div className="border-line bg-soft px-4 py-10 max-xl:border-t-[1.5px] sm:px-8 xl:border-l-[1.5px] xl:px-7 xl:py-14">
             <div className="mx-auto max-w-xl">
               <Runner kind="warmup" slug="home" items={TRY} title="এখনই চারটা করে দেখুন" />
             </div>
@@ -151,8 +123,8 @@ export default async function Home() {
       ) : null}
 
       <Visitors>
-        <section id="start" className="scroll-mt-16 border-t-[1.5px] border-ink lg:grid lg:grid-cols-2">
-          <div className={`${GUTTER} bg-flag py-10 sm:py-14`}>
+        <section id="start" className="scroll-mt-16 border-t-[1.5px] border-line lg:grid lg:grid-cols-2">
+          <div className={`${GUTTER} sky py-10 sm:py-14`}>
             <div className="max-w-md">
               <h2 className={Heading}>নাম দিন, শুরু করুন</h2>
               <p className="mt-2 mb-6 text-lg">পাসওয়ার্ড লাগে না। নাম দিলে কোন পাঠ শেষ, কোন শব্দ মনে আছে, সব আপনার জন্য জমা থাকে।</p>
@@ -160,9 +132,9 @@ export default async function Home() {
             </div>
           </div>
           {tips ? (
-            <div className={`${GUTTER} border-ink py-10 max-lg:border-t-[1.5px] sm:py-14 lg:border-l-[1.5px]`}>
+            <div className={`${GUTTER} border-line py-10 max-lg:border-t-[1.5px] sm:py-14 lg:border-l-[1.5px]`}>
               <h2 className={Heading}>অনেকে যা জানতে চান</h2>
-              <div className="mt-5 border-t-[1.5px] border-ink">
+              <div className="mt-5 border-t-[1.5px] border-line">
                 {tips.faq.slice(0, 5).map((f) => (
                   <details key={f.q} className="group border-b-[1.5px] border-line">
                     <summary className="flex list-none items-start justify-between gap-3 py-3 text-lg leading-snug font-bold">

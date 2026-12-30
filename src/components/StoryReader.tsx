@@ -85,7 +85,7 @@ export function StoryReader({ sentences }: { sentences: [string, string][] }) {
                 </span>
               ))}
             </p>
-            <p className="sticky bottom-20 mt-4 rounded-xl border-[1.5px] border-ink bg-soft px-4 pt-2.5 pb-3 lg:bottom-4" aria-live="polite">
+            <p className="sticky bottom-20 mt-4 rounded-xl border-[1.5px] border-edge bg-soft px-4 pt-2.5 pb-3 lg:bottom-4" aria-live="polite">
               {on === null ? "কোনো বাক্য না বুঝলে সেটায় চাপ দিন। বাক্যটা শুনবেন, আর বাংলা মানে এখানে আসবে।" : sentences[on][1]}
             </p>
           </>

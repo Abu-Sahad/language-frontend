@@ -90,7 +90,7 @@ export function WordList({ vocab, initialQuery, onCheck }: { vocab: Vocab; initi
                 <b className="block text-xl leading-tight">{l.code}</b>
                 <span className="text-sm">{bn(l.count)} শব্দ</span>
                 {/* Full: strong or known. Pale: being learnt. */}
-                <span className="mt-1.5 flex h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white" title={`${bn(Math.round(sure * 100))}% আয়ত্তে`}>
+                <span className="mt-1.5 flex h-2 overflow-hidden rounded-full border-[1.5px] border-edge bg-white" title={`${bn(Math.round(sure * 100))}% আয়ত্তে`}>
                   <span className="bg-ink" style={{ width: `${sure * 100}%` }} />
                   <span className="bg-ink/30" style={{ width: `${(by("learning") / l.count) * 100}%` }} />
                 </span>
@@ -119,7 +119,7 @@ export function WordList({ vocab, initialQuery, onCheck }: { vocab: Vocab; initi
           <ul className="mt-3 flex flex-wrap gap-1.5">
             {nextWords.slice(0, 10).map((w) => (
               <li key={w.en}>
-                <button type="button" onClick={() => vocab.open(w)} className="rounded-lg border-[1.5px] border-ink bg-white px-3 pb-0.5 text-lg font-bold hover:bg-flag">
+                <button type="button" onClick={() => vocab.open(w)} className="rounded-lg border-[1.5px] border-edge bg-white px-3 pb-0.5 text-lg font-bold hover:bg-flag">
                   {w.en}
                 </button>
               </li>
@@ -162,7 +162,7 @@ export function WordList({ vocab, initialQuery, onCheck }: { vocab: Vocab; initi
         {bn(shown.length)}টা শব্দ
       </p>
       {shown.length ? (
-        <ul className="mt-1.5 grid gap-x-10 border-t-[1.5px] border-ink lg:grid-cols-2">
+        <ul className="mt-1.5 grid gap-x-10 border-t-[1.5px] border-line lg:grid-cols-2">
           {shown.slice(0, limit).map((w) => (
             <WordRow key={w.en} word={w} vocab={vocab} hide={hide} code={q ? list.levels[w.level].code : null} />
           ))}
@@ -244,7 +244,7 @@ export function MarkButtons({ word, vocab }: { word: VocabWord; vocab: Vocab }) 
   if (!state)
     return (
       <span className="flex shrink-0 flex-col items-stretch gap-1.5">
-        <button type="button" onClick={() => vocab.mark([word.en], "read")} className={`${cls} border-ink bg-white hover:bg-flag`}>
+        <button type="button" onClick={() => vocab.mark([word.en], "read")} className={`${cls} border-edge bg-white hover:bg-flag`}>
           পড়েছি
         </button>
         <button type="button" onClick={() => vocab.mark([word.en], "known")} className={`${cls} border-line text-muted hover:border-ink hover:text-ink`}>

@@ -207,7 +207,7 @@ function Notebook({ user }: { user: User }) {
       </div>
       {error ? <p className="mt-3 text-bad">{error}</p> : null}
       {shown.length ? (
-        <ul className="mt-4 border-t-[1.5px] border-ink">
+        <ul className="mt-4 border-t-[1.5px] border-line">
           {shown.map((m) => (
             <Row key={m.id} m={m} onPractice={() => startPractice(m.id)} onHide={() => void act(m, "hide")} />
           ))}
@@ -255,7 +255,7 @@ function Tips({ tips }: { tips: Mistake["tips"] }) {
 
 function Row({ m, onPractice, onHide }: { m: Mistake; onPractice: () => void; onHide: () => void }) {
   return (
-    <li className="grid gap-x-8 gap-y-3 border-b-[1.5px] border-line py-4 last:border-ink md:grid-cols-[minmax(0,1fr)_auto]">
+    <li className="grid gap-x-8 gap-y-3 border-b-[1.5px] border-line py-4 last:border-transparent md:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
         <p className="text-sm text-muted">
           <Link href={m.where.href} className="font-bold underline-offset-4 hover:underline">

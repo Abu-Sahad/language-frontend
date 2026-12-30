@@ -78,7 +78,7 @@ export default async function LearnPage() {
         <section id="sounds" className="scroll-mt-24">
           <h2 className={HEAD}>কঠিন উচ্চারণ</h2>
           <p className="mt-1 text-muted">শুনুন, মুখ কোথায় থাকছে খেয়াল করুন, তারপর আয়নার সামনে বলুন।</p>
-          <ul className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+          <ul className="mt-4 grid gap-x-10 border-t-[1.5px] border-line md:grid-cols-2">
             {tips.pronunciation.map((p) => (
               <li key={p.sound} className="border-b-[1.5px] border-line py-3.5">
                 <h3 className="text-lg">{p.sound}</h3>
@@ -111,7 +111,7 @@ export default async function LearnPage() {
 
         <section id="how" className="scroll-mt-24">
           <h2 className={HEAD}>কীভাবে শিখলে মনে থাকে</h2>
-          <dl className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+          <dl className="mt-4 grid gap-x-10 border-t-[1.5px] border-line md:grid-cols-2">
             {tips.principles.map((p) => (
               <div key={p.title} className="border-b-[1.5px] border-line py-3.5">
                 <dt className="text-lg leading-snug font-bold">{p.title}</dt>
@@ -123,7 +123,7 @@ export default async function LearnPage() {
 
         <section id="faq" className="scroll-mt-24">
           <h2 className={HEAD}>প্রশ্ন ও উত্তর</h2>
-          <div className="mt-4 max-w-3xl border-t-[1.5px] border-ink">
+          <div className="mt-4 max-w-3xl border-t-[1.5px] border-line">
             {tips.faq.map((f) => (
               <details key={f.q} className="group border-b-[1.5px] border-line">
                 <summary className="flex list-none items-start justify-between gap-3 py-3 text-lg leading-snug font-bold">

@@ -28,9 +28,7 @@ export default async function SkillsIndexPage() {
           </>
         }
       />
-      <div className="-mt-7">
-        <SkillIndex extra={extra} />
-      </div>
+      <SkillIndex extra={extra} />
     </>
   );
 }

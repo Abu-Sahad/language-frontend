@@ -7,6 +7,7 @@ import { bnNum as bn } from "@/lib/bn";
 import { chapterPassed, chapterProgress, isStepDone, levelPassed } from "@/lib/levelProgress";
 import type { CourseChapter, CourseLevel } from "@/lib/types";
 import { useLevels } from "./CourseProvider";
+import { Flower } from "./Flower";
 import { Icon } from "./Icon";
 import { useLearner } from "./LearnerProvider";
 
@@ -31,7 +32,7 @@ export function ChapterRail() {
   return (
     <aside
       ref={box}
-      className="thin-scrollbar sticky top-[4.1rem] hidden h-[calc(100dvh-4.1rem)] overflow-y-auto border-r-[1.5px] border-ink bg-paper pl-4 lg:block print:hidden"
+      className="thin-scrollbar sticky top-[4.1rem] hidden h-[calc(100dvh-4.1rem)] overflow-y-auto border-r-[1.5px] border-line bg-paper pl-4 lg:block print:hidden"
       aria-label="অধ্যায়"
     >
       <ChapterList />
@@ -56,7 +57,7 @@ export function ChapterList({ onPick }: { onPick?: () => void }) {
           <section key={l.id} data-l={l.id}>
             <LevelHead level={l} open={isOpen} onToggle={() => setToggled({ ...toggled, [l.id]: !isOpen })} />
             {isOpen ? (
-              <ol className="pb-3">
+              <ol className="stagger pb-3">
                 {l.chapters.map((c) => (
                   <ChapterTab key={c.n} chapter={c} open={open?.n === c.n ? open : null} here={user?.path.chapter === c.n} onPick={onPick} />
                 ))}
@@ -75,7 +76,7 @@ function LevelHead({ level, open, onToggle }: { level: CourseLevel; open: boolea
   return (
     <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-l-lg py-1.5 pr-3 text-left transition hover:bg-white">
       <span className="flag">{level.code}</span>
-      <span className="min-w-0 flex-1 truncate text-sm font-bold text-muted">{level.titleBn}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-bold text-muted">{level.titleBn.replace(/\s*\(.*\)/, "")}</span>
       {levelPassed(user, level) ? (
         <Icon name="check" className="size-4 text-good" />
       ) : passed ? (
@@ -100,16 +101,14 @@ function ChapterTab({ chapter: c, open, here, onPick }: { chapter: CourseChapter
         data-open={open ? "" : undefined}
         aria-current={open && !open.part ? "page" : undefined}
         className={`group relative -mr-[1.5px] flex items-center gap-3 rounded-l-xl border-[1.5px] border-r-0 py-1.5 pr-3 pl-1.5 transition-[background-color,padding] ${
-          open ? "border-ink bg-white" : "border-transparent hover:bg-white/80 hover:pl-3"
+          open ? "border-line bg-white" : "border-transparent hover:bg-white/80 hover:pl-3"
         }`}
       >
-        <span
-          className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] font-bold ${
-            open ? "border-ink bg-ink text-white" : passed ? "border-flag bg-flag" : done || here ? "border-flag bg-white" : "border-line bg-white"
-          }`}
-        >
-          {passed && !open ? <Icon name="check" className="size-[1.125rem]" /> : bn(c.n)}
-        </span>
+        {passed && !open ? (
+          <Flower className={`-m-0.5 size-10 ${c.n > 9 ? "text-xs" : "text-sm"}`}>{bn(c.n)}</Flower>
+        ) : (
+          <span className={`grid size-9 shrink-0 place-items-center rounded-xl border-[1.5px] font-bold ${open ? "border-ink bg-ink text-white" : done || here ? "border-flag bg-white" : "border-line bg-white"}`}>{bn(c.n)}</span>
+        )}
         <span className="min-w-0 flex-1 leading-tight">
           <span className="flex items-center gap-1.5 text-xs text-muted">
             Chapter {c.n}
@@ -118,7 +117,7 @@ function ChapterTab({ chapter: c, open, here, onPick }: { chapter: CourseChapter
           <span className={`block text-sm font-bold ${open ? "" : "text-ink/85"}`}>{c.titleBn}</span>
         </span>
       </Link>
-      {open ? <Parts chapter={c} part={open.part} onPick={onPick} /> : null}
+      {open?.part ? <Parts chapter={c} part={open.part} onPick={onPick} /> : null}
     </li>
   );
 }
@@ -133,7 +132,7 @@ export function useParts(c: CourseChapter) {
   ];
 }
 
-/** Under the open chapter's tab: its pages. */
+/** Under the open chapter's tab: its pages. Not on its first page, which shows them itself. */
 function Parts({ chapter: c, part, onPick }: { chapter: CourseChapter; part: string | null; onPick?: () => void }) {
   const rows = useParts(c);
   return (
@@ -180,7 +179,7 @@ export function ChapterTabs() {
 
   if (!shown || !levels.length) return null;
   return (
-    <nav aria-label="অধ্যায়" className="border-b-[1.5px] border-ink bg-paper pt-2 lg:hidden print:hidden">
+    <nav aria-label="অধ্যায়" className="border-b-[1.5px] border-line bg-paper pt-2 lg:hidden print:hidden">
       <ul ref={row} className="no-scrollbar relative -mb-[1.5px] flex gap-1 overflow-x-auto px-3">
         {levels.flatMap((l) =>
           l.chapters.map((c) => {
@@ -192,7 +191,7 @@ export function ChapterTabs() {
                   aria-current={on ? "page" : undefined}
                   title={c.titleBn}
                   className={`flex items-center gap-1 overflow-hidden rounded-t-lg border-[1.5px] px-3 pt-1.5 pb-1.5 text-sm font-bold whitespace-nowrap shadow-[inset_0_4px_0_var(--flag)] ${
-                    on ? "border-ink border-b-white bg-white" : "border-line border-b-ink bg-white/70 text-muted"
+                    on ? "border-line border-b-white bg-white" : "border-transparent border-b-line bg-white/60 text-muted"
                   }`}
                 >
                   Chapter {c.n}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { bnNum as bn } from "@/lib/bn";
 import { asExercise } from "@/lib/exercise";
 import { chapterPassed, chapterProgress, isStepDone, nextPage, STEP_KIND } from "@/lib/levelProgress";
@@ -10,6 +10,7 @@ import { useLevels } from "../CourseProvider";
 import { Icon } from "../Icon";
 import { useLearner } from "../LearnerProvider";
 import { Runner } from "../lesson/Runner";
+import { Tile } from "../Tile";
 
 /** The one big button of a chapter: into its first lesson, or on from where the learner stopped. */
 export function StartButton({ c }: { c: ChapterDetail }) {
@@ -80,47 +81,64 @@ export function StartButton({ c }: { c: ChapterDetail }) {
   );
 }
 
-/** The lessons of a chapter in order, like the contents of a book: ticked when done, the next one marked. */
-export function LessonList({ c }: { c: ChapterDetail }) {
+/** How high one stop of the road is, and how far the road swings to each side. */
+const STOP = 74;
+const SWING = 24;
+const MID = 46;
+// Whole numbers: the server and the browser do not round a sine alike.
+const bend = (i: number) => Math.round(MID + SWING * Math.sin((i * Math.PI) / 3));
+
+/** The lessons of a chapter as stops on a winding road: a flower when done, the next one marked. */
+export function LessonRoad({ c }: { c: ChapterDetail }) {
   const { user } = useLearner();
   const nextAt = c.steps.findIndex((s) => !isStepDone(user, s));
+  const passed = chapterPassed(user, c.n);
   const rows = [
     ...c.steps.map((s, i) => ({
       href: s.href,
-      n: bn(i + 1),
+      mark: bn(i + 1) as ReactNode,
       title: s.kind === "grammar" ? s.label : s.labelBn,
       icon: STEP_KIND[s.kind].icon,
       note: `${s.review ? "রিভিশন" : STEP_KIND[s.kind].bn} · ${bn(s.minutes)} মিনিট`,
       done: isStepDone(user, s),
-      next: i === nextAt,
+      next: i === nextAt && !passed,
     })),
-    { href: `/chapter/${c.n}/speak`, n: null, title: "বলুন ও লিখুন", icon: "talk" as const, note: "নিজের কথায়, AI ঠিক করে দেবে", done: !!user?.done.speak?.includes(String(c.n)), next: false },
-    { href: `/chapter/${c.n}/test`, n: null, title: "অধ্যায়ের টেস্ট", icon: "target" as const, note: `${bn(c.test.questions.length)}টা প্রশ্ন, ${bn(c.test.pass)}টা ঠিক হলে পাস`, done: chapterPassed(user, c.n), next: nextAt < 0 && !chapterPassed(user, c.n) },
+    { href: `/chapter/${c.n}/speak`, mark: <Icon name="talk" />, title: "বলুন ও লিখুন", icon: "talk" as const, note: "নিজের কথায়, AI ঠিক করে দেবে", done: !!user?.done.speak?.includes(String(c.n)), next: false },
+    { href: `/chapter/${c.n}/test`, mark: <Icon name="target" />, title: "অধ্যায়ের টেস্ট", icon: "target" as const, note: `${bn(c.test.questions.length)}টা প্রশ্ন, ${bn(c.test.pass)}টা ঠিক হলে পাস`, done: passed, next: nextAt < 0 && !passed },
   ];
+  const y = (i: number) => STOP * (i + 0.5);
+  const road = rows.map((_, i) => (i ? `C${bend(i - 1)} ${y(i - 1) + STOP / 2} ${bend(i)} ${y(i) - STOP / 2} ${bend(i)} ${y(i)}` : `M${bend(0)} ${y(0)}`)).join("");
   return (
-    <ol className="mt-3 border-t-[1.5px] border-ink">
-      {rows.map((r) => (
-        <li key={r.href} className="border-b-[1.5px] border-ink/25 last:border-b-ink">
-          <Link href={r.href} className="group -mx-2 flex items-center gap-3.5 rounded-lg px-2 py-2.5 transition-colors hover:bg-white">
-            <span
-              className={`grid size-10 shrink-0 place-items-center rounded-lg border-[1.5px] text-lg leading-none font-bold ${
-                r.done ? "border-flag bg-flag" : r.next ? "border-ink bg-ink text-white" : "border-ink bg-white"
-              }`}
-            >
-              {r.done ? <Icon name="check" /> : (r.n ?? <Icon name={r.icon} />)}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block leading-snug font-bold">{r.title}</span>
-              <span className="flex items-center gap-1.5 text-sm leading-snug text-muted">
-                <Icon name={r.icon} className="size-4" />
-                {r.note}
+    <div className="relative mt-4">
+      <svg className="absolute top-0 left-0" width={MID * 2} height={STOP * rows.length} aria-hidden>
+        <path d={road} fill="none" stroke="#4a5078" strokeWidth="20" strokeLinecap="round" />
+        <path d={road} fill="none" stroke="#ffe08a" strokeWidth="2" strokeDasharray="9 9" />
+      </svg>
+      <ol className="stagger">
+        {rows.map((r, i) => (
+          <li key={r.href} style={{ height: STOP }}>
+            <Link href={r.href} aria-current={r.next ? "step" : undefined} className="group relative flex h-full items-center" style={{ paddingLeft: MID * 2 + 6 }}>
+              <span className="absolute top-1/2 -translate-1/2 transition-transform duration-200 group-hover:scale-110" style={{ left: bend(i) }}>
+                <Tile done={r.done} now={r.next} className={`text-lg ${r.done ? "size-12" : "size-11"} ${r.next ? "ring-4 ring-flag" : ""}`}>
+                  {r.mark}
+                </Tile>
               </span>
-            </span>
-            <Icon name="arrow-right" className="size-5 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" />
-          </Link>
-        </li>
-      ))}
-    </ol>
+              <span className={`flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 transition-colors group-hover:bg-white ${r.next ? "bg-white" : ""}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-1 leading-snug font-bold">{r.title}</span>
+                  <span className="flex items-center gap-1.5 text-sm leading-snug text-muted">
+                    <Icon name={r.icon} className="size-4" />
+                    <span className="truncate">{r.note}</span>
+                  </span>
+                </span>
+                {r.done ? <span className="sr-only">শেষ</span> : null}
+                <Icon name="arrow-right" className={`size-5 transition group-hover:translate-x-1 group-hover:opacity-100 ${r.next ? "" : "opacity-0"}`} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -138,7 +156,7 @@ export function WarmUpStrip({ c }: { c: ChapterDetail }) {
     ...questions.map(asExercise),
   ];
   return (
-    <section className="border-b-[1.5px] border-ink" aria-label="আগের পড়া">
+    <section className="border-b-[1.5px] border-line" aria-label="আগের পড়া">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3.5 sm:px-8 lg:px-12">
         <p>
           <b>শুরুর আগে একটু ঝালাই।</b> আগের অধ্যায়গুলোর {bn(items.length)}টা জিনিস মনে আছে কি না দেখুন, ৩ মিনিট।

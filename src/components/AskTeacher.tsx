@@ -134,10 +134,10 @@ function AskPanel(props: {
         role="dialog"
         aria-modal="true"
         aria-label="শিক্ষককে প্রশ্ন করুন"
-        className="flex h-full w-full max-w-md animate-slide flex-col border-l-[1.5px] border-ink bg-white"
+        className="flex h-full w-full max-w-md animate-slide flex-col border-l-[1.5px] border-line bg-white"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center gap-3 border-b-[1.5px] border-ink px-4 py-3">
+        <header className="flex items-center gap-3 border-b-[1.5px] border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="font-bold">শিক্ষককে জিজ্ঞেস করুন</p>
             <p className="bn truncate text-xs text-muted">বাংলায় বা ইংরেজিতে, যা খুশি: grammar, শব্দ, কীভাবে বলব…</p>

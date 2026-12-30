@@ -25,9 +25,9 @@ export function WeeklyPlan({ items, title = "আপনার এই সপ্ত
         </span>
       </div>
       <p className="text-sm text-muted">লেভেল চেকের ফল দেখে আপনার জন্য বাছা। “আজকের সেশন”-এও একটা একটা করে আসবে।</p>
-      <ol className="mt-3 border-t-[1.5px] border-ink">
+      <ol className="mt-3 border-t-[1.5px] border-line">
         {items.map((it, i) => (
-          <li key={`${it.kind}-${it.id}`} className="border-b-[1.5px] border-line last:border-ink">
+          <li key={`${it.kind}-${it.id}`} className="border-b-[1.5px] border-line last:border-transparent">
             <Link href={it.href} className="group flex items-start gap-3.5 py-3 hover:bg-soft">
               <Icon name={done[i] ? "check" : ICON[it.kind]} className={`mt-0.5 size-6 ${done[i] ? "text-good" : "text-deep"}`} />
               <span className="min-w-0 flex-1">

@@ -6,7 +6,7 @@ export type Figure = { label: string; value: ReactNode; sub?: ReactNode; href?: 
 /** Numbers side by side between two lines, each with its name. */
 export function Figures({ items, label, cols = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" }: { items: Figure[]; label: string; cols?: string }) {
   return (
-    <ul aria-label={label} className={`grid gap-[1.5px] border-y-[1.5px] border-ink bg-line ${cols}`}>
+    <ul aria-label={label} className={`grid gap-[1.5px] border-y-[1.5px] border-line bg-line ${cols}`}>
       {items.map((f) => (
         <li key={f.label} className="bg-white px-3.5 py-3" title={f.title}>
           <p className="text-sm text-muted">{f.label}</p>

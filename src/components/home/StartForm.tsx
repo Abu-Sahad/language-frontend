@@ -46,7 +46,7 @@ export function StartForm() {
         <label htmlFor="start-name" className="font-bold">
           আপনার নাম
         </label>
-        <div className="mt-1.5 overflow-hidden rounded-xl border-[1.5px] border-ink bg-white pt-1 pb-2 focus-within:ring-3 focus-within:ring-brand/25">
+        <div className="mt-1.5 overflow-hidden rounded-xl border-[1.5px] border-edge bg-white pt-1 pb-2 focus-within:ring-3 focus-within:ring-brand/25">
           <input
             id="start-name"
             value={name}

@@ -124,9 +124,9 @@ function TopicPicker({ topics, ai }: { topics: ChatTopic[]; ai: boolean }) {
             </div>
             <Choices label="লেভেল" value={level} options={LEVELS.map((l) => ({ id: l, label: l }))} onChange={setLevel} />
           </div>
-          <ul className="mt-4 border-t-[1.5px] border-ink">
+          <ul className="mt-4 border-t-[1.5px] border-line">
             {shown.map((t) => (
-              <li key={t.id} className="border-b-[1.5px] border-line last:border-ink">
+              <li key={t.id} className="border-b-[1.5px] border-line last:border-transparent">
                 <Link href={`/chat?topic=${t.id}`} className="group flex items-center gap-4 px-1 py-3.5 transition-colors hover:bg-soft">
                   <Avatar name={t.bot} className="size-11 text-lg" />
                   <span className="min-w-0 flex-1 leading-snug">
@@ -156,9 +156,9 @@ function TopicPicker({ topics, ai }: { topics: ChatTopic[]; ai: boolean }) {
                 আসল পরিস্থিতির মহড়া
               </h2>
               <p>যেখানে ইংরেজি বলতে ভয় লাগে, সেটা এখানে আগে একবার করে নিন। অন্য মানুষটা হবে AI।</p>
-              <ul className="mt-4 border-t-[1.5px] border-ink">
+              <ul className="mt-4 border-t-[1.5px] border-line">
                 {Object.entries(SCENARIO_BN).map(([sc, label]) => (
-                  <li key={sc} className="border-b-[1.5px] border-line last:border-ink">
+                  <li key={sc} className="border-b-[1.5px] border-line last:border-transparent">
                     <button type="button" onClick={() => roleplay(sc)} className="group flex w-full items-center justify-between gap-3 px-1 py-2 text-left font-bold transition-colors hover:bg-soft">
                       {label}
                       <Icon name="right" className="size-4 text-muted transition group-hover:translate-x-1" />
@@ -487,8 +487,8 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
 
   return (
     <div className="mx-auto -my-3 max-w-3xl">
-      <div className="flex h-[calc(100dvh-13rem)] min-h-[460px] flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white lg:h-[calc(100dvh-10.5rem)]">
-        <div className="flex shrink-0 items-center gap-2.5 border-b-[1.5px] border-ink bg-flag px-3 py-2.5">
+      <div className="flex h-[calc(100dvh-13rem)] min-h-[460px] flex-col overflow-hidden rounded-2xl border-[1.5px] border-edge bg-white lg:h-[calc(100dvh-10.5rem)]">
+        <div className="flex shrink-0 items-center gap-2.5 border-b-[1.5px] border-line bg-flag px-3 py-2.5">
           <Link href="/chat" className="-ml-1 rounded-lg p-1.5 hover:bg-white/50" aria-label="সব বিষয়">
             <Icon name="arrow-left" />
           </Link>
@@ -505,7 +505,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
               type="button"
               onClick={() => setPanel(panel === "report" ? null : "report")}
               aria-expanded={panel === "report"}
-              className={`rounded-lg border-[1.5px] border-ink px-2.5 pb-0.5 text-sm font-bold ${panel === "report" ? "bg-ink text-white" : "bg-white"}`}
+              className={`rounded-lg border-[1.5px] border-edge px-2.5 pb-0.5 text-sm font-bold ${panel === "report" ? "bg-ink text-white" : "bg-white"}`}
               title="এই চ্যাটের ভুল আর ঠিক উত্তর"
             >
               {bn(checked.length - fixedCount)}/{bn(checked.length)} ঠিক
@@ -517,7 +517,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
         </div>
 
         {panel === "settings" ? (
-          <div className="max-h-[60%] shrink-0 animate-rise space-y-4 overflow-y-auto border-b-[1.5px] border-ink p-4">
+          <div className="max-h-[60%] shrink-0 animate-rise space-y-4 overflow-y-auto border-b-[1.5px] border-line p-4">
             {ai && !topic.aiOnly ? (
               <Choices
                 label="কে উত্তর দেবে"
@@ -557,7 +557,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
             </button>
           </div>
         ) : panel === "report" ? (
-          <div className="max-h-[60%] shrink-0 animate-rise overflow-y-auto border-b-[1.5px] border-ink p-4">
+          <div className="max-h-[60%] shrink-0 animate-rise overflow-y-auto border-b-[1.5px] border-line p-4">
             <p className="font-bold">
               {bn(checked.length)}টা উত্তরের {bn(checked.length - fixedCount)}টা একদম ঠিক{streak >= 2 ? `, এখন পরপর ${bn(streak)}টা` : ""}
             </p>
@@ -612,7 +612,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
           ) : null}
         </div>
 
-        <div className="shrink-0 space-y-2.5 border-t-[1.5px] border-ink p-3">
+        <div className="shrink-0 space-y-2.5 border-t-[1.5px] border-line p-3">
           {lastBot?.done && !busy ? (
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-primary" onClick={() => void send("again")}>
@@ -660,7 +660,7 @@ function ChatRoom({ topic, ai, scenario }: { topic: ChatTopic; ai: boolean; scen
                 onClick={() => (phase === "idle" ? listen(true) : undefined)}
                 disabled={phase !== "idle"}
                 aria-label="বলুন"
-                className={`grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-ink ${phase === "listening" ? "animate-pulse bg-flag" : phase === "idle" ? "bg-ink text-white" : "bg-white"}`}
+                className={`grid size-16 shrink-0 place-items-center rounded-full border-[1.5px] border-edge ${phase === "listening" ? "animate-pulse bg-flag" : phase === "idle" ? "bg-ink text-white" : "bg-white"}`}
               >
                 {phase === "thinking" ? <Dots /> : <Icon name={phase === "speaking" ? "speaker" : "mic"} className="size-7" />}
               </button>
@@ -850,7 +850,7 @@ function BotBubble({ message, name, showBn, canAsk, onAsk }: { message: ChatMess
         ) : null}
 
         {message.lookup?.length ? (
-          <ul className="border-t-[1.5px] border-ink">
+          <ul className="border-t-[1.5px] border-line">
             {message.lookup.map((l) => (
               <li key={l.en} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line py-1">
                 <span>

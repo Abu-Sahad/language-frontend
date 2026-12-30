@@ -12,9 +12,9 @@ const parts = (text: string) => text.split(/(\{\d\})/).filter(Boolean).map((p) =
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** One pattern, many sentences: tap a word below the line and it goes into the sentence, which is read aloud. */
-export function Frames({ frames }: { frames: Frame[] }) {
+export function Frames({ frames, className = "space-y-8" }: { frames: Frame[]; className?: string }) {
   return (
-    <div className="space-y-8">
+    <div className={className}>
       {frames.map((f) => (
         <FrameLine key={f.en} frame={f} />
       ))}
@@ -34,7 +34,7 @@ function FrameLine({ frame }: { frame: Frame }) {
 
   return (
     <div>
-      <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white pt-1 pb-2.5" aria-live="polite">
+      <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white pt-1 pb-2.5" aria-live="polite">
         <p className="ruled px-4 text-[1.5rem] font-bold sm:text-[1.75rem]">
           {parts(frame.en).map((p, i) => {
             if (typeof p !== "number") return <Fragment key={i}>{p}</Fragment>;
@@ -56,14 +56,14 @@ function FrameLine({ frame }: { frame: Frame }) {
         </p>
       </div>
       {frame.slots.map((options, s) => (
-        <div key={s} role="group" aria-label={`${bn(s + 1)} নম্বর জায়গার শব্দ`} className="mt-3 flex flex-wrap gap-1.5">
+        <div key={s} role="group" aria-label={`${bn(s + 1)} নম্বর জায়গার শব্দ`} className="mt-3 flex flex-wrap gap-2">
           {options.map(([en], o) => (
             <button
               key={en}
               type="button"
               aria-pressed={picked[s] === o}
               onClick={() => pick(s, o)}
-              className={`rounded-lg border-[1.5px] border-ink px-3 pt-1 pb-1.5 leading-snug font-bold transition-colors ${picked[s] === o ? "bg-flag" : "bg-white hover:bg-soft"}`}
+              className={`key rounded-lg border-[1.5px] border-edge px-3 pt-1 pb-1.5 leading-snug font-bold ${picked[s] === o ? "bg-flag" : "bg-white hover:bg-soft"}`}
             >
               {en}
             </button>

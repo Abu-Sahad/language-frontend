@@ -140,7 +140,7 @@ function Session({ userId, skill }: { userId: string; skill?: string }) {
       <div className="flex items-center gap-4">
         <div className="flex flex-1 gap-[3px]" aria-hidden>
           {items.map((x, i) => (
-            <span key={x.id} className={`h-2.5 flex-1 rounded-full border-[1.5px] ${all[i] ? (all[i].result.correct ? "border-good bg-good" : "border-bad bg-bad") : i === done.length ? "border-ink bg-ink" : "border-ink bg-white"}`} />
+            <span key={x.id} className={`h-2.5 flex-1 rounded-full border-[1.5px] ${all[i] ? (all[i].result.correct ? "border-good bg-good" : "border-bad bg-bad") : i === done.length ? "border-ink bg-ink" : "border-edge bg-white"}`} />
           ))}
         </div>
         <b>
@@ -219,9 +219,9 @@ function Summary({ done, onMore }: { done: Done[]; onMore: () => void }) {
       </Sheet>
       <section>
         <h2 className="text-xl">কোন নিয়মে কতটা বদলাল</h2>
-        <ul className="mt-2 border-t-[1.5px] border-ink">
+        <ul className="mt-2 border-t-[1.5px] border-line">
           {[...topics.entries()].map(([slug, t]) => (
-            <li key={slug} className="border-b-[1.5px] border-line py-2.5 last:border-ink">
+            <li key={slug} className="border-b-[1.5px] border-line py-2.5 last:border-transparent">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <Link href={`/grammar/${slug}`} className="font-bold hover:underline">
                   {t.title}
@@ -238,9 +238,9 @@ function Summary({ done, onMore }: { done: Done[]; onMore: () => void }) {
       {wrong.length ? (
         <section>
           <h2 className="text-xl">যেগুলো ভুল হয়েছে</h2>
-          <ul className="mt-2 border-t-[1.5px] border-ink">
+          <ul className="mt-2 border-t-[1.5px] border-line">
             {wrong.map((d) => (
-              <li key={d.item.id} className="border-b-[1.5px] border-line py-3 last:border-ink">
+              <li key={d.item.id} className="border-b-[1.5px] border-line py-3 last:border-transparent">
                 <p className="text-lg leading-snug font-bold">{d.item.q}</p>
                 <p className="mt-1 flex flex-wrap gap-x-5">
                   <span className="flex items-center gap-1.5 font-bold text-good">

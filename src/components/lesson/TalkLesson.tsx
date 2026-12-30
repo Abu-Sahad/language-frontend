@@ -125,7 +125,7 @@ function RolePlay({ c }: { c: Conversation }) {
                 role="radio"
                 aria-checked={me === x}
                 onClick={() => setMe(x)}
-                className={`rounded-lg border-[1.5px] border-ink px-3 pt-0.5 pb-1 font-bold transition-colors ${me === x ? "bg-ink text-white" : "bg-white hover:bg-flag"}`}
+                className={`rounded-lg border-[1.5px] border-edge px-3 pt-0.5 pb-1 font-bold transition-colors ${me === x ? "bg-ink text-white" : "bg-white hover:bg-flag"}`}
               >
                 {c.roles[x] === "You" ? "নিজে" : c.roles[x]}
               </button>
@@ -144,7 +144,7 @@ function RolePlay({ c }: { c: Conversation }) {
                 return (
                   <li key={i} className="mr-8 animate-rise">
                     <span className="text-sm font-bold">{nameOf(c, who)}</span>
-                    <div className="flex items-start rounded-xl rounded-tl-none border-[1.5px] border-ink bg-white py-1.5 pr-1 pb-2 pl-3.5">
+                    <div className="flex items-start rounded-xl rounded-tl-none border-[1.5px] border-edge bg-white py-1.5 pr-1 pb-2 pl-3.5">
                       <span className="min-w-0 flex-1">
                         <span className="block leading-snug font-bold">{en}</span>
                         <span className="block text-sm text-muted">{bnText}</span>

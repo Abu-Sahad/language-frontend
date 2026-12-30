@@ -79,7 +79,7 @@ export function Catalog({
       <div className="space-y-10">
         {groups.map((g) => (
           <section key={g.id} id={`lv-${g.id}`} data-l={g.id} aria-labelledby={`lv-${g.id}-h`} className="scroll-mt-24">
-            <h2 id={`lv-${g.id}-h`} className="flex items-center gap-2.5 border-b-[1.5px] border-ink pb-2 text-xl">
+            <h2 id={`lv-${g.id}-h`} className="flex items-center gap-2.5 border-b-[1.5px] border-line pb-2 text-xl">
               <span className="flag text-base">{g.code}</span>
               {g.titleBn}
               <span className="ml-auto text-sm font-bold text-muted">
@@ -92,7 +92,7 @@ export function Catalog({
                 <li key={r.slug} className="border-b-[1.5px] border-line">
                   <Link href={r.href} className="group flex h-full items-start gap-3.5 rounded-lg py-3 transition-colors hover:bg-soft sm:-mx-3 sm:px-3">
                     <span
-                      className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] leading-none font-bold ${r.done ? "border-flag bg-flag" : "border-ink bg-white"}`}
+                      className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] leading-none font-bold ${r.done ? "border-flag bg-flag" : "border-edge bg-white"}`}
                       title={`Chapter ${r.n}`}
                     >
                       {bn(r.n)}

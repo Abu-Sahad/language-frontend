@@ -50,7 +50,7 @@ export function Phrasebook({ groups }: { groups: PhraseGroup[] }) {
               ))}
             </select>
           </label>
-          <ul className="hidden border-t-[1.5px] border-ink lg:block" aria-label="কোথায় বলবেন">
+          <ul className="hidden border-t-[1.5px] border-line lg:block" aria-label="কোথায় বলবেন">
             {groups.map((g) => (
               <li key={g.id} className="border-b-[1.5px] border-line">
                 <button

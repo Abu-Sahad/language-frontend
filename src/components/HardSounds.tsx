@@ -92,7 +92,7 @@ export function HardSoundsCard({ userId }: { userId?: string }) {
   const lessonOf = (slug: string) => levels.flatMap((l) => l.chapters.flatMap((c) => c.steps)).find((s) => s.kind === "sounds" && s.slug === slug)?.href;
 
   return (
-    <section className="rounded-2xl border-[1.5px] border-ink p-5 sm:p-6" aria-labelledby="hard-sounds">
+    <section className="rounded-2xl border-[1.5px] border-edge p-5 sm:p-6" aria-labelledby="hard-sounds">
       <h2 id="hard-sounds" className="text-xl">
         আপনার কঠিন ধ্বনি
       </h2>

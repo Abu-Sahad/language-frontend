@@ -45,10 +45,10 @@ export function ListeningBoard({ items }: { items: ListeningSummary[] }) {
   return (
     <div className="space-y-10">
       {mine ? (
-        <div className="grid overflow-hidden rounded-2xl border-[1.5px] border-ink md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid overflow-hidden rounded-2xl border-[1.5px] border-edge md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Ability ability={mine.ability} />
           {next && page ? (
-            <Link href={page.href} className="group flex flex-col justify-between gap-3 bg-soft p-5 transition max-md:border-t-[1.5px] max-md:border-ink md:border-l-[1.5px] md:border-ink">
+            <Link href={page.href} className="group flex flex-col justify-between gap-3 bg-soft p-5 transition max-md:border-t-[1.5px] max-md:border-line md:border-l-[1.5px] md:border-line">
               <span>
                 <span className="block font-bold text-deep">এবার এটা শুনুন</span>
                 <span className="mt-1 block text-xl leading-snug font-bold">{next.titleBn}</span>

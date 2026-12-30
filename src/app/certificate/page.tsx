@@ -37,11 +37,11 @@ function NotYet({ user }: { user: User }) {
       <h2 id="todo" className="text-xl">
         আপনার যা বাকি
       </h2>
-      <ol className="mt-3 max-w-2xl border-t-[1.5px] border-ink">
+      <ol className="mt-3 max-w-2xl border-t-[1.5px] border-line">
         {steps.map((s) => (
-          <li key={s.text} className="border-b-[1.5px] border-line last:border-ink">
+          <li key={s.text} className="border-b-[1.5px] border-line last:border-transparent">
             <Link href={s.href} className="flex items-center gap-3.5 py-3 text-lg hover:bg-soft">
-              <span className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] ${s.ok ? "border-flag bg-flag" : "border-ink bg-white"}`}>{s.ok ? <Icon name="check" /> : null}</span>
+              <span className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] ${s.ok ? "border-flag bg-flag" : "border-edge bg-white"}`}>{s.ok ? <Icon name="check" /> : null}</span>
               <span className="flex-1">{s.text}</span>
               <Icon name="arrow-right" />
             </Link>

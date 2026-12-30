@@ -58,7 +58,7 @@ export function Quiz({ test, questions: fresh, back }: { test: TestInfo; questio
     const missed = sitting.missed.map((i) => questions[i]).filter(Boolean);
     return (
       <div className="animate-rise space-y-6">
-        <div className="overflow-hidden rounded-2xl border-[1.5px] border-ink px-5 pt-3 pb-5">
+        <div className="overflow-hidden rounded-2xl border-[1.5px] border-edge px-5 pt-3 pb-5">
           <p className="ruled -mx-5 px-5 text-5xl font-bold">
             {bn(score)}/{bn(questions.length)}
           </p>
@@ -109,7 +109,7 @@ export function Quiz({ test, questions: fresh, back }: { test: TestInfo; questio
         </span>
         <span className="text-good">{bn(score)}টা ঠিক</span>
       </div>
-      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border-[1.5px] border-ink" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index}>
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full border-[1.5px] border-edge" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={index}>
         <div className="h-full bg-ink transition-[width]" style={{ width: `${(index / questions.length) * 100}%` }} />
       </div>
       <div key={index} className="mt-5 animate-slide">

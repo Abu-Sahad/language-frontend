@@ -44,7 +44,7 @@ export function GuestBanner() {
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
           placeholder="আপনার নাম"
-          className="w-36 rounded-lg border-[1.5px] border-ink bg-white px-2.5 py-1"
+          className="w-36 rounded-lg border-[1.5px] border-edge bg-white px-2.5 py-1"
         />
         <button type="submit" className="btn-primary px-3 py-1.5 text-sm" disabled={busy || !name.trim()}>
           {busy ? "…" : "সেভ করে রাখুন"}

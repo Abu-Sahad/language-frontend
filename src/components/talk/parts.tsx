@@ -13,7 +13,7 @@ export type TalkPhase = "idle" | "connecting" | "speaking" | "listening" | "thin
 /** The other person, by the first letter of the name. */
 export function Avatar({ name, className = "size-10 text-lg" }: { name: string; className?: string }) {
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full border-[1.5px] border-ink bg-flag leading-none font-extrabold ${className}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full border-[1.5px] border-edge bg-flag leading-none font-extrabold ${className}`}>
       {/^\P{M}\p{M}*/u.exec(name)?.[0]}
     </span>
   );
@@ -37,7 +37,7 @@ export function TalkFace({ name, phase, micOn, level }: { name: string; phase: T
     <span className="relative inline-grid">
       {mine ? <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-flag opacity-40" /> : null}
       <Avatar name={name} className="relative size-28 text-5xl" />
-      <span aria-hidden className={`absolute -right-2 bottom-0 grid h-10 min-w-10 place-items-center rounded-full border-[1.5px] border-ink px-2 ${mine ? "bg-ink text-white" : "bg-white"}`}>
+      <span aria-hidden className={`absolute -right-2 bottom-0 grid h-10 min-w-10 place-items-center rounded-full border-[1.5px] border-edge px-2 ${mine ? "bg-ink text-white" : "bg-white"}`}>
         {phase === "speaking" ? <Waves /> : phase === "listening" ? mine && level !== null ? <MicLevel level={level} /> : <Icon name={micOn ? "mic" : "keyboard"} /> : <Dots />}
       </span>
     </span>
@@ -47,7 +47,7 @@ export function TalkFace({ name, phase, micOn, level }: { name: string; phase: T
 /** A part that opens when asked for. */
 export function Fold({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <details className="group border-b-[1.5px] border-ink first:border-t-[1.5px]">
+    <details className="group border-b-[1.5px] border-line first:border-t-[1.5px]">
       <summary className="flex list-none items-center justify-between gap-3 py-3.5 font-bold">
         {title}
         <Icon name="down" className="transition group-open:rotate-180" />
@@ -71,7 +71,7 @@ export function Setting({ label, note, children }: { label: string; note?: React
 /** What was said and how to say it: struck through, then right, then why. */
 export function Fixes({ items }: { items: { said: string; better?: string | null; tips?: string[] }[] }) {
   return (
-    <ul className="mt-3 border-t-[1.5px] border-ink">
+    <ul className="mt-3 border-t-[1.5px] border-line">
       {items.map((x, i) => (
         <li key={i} className="border-b-[1.5px] border-line py-3">
           <p className="text-muted line-through decoration-bad decoration-2">{x.said}</p>
@@ -126,7 +126,7 @@ export function Marks({ items }: { items: { label: string; value: number }[] }) 
           <span>{label}</span>
           <span className="flex gap-1" role="img" aria-label={`${label}: ৫-এর মধ্যে ${value.toLocaleString("bn-BD")}`}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n} className={`h-3 flex-1 rounded-sm border-[1.5px] border-ink ${n <= value ? "bg-flag" : "bg-white"}`} />
+              <span key={n} className={`h-3 flex-1 rounded-sm border-[1.5px] border-edge ${n <= value ? "bg-flag" : "bg-white"}`} />
             ))}
           </span>
           <b className="text-right">{value.toLocaleString("bn-BD")}</b>

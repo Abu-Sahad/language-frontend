@@ -23,7 +23,7 @@ export function Ruled({ children, className = "" }: { children: ReactNode; class
 /** The head of a lesson page: where it is in the book, its English name on the lines, the Bangla under it. */
 export function LessonHead({ c, title, titleBn, aside, kicker }: { c: { n: number; titleBn: string }; title: string; titleBn: ReactNode; aside?: ReactNode; kicker: ReactNode }) {
   return (
-    <header className="border-b-[1.5px] border-ink">
+    <header className="border-b-[1.5px] border-line">
       <p className={`${GUTTER} flex flex-wrap items-center gap-x-2.5 gap-y-1 pt-5 font-bold sm:pt-7`}>
         <Link href={`/chapter/${c.n}`} className="flag hover:brightness-95">
           Chapter {c.n}
@@ -61,7 +61,7 @@ export function Spread({ left, right, long = false }: { left: ReactNode; right: 
       <div className={`${GUTTER} py-7 sm:py-9`}>
         <div className="mx-auto max-w-3xl">{left}</div>
       </div>
-      <aside id="practice" className="scroll-mt-28 border-t-[1.5px] border-ink bg-soft xl:border-t-0 xl:border-l-[1.5px]">
+      <aside id="practice" className="scroll-mt-28 border-t-[1.5px] border-line bg-soft xl:border-t-0 xl:border-l-[1.5px]">
         <div className={`px-4 py-7 sm:px-8 xl:px-7 ${long ? "" : "thin-scrollbar xl:sticky xl:top-[4.1rem] xl:max-h-[calc(100dvh-4.1rem)] xl:overflow-y-auto"}`}>
           <div className="mx-auto max-w-2xl">{right}</div>
         </div>
@@ -82,7 +82,7 @@ export function OnePage({ children }: { children: ReactNode }) {
 /** Under a spread: what comes after both pages, over the whole width. */
 export function Below({ children }: { children: ReactNode }) {
   return (
-    <div className={`${GUTTER} border-t-[1.5px] border-ink py-7 sm:py-9`}>
+    <div className={`${GUTTER} border-t-[1.5px] border-line py-7 sm:py-9`}>
       <div className="max-w-3xl xl:mx-[max(0px,calc((100%-25.5rem-48rem)/2))]">{children}</div>
     </div>
   );
@@ -117,8 +117,8 @@ export function LessonFoot({ c, i }: { c: ChapterDetail; i: number }) {
   const prev = pages[i - 1];
   const next = pages[i + 1] ?? (c.lastInLevel ? { href: `/levels/${c.level}`, label: `${c.levelCode} লেভেল-আপ টেস্ট` } : c.next ? { href: `/chapter/${c.next.n}`, label: `অধ্যায় ${bn(c.next.n)}: ${c.next.titleBn}` } : { href: "/levels", label: "সূচিপত্র" });
   return (
-    <nav aria-label="আগের আর পরের পাতা" className="grid grid-cols-2 border-t-[1.5px] border-ink">
-      <Link href={prev.href} className={`${GUTTER} group flex items-center gap-3 border-r-[1.5px] border-ink py-4 transition hover:bg-soft sm:py-5`}>
+    <nav aria-label="আগের আর পরের পাতা" className="grid grid-cols-2 border-t-[1.5px] border-line">
+      <Link href={prev.href} className={`${GUTTER} group flex items-center gap-3 border-r-[1.5px] border-line py-4 transition hover:bg-soft sm:py-5`}>
         <Icon name="arrow-left" className="size-6 transition group-hover:-translate-x-1" />
         <span className="min-w-0">
           <span className="block text-sm text-muted">আগেরটা</span>

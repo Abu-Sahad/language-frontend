@@ -150,7 +150,7 @@ function Story({ story, vocab }: { story: WordStory; vocab: Vocab }) {
   }
 
   return (
-    <article className="mt-8 border-t-[1.5px] border-ink pt-5">
+    <article className="mt-8 border-t-[1.5px] border-line pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-2xl">{story.title}</h3>
         <PlayButton

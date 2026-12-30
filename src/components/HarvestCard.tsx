@@ -60,7 +60,7 @@ export function HarvestCard({ lines, cacheKey }: { lines: HarvestLine[]; cacheKe
         এই কথা থেকে নতুন শব্দ
       </h2>
       <p>যেগুলো বাংলায় বলেছিলেন বা নতুন শিখলেন।{mine.added ? " কাল থেকে রিভিশনে আসবে।" : ""}</p>
-      <ul className="mt-3 grid gap-x-10 border-t-[1.5px] border-ink sm:grid-cols-2">
+      <ul className="mt-3 grid gap-x-10 border-t-[1.5px] border-line sm:grid-cols-2">
         {mine.words.map((w) => (
           <li key={w.en} className="border-b-[1.5px] border-line py-2.5">
             <p className="flex items-center justify-between gap-2 text-lg leading-snug font-bold">

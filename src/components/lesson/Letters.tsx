@@ -64,7 +64,7 @@ export function SpellName({ letters }: { letters: Letter[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
       <label className="block px-4 pt-3 font-bold" htmlFor="spell-name">
         ইংরেজি অক্ষরে নিজের নাম লিখুন
       </label>

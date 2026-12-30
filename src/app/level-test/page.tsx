@@ -142,7 +142,7 @@ function Intro({ model, past, onStart }: { model: LevelTestModel | null; past: P
       {past?.length ? (
         <section className="mt-10">
           <h2 className="text-xl">আগের ফল</h2>
-          <ul className="mt-2 max-w-md border-t-[1.5px] border-ink">
+          <ul className="mt-2 max-w-md border-t-[1.5px] border-line">
             {past.map((t) => (
               <li key={t.at} data-l={t.level} className="flex items-center gap-4 border-b-[1.5px] border-line py-2">
                 <span className="flag w-16 justify-center">{t.code}</span>
@@ -230,7 +230,7 @@ function ResultView({ result, signedIn, saved, past, onRestart }: { result: Leve
             <li key={c.id} data-l={c.id} className="flex items-center gap-3">
               <span className={`w-16 shrink-0 ${c.id === result.level ? "font-bold" : "text-muted"}`}>{c.code}</span>
               <span className="h-6 min-w-0 flex-1">
-                <span className={`grow-x block h-full rounded-md bg-flag ${c.id === result.level ? "border-[1.5px] border-ink" : ""}`} style={{ width: `${Math.max(1, c.chance)}%` }} />
+                <span className={`grow-x block h-full rounded-md bg-flag ${c.id === result.level ? "border-[1.5px] border-edge" : ""}`} style={{ width: `${Math.max(1, c.chance)}%` }} />
               </span>
               <span className={`w-12 shrink-0 text-right ${c.id === result.level ? "font-bold" : "text-muted"}`}>{bn(c.chance)}%</span>
             </li>

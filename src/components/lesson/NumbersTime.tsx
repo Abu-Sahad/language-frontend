@@ -29,7 +29,7 @@ export function NumberMaker() {
   const n = Number(text || "0");
   const words = inWords(n);
   return (
-    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
       <label className="block px-4 pt-3 font-bold" htmlFor="number-maker">
         যেকোনো একটা সংখ্যা লিখুন
       </label>
@@ -85,7 +85,7 @@ export function ClockTalk() {
     speak(sayTime(next.h, next.m).en, 0.8);
   };
   return (
-    <div className="grid items-center gap-x-6 gap-y-4 overflow-hidden rounded-xl border-[1.5px] border-ink bg-white p-4 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="grid items-center gap-x-6 gap-y-4 overflow-hidden rounded-xl border-[1.5px] border-edge bg-white p-4 sm:grid-cols-[auto_minmax(0,1fr)]">
       <svg viewBox="0 0 200 200" className="mx-auto size-44" role="img" aria-label={en}>
         <circle cx="100" cy="100" r="94" fill="#fff" stroke="var(--color-ink)" strokeWidth="3" />
         {/* To the right of 12 it is "past", to the left it is "to". */}

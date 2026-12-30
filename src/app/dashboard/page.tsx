@@ -53,7 +53,7 @@ function Board({ user }: { user: User }) {
 
   return (
     <>
-      <PageHeader path="/dashboard" title={`${user.name}-এর খাতা`} line={false}>
+      <PageHeader path="/dashboard" title={`${user.name}-এর খাতা`}>
         <div className="mt-4 max-w-md">
           <p className="flex justify-between gap-4 font-bold">
             XP স্তর {bn(s.level)}
@@ -78,7 +78,7 @@ function Board({ user }: { user: User }) {
         {error ? <p className="text-bad">{error}</p> : null}
         {data ? <Parts user={user} data={data} /> : error ? null : <div className="h-56 animate-pulse rounded-2xl bg-paper" aria-busy="true" />}
         <ReminderCard />
-        <div className="border-b-[1.5px] border-ink">
+        <div className="border-b-[1.5px] border-line">
           <Lessons user={user} />
           <Account user={user} />
         </div>
@@ -132,7 +132,7 @@ function Parts({ user, data }: { user: User; data: Dashboard }) {
             যে শব্দগুলো বেশি ভুল হয়
           </h2>
           {data.hardest.length ? (
-            <ul className="mt-3 border-t-[1.5px] border-ink">
+            <ul className="mt-3 border-t-[1.5px] border-line">
               {data.hardest.map((w) => (
                 <li key={w.en} className="flex items-center gap-3 border-b-[1.5px] border-line py-1.5">
                   <SpeakButton text={w.en} />
@@ -179,7 +179,7 @@ function Finished({ user, data }: { user: User; data: Dashboard }) {
       <h2 id="finished-h" className="text-xl">
         যা যা শেষ করেছেন
       </h2>
-      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-ink md:grid-cols-2">
+      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-line md:grid-cols-2">
         {rows.map((x) => (
           <li key={x.href} className="grid grid-cols-[8.5rem_1fr_4.5rem] items-center gap-3 border-b-[1.5px] border-line py-2.5">
             <Link href={x.href} className="font-bold hover:underline">
@@ -205,7 +205,7 @@ function Tests({ user }: { user: User }) {
         রিভিশন টেস্টে সেরা ফল
       </h2>
       <p className="mb-3 text-sm text-muted">দাগটা ৮০%, এর ওপরে মানে পাস</p>
-      <ul className="border-t-[1.5px] border-ink">
+      <ul className="border-t-[1.5px] border-line">
         {Object.entries(TEST_LESSONS).map(([id, lesson]) => {
           const t = user.tests[id];
           const pct = t ? Math.round((t.best / t.total) * 100) : 0;
@@ -281,7 +281,7 @@ const STATUS = { done: "শেষ", partial: "কিছুটা", not_started: 
 
 function Lessons({ user }: { user: User }) {
   return (
-    <details className="group border-t-[1.5px] border-ink">
+    <details className="group border-t-[1.5px] border-line">
       <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
         ৪৫টা বড় পাঠের হিসাব
         <Icon name="down" className="transition group-open:rotate-180" />
@@ -324,7 +324,7 @@ function Account({ user }: { user: User }) {
   const { signOut } = useLearner();
   const [copied, setCopied] = useState(false);
   return (
-    <details className="group border-t-[1.5px] border-ink">
+    <details className="group border-t-[1.5px] border-line">
       <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
         আপনার কোড ও প্রোফাইল
         <Icon name="down" className="transition group-open:rotate-180" />

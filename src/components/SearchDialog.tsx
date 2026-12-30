@@ -157,11 +157,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="সাইটে খুঁজুন"
-        className="flex max-h-[80vh] w-full max-w-xl animate-rise flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white"
+        className="flex max-h-[80vh] w-full max-w-xl animate-rise flex-col overflow-hidden rounded-2xl border-[1.5px] border-edge bg-white"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKey}
       >
-        <div className="flex items-center gap-2.5 border-b-[1.5px] border-ink px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b-[1.5px] border-line px-4 py-3">
           <Icon name="search" />
           <input
             ref={inputRef}

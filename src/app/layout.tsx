@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Andika, Anek_Bangla } from "next/font/google";
+import { Andika, Anek_Bangla, Atma } from "next/font/google";
 import { connection } from "next/server";
 import { ChapterRail, ChapterTabs } from "@/components/ChapterRail";
 import { CourseProvider } from "@/components/CourseProvider";
@@ -18,9 +18,11 @@ import { LEARNER_SCRIPT } from "@/lib/learnerScript";
 import { getOutline } from "@/lib/outline";
 import "./globals.css";
 
-// English in a typeface drawn for people learning to read; Bangla in one of the same width and weight.
+// English in a typeface drawn for people learning to read; Bangla in one of the same width and weight,
+// and its headings in one that looks painted by hand, like the signs on a street.
 const andika = Andika({ variable: "--font-andika", subsets: ["latin"], weight: ["400", "700"] });
 const anek = Anek_Bangla({ variable: "--font-anek", subsets: ["bengali"] });
+const atma = Atma({ variable: "--font-atma", subsets: ["bengali"], weight: "700" });
 
 export const metadata: Metadata = {
   title: {
@@ -39,7 +41,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Without the server the pages still open: they say themselves what is wrong.
   const levels = await getOutline().catch(() => []);
   return (
-    <html lang="bn" className={`${andika.variable} ${anek.variable} antialiased`} suppressHydrationWarning>
+    <html lang="bn" className={`${andika.variable} ${anek.variable} ${atma.variable} antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LEARNER_SCRIPT }} />

@@ -326,7 +326,7 @@ export function WordDrill({ kind, slug, words, title = "মনে করে ব�
       ) : (
         <div className="mt-3 flex h-3 gap-[3px]" aria-hidden>
           {words.map((w) => (
-            <span key={w.en} className={`min-w-0 flex-1 rounded-full border-[1.5px] ${known[w.en] === 2 ? "border-good bg-good" : known[w.en] === 1 ? "border-ink bg-flag" : "border-ink bg-white"}`} />
+            <span key={w.en} className={`min-w-0 flex-1 rounded-full border-[1.5px] ${known[w.en] === 2 ? "border-good bg-good" : known[w.en] === 1 ? "border-ink bg-flag" : "border-edge bg-white"}`} />
           ))}
         </div>
       )}

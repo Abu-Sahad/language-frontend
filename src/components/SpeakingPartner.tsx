@@ -595,7 +595,7 @@ export function SpeakingPartner() {
       </div>
 
       <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="rounded-2xl border-[1.5px] border-ink p-6 text-center lg:sticky lg:top-32 lg:order-last" aria-label="কল">
+        <section className="rounded-2xl border-[1.5px] border-edge p-6 text-center lg:sticky lg:top-32 lg:order-last" aria-label="কল">
           <Avatar name={partner.name} className="mx-auto size-24 text-5xl" />
           <h2 className="mt-3 text-2xl">{partner.name}</h2>
           <p className="leading-snug">{about}</p>
@@ -630,11 +630,11 @@ export function SpeakingPartner() {
             <h2 id="who" className="text-2xl">
               কার সাথে কথা বলবেন?
             </h2>
-            <ul className="mt-3 border-t-[1.5px] border-ink">
+            <ul className="mt-3 border-t-[1.5px] border-line">
               {info.partners.map((p) => {
                 const on = p.id === partner.id;
                 return (
-                  <li key={p.id} className="border-b-[1.5px] border-line last:border-ink">
+                  <li key={p.id} className="border-b-[1.5px] border-line last:border-transparent">
                     <button type="button" onClick={() => setSettings((s) => ({ ...s, partner: p.id }))} aria-pressed={on} className={`flex w-full items-center gap-4 px-3 py-3 text-left transition-colors ${on ? "bg-flag" : "hover:bg-soft"}`}>
                       <Avatar name={p.name} className={`size-12 text-xl ${on ? "!bg-white" : ""}`} />
                       <span className="min-w-0 flex-1 leading-snug">
@@ -668,7 +668,7 @@ export function SpeakingPartner() {
             {topic === "scenario" ? (
               <div className="mt-4">
                 <p>পার্টনার ওই চরিত্রে অভিনয় করবে। শেষে কাজটা কতটা পারলেন, তার নম্বর আর পরামর্শ পাবেন।</p>
-                <ul className="mt-3 grid gap-x-8 border-t-[1.5px] border-ink sm:grid-cols-2">
+                <ul className="mt-3 grid gap-x-8 border-t-[1.5px] border-line sm:grid-cols-2">
                   {info.scenarios.map((x) => {
                     const on = x.id === scenario?.id;
                     return (
@@ -891,8 +891,8 @@ function InCall(props: {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <section className="overflow-hidden rounded-2xl border-[1.5px] border-ink" aria-label="কল চলছে">
-        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-flag px-4 py-2 font-bold">
+      <section className="overflow-hidden rounded-2xl border-[1.5px] border-edge" aria-label="কল চলছে">
+        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line bg-flag px-4 py-2 font-bold">
           <span className="min-w-0 truncate">{props.scenario ? props.scenario.titleBn : `${partner.name}, ${topicName(info.theme) ?? "আড্ডা"}`}</span>
           <span className="shrink-0 tabular-nums">{formatTime(props.elapsed)}</span>
         </div>
@@ -913,7 +913,7 @@ function InCall(props: {
             {bn(turns)}/{bn(info.turns)} উত্তর
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-ink p-3">
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t-[1.5px] border-line p-3">
           {phase === "speaking" ? (
             <button type="button" className="btn-primary" onClick={props.onInterrupt}>
               <Icon name="mic" />
@@ -959,7 +959,7 @@ function InCall(props: {
           </button>
         </div>
         <form
-          className="flex gap-2 border-t-[1.5px] border-ink p-3"
+          className="flex gap-2 border-t-[1.5px] border-line p-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (props.typed.trim()) props.onSend(props.typed);
@@ -1133,7 +1133,7 @@ function Summary({
       {call.remembered.length > 0 ? (
         <section>
           <h2 className="text-xl">{partner.name} নতুন যা মনে রাখল</h2>
-          <ul className="mt-2 border-t-[1.5px] border-ink">
+          <ul className="mt-2 border-t-[1.5px] border-line">
             {call.remembered.map((f) => (
               <li key={f} className="border-b-[1.5px] border-line py-1.5">
                 {f}
@@ -1218,7 +1218,7 @@ function ScenarioResult({ call, scenario, onReport }: { call: Call; scenario: Sc
 
   return (
     <section className="animate-rise space-y-8" aria-label="মহড়ার ফল">
-      <div className="grid items-center gap-x-10 gap-y-6 border-y-[1.5px] border-ink py-6 sm:grid-cols-[auto_1fr]">
+      <div className="grid items-center gap-x-10 gap-y-6 border-y-[1.5px] border-line py-6 sm:grid-cols-[auto_1fr]">
         <div>
           <p className="text-7xl leading-none font-extrabold" aria-label={`১০০-তে ${bn(r.overall)}`}>
             <span className="hl hl-draw px-1">{bn(r.overall)}</span>

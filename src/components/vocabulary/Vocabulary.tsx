@@ -141,7 +141,7 @@ export function Vocabulary({ initialQuery, initialTab }: { initialQuery: string;
 
   return (
     <div>
-      <div role="tablist" aria-label="শব্দভান্ডারের অংশ" className="-mt-7 mb-8 flex gap-1 overflow-x-auto border-b-[1.5px] border-ink no-scrollbar">
+      <div role="tablist" aria-label="শব্দভান্ডারের অংশ" className="mb-8 flex gap-1 overflow-x-auto rounded-2xl bg-paper p-1.5 no-scrollbar">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -151,7 +151,7 @@ export function Vocabulary({ initialQuery, initialTab }: { initialQuery: string;
             aria-selected={tab === t.id}
             aria-controls="vocab-panel"
             onClick={() => go(t.id)}
-            className={`shrink-0 px-2.5 pt-3 pb-2.5 font-bold whitespace-nowrap transition-colors max-sm:flex-1 sm:px-5 sm:text-lg ${tab === t.id ? "bg-flag" : "text-muted hover:bg-soft hover:text-ink"}`}
+            className={`shrink-0 rounded-xl px-2.5 pt-1.5 pb-2 font-bold sm:flex-1 whitespace-nowrap transition-colors max-sm:flex-1 sm:px-5 sm:text-lg ${tab === t.id ? "bg-flag" : "text-muted hover:bg-white hover:text-ink"}`}
           >
             {t.label}
             {t.id === "review" && due > 0 ? <span className="ml-1.5 rounded bg-ink px-1.5 text-sm text-white">{bn(due)}</span> : null}

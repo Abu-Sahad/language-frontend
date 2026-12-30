@@ -169,7 +169,7 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
         {error ? <p className="mt-2 text-bad">{error}</p> : null}
 
         {isLesson ? (
-          <ol className="mt-5 grid border-y-[1.5px] border-ink sm:grid-cols-2 lg:grid-cols-4 lg:divide-x-[1.5px] lg:divide-line">
+          <ol className="mt-5 grid border-y-[1.5px] border-line sm:grid-cols-2 lg:grid-cols-4 lg:divide-x-[1.5px] lg:divide-line">
             {STEPS.map((s, i) => {
               const all = counts[i] >= task.words.length;
               const on = mode === s.mode;
@@ -182,7 +182,7 @@ function WordDayPage({ user, day, today }: { user: User; day: number; today: num
                     onClick={() => start(s.mode)}
                     className={`flex h-full w-full items-start gap-3 px-3 py-3 text-left transition-colors disabled:opacity-45 ${on ? "bg-soft" : "hover:bg-soft"}`}
                   >
-                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] font-bold ${all ? "border-flag bg-flag" : "border-ink bg-white"}`}>{all ? <Icon name="check" /> : bn(s.stage)}</span>
+                    <span className={`grid size-9 shrink-0 place-items-center rounded-lg border-[1.5px] font-bold ${all ? "border-flag bg-flag" : "border-edge bg-white"}`}>{all ? <Icon name="check" /> : bn(s.stage)}</span>
                     <span className="leading-snug">
                       <b className="block">{s.title}</b>
                       <span className="text-sm text-muted">{counts[i] && !all ? `${bn(task.words.length)}টার ${bn(counts[i])}টা হয়েছে` : s.sub}</span>
@@ -294,9 +294,9 @@ function Meet({ words, onSeen, onNext }: { words: DayWord[]; onSeen: (en: string
   return (
     <div>
       <p>প্রতিটা শব্দ শুনে জোরে বলুন, তারপর বাক্যটা পড়ুন।</p>
-      <ul className="mt-3 border-t-[1.5px] border-ink">
+      <ul className="mt-3 border-t-[1.5px] border-line">
         {words.map((w) => (
-          <li key={w.en} className="grid gap-x-6 border-b-[1.5px] border-line py-3 last:border-ink sm:grid-cols-[1fr_1.4fr]">
+          <li key={w.en} className="grid gap-x-6 border-b-[1.5px] border-line py-3 last:border-transparent sm:grid-cols-[1fr_1.4fr]">
             <p className="flex items-start justify-between gap-2">
               <span className="leading-snug">
                 <b className="text-xl">{w.en}</b>
@@ -334,7 +334,7 @@ function UseInSentence({ day, words, onUsed, onXp }: { day: number; words: DayWo
             type="button"
             aria-pressed={w.en === en}
             onClick={() => setEn(w.en)}
-            className={`flex items-center gap-1 rounded-lg border-[1.5px] px-2.5 pb-0.5 font-bold ${w.en === en ? "border-ink bg-ink text-white" : w.stage >= 4 ? "border-flag bg-flag" : "border-ink bg-white hover:bg-soft"}`}
+            className={`flex items-center gap-1 rounded-lg border-[1.5px] px-2.5 pb-0.5 font-bold ${w.en === en ? "border-ink bg-ink text-white" : w.stage >= 4 ? "border-flag bg-flag" : "border-edge bg-white hover:bg-soft"}`}
           >
             {w.stage >= 4 ? <Icon name="check" className="size-4" /> : null}
             {w.en}
@@ -379,7 +379,7 @@ function Words({ task }: { task: WordDayTask }) {
       <h2 id="words-h" className="text-xl">
         {lesson ? "এই পাঠের শব্দ" : "ঝালাইয়ের শব্দ, দুর্বলগুলো আগে"}
       </h2>
-      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-ink md:grid-cols-2">
+      <ul className="mt-3 grid gap-x-12 border-t-[1.5px] border-line md:grid-cols-2">
         {shown.map((w) => {
           const good = lesson ? w.stage >= 3 : w.checked;
           return (
@@ -400,7 +400,7 @@ function Words({ task }: { task: WordDayTask }) {
 function LessonMap({ user, overview, day, today }: { user: User; overview: WordDaysOverview; day: number; today: number | null }) {
   const counts = user.stats.wordDays ?? {};
   return (
-    <details className="group border-y-[1.5px] border-ink">
+    <details className="group border-y-[1.5px] border-line">
       <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
         অন্য পাঠের শব্দ
         <Icon name="down" className="transition group-open:rotate-180" />

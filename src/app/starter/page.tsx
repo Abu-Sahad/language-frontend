@@ -112,7 +112,7 @@ export default async function StarterPage() {
         </Part>
 
         <Part id="questions" title="প্রশ্ন শুরু হয় যেসব শব্দে">
-          <ul className="grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+          <ul className="grid gap-x-10 border-t-[1.5px] border-line md:grid-cols-2">
             {s.questionWords.map((q) => (
               <li key={q.word} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-start gap-3 border-b-[1.5px] border-line py-2.5">
                 <span>
@@ -130,7 +130,7 @@ export default async function StarterPage() {
         </Part>
 
         <Part id="formulas" title="আটটা ছাঁচ, যা দিয়ে বেশির ভাগ কথা চলে">
-          <ul className="border-t-[1.5px] border-ink">
+          <ul className="border-t-[1.5px] border-line">
             {s.formulas.map((f) => (
               <li key={f.id} className="grid items-start gap-x-8 border-b-[1.5px] border-line py-3 md:grid-cols-2">
                 <p className="font-bold text-deep">{f.formula}</p>

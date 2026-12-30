@@ -76,7 +76,7 @@ export function TenseDrill({ day, drill }: { day: number; drill: Drill }) {
               role="tab"
               aria-selected={part === p.id}
               onClick={() => setPart(p.id)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg border-[1.5px] border-ink px-3 pt-1 pb-1.5 text-sm font-bold transition-colors ${part === p.id ? "bg-ink text-white" : "bg-white hover:bg-soft"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg border-[1.5px] border-edge px-3 pt-1 pb-1.5 text-sm font-bold transition-colors ${part === p.id ? "bg-ink text-white" : "bg-white hover:bg-soft"}`}
             >
               {p.label}
               {saved[p.id] !== undefined ? <Icon name="check" className="size-4" /> : null}
@@ -131,7 +131,7 @@ function TenseMap({ known, upcoming, focus }: { known: TenseInfo[]; upcoming: Te
       </summary>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {known.map((t) => (
-          <li key={t.id} title={`${t.formula}: ${t.useBn}`} className={`rounded-lg border-[1.5px] border-ink px-2.5 pb-0.5 text-sm font-bold ${focus.includes(t.id) ? "bg-flag" : "bg-white"}`}>
+          <li key={t.id} title={`${t.formula}: ${t.useBn}`} className={`rounded-lg border-[1.5px] border-edge px-2.5 pb-0.5 text-sm font-bold ${focus.includes(t.id) ? "bg-flag" : "bg-white"}`}>
             {t.name}
           </li>
         ))}

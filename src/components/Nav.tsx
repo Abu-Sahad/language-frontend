@@ -53,8 +53,8 @@ function ChapterDrawer({ onClose }: { onClose: () => void }) {
   return createPortal(
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="সব অধ্যায়">
       <button type="button" aria-label="বন্ধ করুন" className="absolute inset-0 animate-fade bg-ink/45" onClick={onClose} />
-      <div className="drawer absolute inset-y-0 left-0 flex w-[min(21rem,88vw)] flex-col border-r-[1.5px] border-ink bg-paper">
-        <div className="flex items-center justify-between border-b-[1.5px] border-ink bg-white px-4 py-3">
+      <div className="drawer absolute inset-y-0 left-0 flex w-[min(21rem,88vw)] flex-col border-r-[1.5px] border-line bg-paper">
+        <div className="flex items-center justify-between border-b-[1.5px] border-line bg-white px-4 py-3">
           <Logo />
           <span className="flex items-center gap-1">
             <TextSizeButton />
@@ -81,7 +81,7 @@ export function Nav() {
   const due = user?.stats.wordsDue ?? 0;
 
   return (
-    <header className="sticky top-0 z-30 border-b-[1.5px] border-ink bg-white print:hidden">
+    <header className="sticky top-0 z-30 border-b-[1.5px] border-line bg-white print:hidden">
       <div className="flex h-16 items-center gap-2 px-3 sm:px-5">
         <button
           type="button"

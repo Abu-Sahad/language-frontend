@@ -118,7 +118,7 @@ function Journal({ user }: { user: User }) {
         {!entries ? (
           error ? null : <div className="mt-3 h-24 animate-pulse rounded-2xl bg-paper" />
         ) : entries.length ? (
-          <ul className="mt-3 border-t-[1.5px] border-ink">
+          <ul className="mt-3 border-t-[1.5px] border-line">
             {entries.map((e) => (
               <Entry
                 key={e.id}
@@ -143,7 +143,7 @@ function Entry({ e, onDelete }: { e: JournalEntry; onDelete: () => Promise<void>
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
   return (
-    <li className="grid gap-x-8 gap-y-1 border-b-[1.5px] border-line py-4 last:border-ink sm:grid-cols-[9rem_minmax(0,1fr)]">
+    <li className="grid gap-x-8 gap-y-1 border-b-[1.5px] border-line py-4 last:border-transparent sm:grid-cols-[9rem_minmax(0,1fr)]">
       <p className="text-sm text-muted">
         <b className="block text-base text-ink">{new Date(e.createdAt).toLocaleDateString("bn-BD", { day: "numeric", month: "long" })}</b>
         {bn(e.words)} শব্দ

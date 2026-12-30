@@ -75,7 +75,7 @@ export function Flashcards({ words, title = "কার্ড", examples = {}, on
     </>
   ) : null;
   const bangla = card ? <span className={`px-5 leading-snug font-bold ${card.bn.length > 24 ? "text-2xl" : "text-3xl"}`}>{card.bn}</span> : null;
-  const side = "flip-side flex flex-col items-center justify-center rounded-2xl border-[1.5px] border-ink text-center";
+  const side = "flip-side flex flex-col items-center justify-center rounded-2xl border-[1.5px] border-edge text-center";
 
   return (
     <section>
@@ -87,7 +87,7 @@ export function Flashcards({ words, title = "কার্ড", examples = {}, on
           </span>
         ) : null}
       </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-ink bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={known} aria-label="কতগুলো পেরেছেন">
+      <div className="mt-2 h-2 overflow-hidden rounded-full border-[1.5px] border-edge bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={words.length} aria-valuenow={known} aria-label="কতগুলো পেরেছেন">
         <div className="h-full bg-ink transition-[width] duration-300" style={{ width: `${(known / words.length) * 100}%` }} />
       </div>
 

@@ -12,7 +12,7 @@ export function Switch({ on, onChange, children }: { on: boolean; onChange: (on:
       <input type="checkbox" role="switch" checked={on} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span
         aria-hidden
-        className="relative h-6 w-11 shrink-0 rounded-full border-[1.5px] border-ink bg-white outline-offset-2 outline-brand transition-colors peer-checked:bg-ink peer-focus-visible:outline-[2.5px] after:absolute after:top-[3px] after:left-[3px] after:size-[15px] after:rounded-full after:bg-ink after:transition-transform peer-checked:after:translate-x-5 peer-checked:after:bg-white"
+        className="relative h-6 w-11 shrink-0 rounded-full border-[1.5px] border-edge bg-white outline-offset-2 outline-brand transition-colors peer-checked:bg-ink peer-focus-visible:outline-[2.5px] after:absolute after:top-[3px] after:left-[3px] after:size-[15px] after:rounded-full after:bg-ink after:transition-transform peer-checked:after:translate-x-5 peer-checked:after:bg-white"
       />
       {children}
     </label>
@@ -22,7 +22,7 @@ export function Switch({ on, onChange, children }: { on: boolean; onChange: (on:
 /** One of a few. */
 export function Choices<T extends string | number>({ value, options, onChange, label }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (id: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl border-[1.5px] border-ink bg-white no-scrollbar">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-xl border-[1.5px] border-edge bg-white no-scrollbar">
       {options.map((o) => (
         <button
           key={o.id}
@@ -30,7 +30,7 @@ export function Choices<T extends string | number>({ value, options, onChange, l
           role="radio"
           aria-checked={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`border-ink px-3.5 pt-1 pb-1.5 text-sm font-bold whitespace-nowrap transition-colors not-first:border-l-[1.5px] ${o.id === value ? "bg-ink text-white" : "hover:bg-soft"}`}
+          className={`border-line px-3.5 pt-1 pb-1.5 text-sm font-bold whitespace-nowrap transition-colors not-first:border-l-[1.5px] ${o.id === value ? "bg-ink text-white" : "hover:bg-soft"}`}
         >
           {o.label}
         </button>

@@ -37,11 +37,11 @@ export function MorePractice({ plan }: { plan: TodayMLPlan | null }) {
         হাতে আরও সময় থাকলে
       </h2>
       <p className="mt-1 text-muted">আপনার আগের উত্তর দেখে বাছা: এগুলোয় একটু সময় দিলেই সবচেয়ে বেশি লাভ।</p>
-      <ul className="mt-3 border-t-[1.5px] border-ink">
+      <ul className="mt-3 border-t-[1.5px] border-line">
         {tasks.map((t) => {
           const { now, goal } = t.progress;
           return (
-            <li key={t.id} className="border-b-[1.5px] border-line last:border-ink">
+            <li key={t.id} className="border-b-[1.5px] border-line last:border-transparent">
               <Link href={t.href} className="flex items-start gap-3.5 py-3 hover:bg-soft sm:-mx-3 sm:rounded-lg sm:px-3">
                 <Icon name={t.done ? "check" : EXTRA[t.id]} className={`mt-0.5 size-6 ${t.done ? "text-good" : "text-deep"}`} />
                 <span className="min-w-0 flex-1">

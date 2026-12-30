@@ -34,7 +34,7 @@ export function LessonRange({ value, onChange }: { value: number; onChange: (n: 
   return (
     <label className="inline-flex items-center gap-2 font-bold">
       পাঠ ১ থেকে
-      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="rounded-lg border-[1.5px] border-ink bg-white px-2 py-1">
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))} className="rounded-lg border-[1.5px] border-edge bg-white px-2 py-1">
         {Array.from({ length: 45 }, (_, i) => i + 1).map((d) => (
           <option key={d} value={d}>
             {bn(d)}

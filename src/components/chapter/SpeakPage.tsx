@@ -67,9 +67,9 @@ export function SpeakPage({ c }: { c: ChapterDetail }) {
         <section>
           <h2 className="text-xl sm:text-2xl">কারও সাথে বলতে চাইলে</h2>
           <p className="mt-1">AI, তবে কথা বলবে মানুষের মতোই। ভুল হলে হাসবে না, ঠিক করে দেবে।</p>
-          <ul className="mt-3 border-t-[1.5px] border-ink">
+          <ul className="mt-3 border-t-[1.5px] border-line">
             {live.map((l) => (
-              <li key={l.href} className="border-b-[1.5px] border-ink">
+              <li key={l.href} className="border-b-[1.5px] border-line">
                 <Link href={l.href} className="group flex items-start gap-3 py-3.5">
                   <Icon name={l.icon} className="mt-0.5 size-7" />
                   <span className="min-w-0 flex-1">

@@ -43,7 +43,7 @@ export function SoundLesson({ s }: { s: Lesson }) {
             <ol className="space-y-3">
               {s.howBn.map((h, i) => (
                 <li key={h} className="flex gap-3 text-lg leading-relaxed">
-                  <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-ink text-sm font-bold">
+                  <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-edge text-sm font-bold">
                     {i + 1}
                   </span>
                   <span>{h}</span>

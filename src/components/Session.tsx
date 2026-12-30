@@ -82,7 +82,7 @@ export function SessionPage() {
         </div>
       </header>
 
-      <ol className="mt-6 border-t-[1.5px] border-ink">
+      <ol className="mt-6 border-t-[1.5px] border-line">
         {steps.map((s, i) => (
           <StepRow key={s.id} s={s} n={i + 1} now={current?.id === s.id} onGo={() => !session && start()} />
         ))}

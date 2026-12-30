@@ -88,9 +88,9 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
       {sentences.length > 1 ? (
-        <div className="flex border-b-[1.5px] border-ink" role="tablist" aria-label="বাক্য">
+        <div className="flex border-b-[1.5px] border-line" role="tablist" aria-label="বাক্য">
           {sentences.map((s, i) => (
             <button
               key={s.en}
@@ -98,7 +98,7 @@ export function SpeechCheck({ sentences }: { sentences: Example[] }) {
               role="tab"
               aria-selected={i === index}
               onClick={() => choose(i)}
-              className={`min-w-10 flex-1 border-ink pt-1 pb-1.5 text-sm font-bold transition-colors not-first:border-l-[1.5px] sm:flex-none sm:px-4 ${i === index ? "bg-ink text-white" : "hover:bg-soft"}`}
+              className={`min-w-10 flex-1 border-line pt-1 pb-1.5 text-sm font-bold transition-colors not-first:border-l-[1.5px] sm:flex-none sm:px-4 ${i === index ? "bg-ink text-white" : "hover:bg-soft"}`}
             >
               {bn(i + 1)}
             </button>

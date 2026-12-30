@@ -18,7 +18,7 @@ export function GrammarScene({ slug }: { slug: string }) {
   const key = `${i}-${run}`;
 
   return (
-    <section className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white" aria-label="ছবিতে বুঝুন">
+    <section className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white" aria-label="ছবিতে বুঝুন">
       <div className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-1.5">
         <p className="font-bold">ছবিতে দেখুন</p>
         <button type="button" onClick={() => setRun(run + 1)} className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold hover:bg-soft">
@@ -155,7 +155,7 @@ function Moving({ scene }: { scene: MoveScene }) {
       <p className="bn text-sm font-semibold text-muted">{after ? scene.toBn : scene.fromBn}</p>
       <div ref={row} className="mt-3 flex min-h-28 flex-wrap items-center justify-center gap-2" aria-live="polite">
         {tiles.map((x) => (
-          <span key={x.id} data-id={x.id} className={`rounded-lg border-[1.5px] border-ink px-3.5 pt-1.5 pb-2 text-lg font-bold ${x.tone ? TILE[x.tone] : "bg-white"}`}>
+          <span key={x.id} data-id={x.id} className={`rounded-lg border-[1.5px] border-edge px-3.5 pt-1.5 pb-2 text-lg font-bold ${x.tone ? TILE[x.tone] : "bg-white"}`}>
             {x.text}
           </span>
         ))}

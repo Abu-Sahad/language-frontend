@@ -36,7 +36,7 @@ export default async function BooksPage() {
           শুরুর তিনটা বই
         </h2>
         <p className="mt-1 text-muted">বইয়ের নামে চাপ দিলে সব Unit খুলবে। শেষ করা পাঠে টিক পড়বে।</p>
-        <div className="mt-4 border-b-[1.5px] border-ink">
+        <div className="mt-4 border-b-[1.5px] border-line">
           {starters.map((b) => (
             <StarterBookUnits key={b.id} book={b} />
           ))}
@@ -47,7 +47,7 @@ export default async function BooksPage() {
         <h2 id="how" className="text-2xl">
           বই আর সাইট একসাথে চালাবেন যেভাবে
         </h2>
-        <dl className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink sm:grid-cols-2">
+        <dl className="mt-4 grid gap-x-10 border-t-[1.5px] border-line sm:grid-cols-2">
           {HOW.map(([title, body]) => (
             <div key={title} className="border-b-[1.5px] border-line py-3.5">
               <dt className="text-lg leading-snug font-bold">{title}</dt>
@@ -85,7 +85,7 @@ export default async function BooksPage() {
 
 function BookList({ books }: { books: Reference[] }) {
   return (
-    <ul className="mt-4 grid gap-x-10 border-t-[1.5px] border-ink sm:grid-cols-2">
+    <ul className="mt-4 grid gap-x-10 border-t-[1.5px] border-line sm:grid-cols-2">
       {books.map((r) => (
         <li key={r.id} className="border-b-[1.5px] border-line py-3">
           <p className="leading-snug font-bold">{r.title}</p>

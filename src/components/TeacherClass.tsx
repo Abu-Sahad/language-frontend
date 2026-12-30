@@ -630,7 +630,7 @@ export function TeacherClass() {
       </div>
 
       <div className="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section id="class" className="rounded-2xl border-[1.5px] border-ink p-6 text-center lg:sticky lg:top-32 lg:order-last" aria-label="ক্লাস">
+        <section id="class" className="rounded-2xl border-[1.5px] border-edge p-6 text-center lg:sticky lg:top-32 lg:order-last" aria-label="ক্লাস">
           <Avatar name={info.teacher.name} className="mx-auto size-24 text-5xl" />
           <p className="mt-3 text-sm text-muted">
             {check ? "৫ মিনিট" : `${picked ? "আপনার বাছাই" : user?.path.class?.id === lessonInfo.id ? "আজকের ক্লাস" : "ক্লাস"}${"chapter" in lessonInfo ? `, অধ্যায় ${bn(lessonInfo.chapter)}` : ""}`}
@@ -828,11 +828,11 @@ function LessonPicker({
           </option>
         ))}
       </select>
-      <ul className="mt-4 border-t-[1.5px] border-ink">
+      <ul className="mt-4 border-t-[1.5px] border-line">
         {list.map((l) => {
           const on = l.id === current;
           return (
-            <li key={l.id} className="border-b-[1.5px] border-line last:border-ink">
+            <li key={l.id} className="border-b-[1.5px] border-line last:border-transparent">
               <button
                 type="button"
                 onClick={() => {
@@ -937,8 +937,8 @@ function InClass(props: {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <section className="overflow-hidden rounded-2xl border-[1.5px] border-ink" aria-label="ক্লাস চলছে">
-        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-ink bg-flag px-4 py-2 font-bold">
+      <section className="overflow-hidden rounded-2xl border-[1.5px] border-edge" aria-label="ক্লাস চলছে">
+        <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-line bg-flag px-4 py-2 font-bold">
           <span className="min-w-0 truncate">{cls.title}</span>
           <span className="flex shrink-0 gap-3">
             {isCheck(cls) ? `${bn(answers)}টা উত্তর` : answers ? `${bn(correct)}/${bn(answers)} ঠিক` : null}
@@ -946,7 +946,7 @@ function InClass(props: {
           </span>
         </div>
         {isCheck(cls) ? (
-          <div className="space-y-3 border-b-[1.5px] border-ink p-4">
+          <div className="space-y-3 border-b-[1.5px] border-line p-4">
             <div className="flex items-center gap-3 text-sm">
               <Bar value={answers / info.check.questions} label="কয়টা প্রশ্ন হলো" fill="bg-flag" className="h-3 flex-1" />
               প্রশ্ন {bn(Math.min(info.check.questions, answers + 1))}/{bn(info.check.questions)}
@@ -955,9 +955,9 @@ function InClass(props: {
           </div>
         ) : (
           <>
-            <ol className="flex border-b-[1.5px] border-ink text-center text-sm font-bold" aria-label="ক্লাসের ধাপ">
+            <ol className="flex border-b-[1.5px] border-line text-center text-sm font-bold" aria-label="ক্লাসের ধাপ">
               {STAGE_ORDER.map((s, i) => (
-                <li key={s} aria-current={i === stageAt ? "step" : undefined} className={`flex-1 border-ink pt-1 pb-1.5 not-first:border-l-[1.5px] ${i < stageAt ? "bg-soft" : i === stageAt ? "bg-flag" : "text-muted"}`}>
+                <li key={s} aria-current={i === stageAt ? "step" : undefined} className={`flex-1 border-line pt-1 pb-1.5 not-first:border-l-[1.5px] ${i < stageAt ? "bg-soft" : i === stageAt ? "bg-flag" : "text-muted"}`}>
                   {STAGE_BN[s]}
                 </li>
               ))}
@@ -1004,7 +1004,7 @@ function InClass(props: {
         ) : null}
 
         {task && task.kind !== "none" && phase !== "connecting" ? (
-          <div className="border-t-[1.5px] border-ink bg-soft px-4 pt-3 pb-4">
+          <div className="border-t-[1.5px] border-line bg-soft px-4 pt-3 pb-4">
             <p className="flag">{TASK_BN[task.kind]}</p>
             <p className="mt-1.5 text-xl leading-snug font-bold">{task.promptBn}</p>
             {task.expected && task.kind !== "repeat" ? (
@@ -1024,10 +1024,10 @@ function InClass(props: {
             ) : null}
           </div>
         ) : task?.kind === "none" && phase === "listening" && !lastBot?.done ? (
-          <p className="border-t-[1.5px] border-ink bg-soft px-4 py-3">“OK” বা “yes” বললেই ম্যাডাম এগিয়ে যাবেন।</p>
+          <p className="border-t-[1.5px] border-line bg-soft px-4 py-3">“OK” বা “yes” বললেই ম্যাডাম এগিয়ে যাবেন।</p>
         ) : null}
 
-        <div className="border-t-[1.5px] border-ink p-4 text-center">
+        <div className="border-t-[1.5px] border-line p-4 text-center">
           <p className="flex items-center justify-center gap-2.5 text-xl font-bold" aria-live="polite">
             {phase === "speaking" ? <Waves /> : phase === "listening" && canHear && !props.transcribing ? props.aiEar ? <MicLevel level={props.micLevel} /> : <Icon name="mic" className="animate-pulse" /> : null}
             {status[phase]}
@@ -1103,7 +1103,7 @@ function InClass(props: {
           {!props.hasBanglaVoice && phase === "speaking" ? <p className="mt-2 text-sm text-muted">বাংলাটা ওপরে পড়ে নিন, ইংরেজিটা শোনানো হচ্ছে।</p> : null}
         </div>
         <form
-          className="flex gap-2 border-t-[1.5px] border-ink p-3"
+          className="flex gap-2 border-t-[1.5px] border-line p-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (props.typed.trim()) props.onSend(props.typed);
@@ -1223,7 +1223,7 @@ function Summary({ cls, info, chapter, onAgain, onNext }: { cls: Class; info: Te
       {cls.notes.length ? (
         <section>
           <h2 className="text-xl">ম্যাডাম যা খেয়াল করলেন</h2>
-          <ul className="mt-2 border-t-[1.5px] border-ink">
+          <ul className="mt-2 border-t-[1.5px] border-line">
             {cls.notes.map((n) => (
               <li key={n} className="border-b-[1.5px] border-line py-1.5">
                 {n}
@@ -1236,9 +1236,9 @@ function Summary({ cls, info, chapter, onAgain, onNext }: { cls: Class; info: Te
 
       <section>
         <h2 className="text-xl">এরপর</h2>
-        <ul className="mt-2 border-t-[1.5px] border-ink">
+        <ul className="mt-2 border-t-[1.5px] border-line">
           {more.map((m) => (
-            <li key={m.href} className="border-b-[1.5px] border-line last:border-ink">
+            <li key={m.href} className="border-b-[1.5px] border-line last:border-transparent">
               <Link href={m.href} className="group flex items-center gap-3 px-1 py-3 transition-colors hover:bg-soft">
                 <Icon name={m.icon} className="size-6 text-deep" />
                 <span className="min-w-0 flex-1 leading-snug">
@@ -1327,7 +1327,7 @@ function CheckReport({ cls, onAgain, onRetry }: { cls: Class; onAgain: () => voi
         <ol className="mt-5 flex max-w-lg gap-1.5" aria-label="লেভেলের সিঁড়ি">
           {LADDER.map((l, i) => (
             <li key={l} aria-current={i === at ? "step" : undefined} className="flex-1 text-center text-sm">
-              <span className={`block h-3 rounded-sm border-[1.5px] border-ink ${i <= at ? "bg-flag" : "bg-white"}`} />
+              <span className={`block h-3 rounded-sm border-[1.5px] border-edge ${i <= at ? "bg-flag" : "bg-white"}`} />
               <span className={i === at ? "font-bold" : "text-muted"}>{l}</span>
             </li>
           ))}

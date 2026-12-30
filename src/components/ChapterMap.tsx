@@ -4,9 +4,10 @@ import Link from "next/link";
 import { bnNum as bn } from "@/lib/bn";
 import { chapterPassed, chapterProgress } from "@/lib/levelProgress";
 import { useLevels } from "./CourseProvider";
+import { Flower } from "./Flower";
 import { useLearner } from "./LearnerProvider";
 
-/** The whole course at a glance: every chapter as a small numbered flag, level by level. */
+/** The whole course at a glance: every chapter by its number, level by level; a passed one is a flower. */
 export function ChapterMap() {
   const { user } = useLearner();
   const levels = useLevels();
@@ -19,14 +20,17 @@ export function ChapterMap() {
           কোর্সের কোথায় আছেন
         </h2>
         <p className="flex flex-wrap gap-x-4 text-sm">
-          <Key cls="border-flag bg-flag">টেস্ট পাস</Key>
+          <span className="flex items-center gap-1.5">
+            <Flower className="size-5" />
+            টেস্ট পাস
+          </span>
           <Key cls="border-ink bg-ink">এখন এখানে</Key>
           <Key cls="border-flag bg-white">কিছু পাঠ শেষ</Key>
         </p>
       </div>
-      <ol className="mt-3 border-t-[1.5px] border-ink">
+      <ol className="mt-3 border-t-[1.5px] border-line">
         {levels.map((l) => (
-          <li key={l.id} data-l={l.id} className="flex items-start gap-4 border-b-[1.5px] border-line py-2.5 last:border-ink">
+          <li key={l.id} data-l={l.id} className="flex items-start gap-4 border-b-[1.5px] border-line py-2.5 last:border-transparent">
             <Link href={`/levels#level-${l.id}`} className="w-16 shrink-0 pt-1 font-bold hover:underline">
               {l.code}
             </Link>
@@ -43,11 +47,11 @@ export function ChapterMap() {
                       title={`${c.titleBn}${state ? ` (${state})` : ""}`}
                       aria-label={`অধ্যায় ${bn(c.n)}: ${c.titleBn}${state ? `, ${state}` : ""}`}
                       aria-current={here ? "step" : undefined}
-                      className={`grid size-9 place-items-center rounded-lg border-[1.5px] font-bold transition hover:-translate-y-0.5 ${
-                        here ? "border-ink bg-ink text-white" : passed ? "border-flag bg-flag" : begun ? "border-flag bg-white" : "border-line bg-white text-muted"
+                      className={`grid size-10 place-items-center rounded-xl font-bold transition hover:-translate-y-0.5 ${
+                        here ? "border-[1.5px] border-ink bg-ink text-white" : passed ? "" : begun ? "border-[1.5px] border-flag bg-white" : "border-[1.5px] border-line bg-white text-muted"
                       }`}
                     >
-                      {bn(c.n)}
+                      {passed && !here ? <Flower className={`size-10 ${c.n > 9 ? "text-xs" : "text-sm"}`}>{bn(c.n)}</Flower> : bn(c.n)}
                     </Link>
                   </li>
                 );

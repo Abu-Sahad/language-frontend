@@ -58,7 +58,7 @@ function SkillMap({ userId }: { userId: string }) {
           </p>
         </div>
         {recommend.length ? (
-          <ol className="mt-4 grid gap-px border-y-[1.5px] border-ink md:grid-cols-3 md:divide-x-[1.5px] md:divide-line">
+          <ol className="mt-4 grid gap-px border-y-[1.5px] border-line md:grid-cols-3 md:divide-x-[1.5px] md:divide-line">
             {recommend.map((r) => (
               <li key={r.slug} className="flex flex-col py-4 max-md:border-b-[1.5px] max-md:border-line max-md:last:border-0 md:px-5 md:first:pl-0 md:last:pr-0">
                 <p className="text-sm font-bold text-deep">{KIND_BN[r.kind]}</p>
@@ -100,7 +100,7 @@ function SkillMap({ userId }: { userId: string }) {
           if (!list.length) return null;
           const avg = Math.round(list.reduce((a, s) => a + s.mastery, 0) / list.length);
           return (
-            <details key={level} data-l={level} className="group border-t-[1.5px] border-ink last:border-b-[1.5px]" open={level === data.level}>
+            <details key={level} data-l={level} className="group border-t-[1.5px] border-line last:border-b-[1.5px]" open={level === data.level}>
               <summary className="flex list-none items-center gap-3 py-3.5">
                 <span className="rounded-lg bg-flag px-2.5 pt-0.5 pb-1 text-xl leading-tight font-bold">{name}</span>
                 <span className="flex-1 font-bold">{bn(list.length)}টা নিয়ম</span>

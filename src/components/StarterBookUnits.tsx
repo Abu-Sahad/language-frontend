@@ -17,7 +17,7 @@ export function StarterBookUnits({ book }: { book: StarterBook }) {
   const done = lessons.filter((l) => isStepDone(user, l)).length;
 
   return (
-    <details className="group border-t-[1.5px] border-ink">
+    <details className="group border-t-[1.5px] border-line">
       <summary className="flex list-none items-start justify-between gap-4 py-4">
         <span className="min-w-0">
           <span className="block text-xl leading-snug font-bold">{book.title}</span>

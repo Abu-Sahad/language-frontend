@@ -46,9 +46,9 @@ export function WordSheet({ word, vocab, onClose }: { word: VocabWord; vocab: Vo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       aria-label={word.en}
-      className="m-auto max-h-[88vh] w-[min(40rem,94vw)] animate-rise overflow-y-auto rounded-2xl border-[1.5px] border-ink p-0 backdrop:bg-ink/50"
+      className="m-auto max-h-[88vh] w-[min(40rem,94vw)] animate-rise overflow-y-auto rounded-2xl border-[1.5px] border-edge p-0 backdrop:bg-ink/50"
     >
-      <div className="border-b-[1.5px] border-ink bg-flag px-6 pt-4 pb-5">
+      <div className="border-b-[1.5px] border-line bg-flag px-6 pt-4 pb-5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm font-bold">
             {[vocab.list.levels[word.level].code, word.pos ? POS_BN[word.pos] : null, topic?.titleBn].filter(Boolean).join(", ")}
@@ -114,7 +114,7 @@ function Note({ note }: { note: WordNote }) {
     list.length ? (
       <div>
         <h3 className="font-bold">{title}</h3>
-        <ul className="mt-1 border-t-[1.5px] border-ink">
+        <ul className="mt-1 border-t-[1.5px] border-line">
           {list.map((p) => (
             <li key={p.en} className="flex flex-wrap justify-between gap-x-4 border-b-[1.5px] border-line py-1">
               <b>{p.en}</b>

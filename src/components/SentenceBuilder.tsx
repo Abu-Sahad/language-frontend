@@ -91,7 +91,7 @@ function Round({ sentence, tiles, onChecked, onNext }: { sentence: Sentence; til
                   type="button"
                   disabled={used}
                   onClick={() => setPicked([...picked, t])}
-                  className={`rounded-lg border-[1.5px] px-3 pt-1 pb-1.5 text-lg font-bold transition ${used ? "border-dashed border-line text-transparent" : "border-ink bg-white hover:bg-flag"}`}
+                  className={`rounded-lg border-[1.5px] px-3 pt-1 pb-1.5 text-lg font-bold transition ${used ? "border-dashed border-line text-transparent" : "border-edge bg-white hover:bg-flag"}`}
                 >
                   {t.text}
                 </button>

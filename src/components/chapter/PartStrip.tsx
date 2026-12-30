@@ -29,7 +29,7 @@ function Strip({ chapter }: { chapter: CourseChapter }) {
 
   const box = "grid h-9 min-w-9 place-items-center rounded-lg border-[1.5px] px-1.5 text-sm font-bold";
   return (
-    <nav aria-label={`অধ্যায় ${bn(chapter.n)}-এর পাতা`} className="border-b-[1.5px] border-ink bg-white lg:hidden print:hidden">
+    <nav aria-label={`অধ্যায় ${bn(chapter.n)}-এর পাতা`} className="border-b-[1.5px] border-line bg-white lg:hidden print:hidden">
       <ul ref={row} className="no-scrollbar relative flex gap-1.5 overflow-x-auto px-3 py-2">
         <li className="shrink-0">
           <Link href={`/chapter/${chapter.n}`} aria-current={part === null ? "page" : undefined} aria-label="অধ্যায়ের শুরু" className={`${box} ${part === null ? "border-ink bg-ink text-white" : "border-line"}`}>

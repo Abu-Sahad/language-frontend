@@ -58,7 +58,7 @@ export function TextSizeButton() {
         <span className="text-xs">অ</span>
       </button>
       {open ? (
-        <div role="menu" aria-label="লেখার আকার" className="absolute right-0 top-10 z-30 w-44 animate-rise rounded-xl border-[1.5px] border-ink bg-white p-1.5">
+        <div role="menu" aria-label="লেখার আকার" className="absolute right-0 top-10 z-30 w-44 animate-rise rounded-xl border-[1.5px] border-edge bg-white p-1.5">
           <p className="px-2 pb-1 pt-0.5 text-xs font-semibold text-muted">লেখার আকার</p>
           {SIZES.map((s, i) => (
             <button

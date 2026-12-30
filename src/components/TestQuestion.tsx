@@ -25,7 +25,7 @@ export function TestReview({ rows }: { rows: { q: string; options: string[]; ans
         <Icon name="down" className="transition group-open:rotate-180" />
         {bn(rows.length)}টা উত্তর মিলিয়ে দেখুন
       </summary>
-      <ol className="mt-3 border-t-[1.5px] border-ink">
+      <ol className="mt-3 border-t-[1.5px] border-line">
         {rows.map((r, i) => {
           const ok = r.choice === r.answer;
           return (

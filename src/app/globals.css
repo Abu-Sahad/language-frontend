@@ -1,22 +1,30 @@
 @import "tailwindcss";
 
 /*
- * English45 design system: a well-used English exercise book.
+ * English45 design system: an English exercise book, and the road through it.
  *
  * White paper and dark ink; the four ruled lines (red, blue, blue, red) that
  * everyone here learnt their letters on; a highlighter; and page flags, one
- * colour for each level of the course. Buttons are ink. Colour means
+ * colour for each level of the course. Colour means
  * something: a flag colour is a level (or a skill), green is right, red is
- * wrong, blue ink is a link. No shadows on the page, no icons in tinted
- * squares, no emoji.
+ * wrong, blue ink is a link or the main button. The course is a road through
+ * seven places of Bangladesh; a rickshaw takes the learner along it
+ * (components/journey). Lines between things are pale; things to press stand on
+ * a thicker lower edge and go down when pressed. No emoji.
+ *
+ * What makes it ours is rickshaw art: the painted plate around the first
+ * picture of a page (.plate), the fringe of the hood (.fringe), a border of
+ * flowers (.flowers), and a flower for whatever is finished (Flower, Garland).
+ * Only there: where the learner reads and answers, the paper stays plain.
  *
  * Latin letters are set in Andika, a typeface made for people learning to
- * read; Bangla in Anek Bangla. The colours of a level come from data-l on any
+ * read; Bangla in Anek Bangla, its headings in Atma, which looks painted by
+ * hand. The colours of a level come from data-l on any
  * element around (0 Starter … 6 C1), so everything inside follows it.
  */
 @theme inline {
   --font-sans: var(--font-andika), var(--font-anek), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-andika), var(--font-anek), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-andika), var(--font-atma), var(--font-anek), ui-sans-serif, system-ui, sans-serif;
 
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.5;
@@ -37,13 +45,15 @@
   --text-5xl: 3.375rem;
   --text-5xl--line-height: 1.1;
 
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.6875rem;
-  --radius-2xl: 0.875rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
 
   --color-ink: #151936;
   --color-muted: #585d7b;
-  --color-line: #dde1ee;
+  --color-line: #e2e6f2;
+  --color-edge: #b4bbd6;
   --color-paper: #f1f3fa;
   --color-brand: #2f3fb5;
   --color-brand-dark: #232f8c;
@@ -76,10 +86,18 @@
 
   --animate-pop: pop 0.3s ease-out;
   --animate-rise: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-win: win 0.55s cubic-bezier(0.3, 1.5, 0.5, 1);
+  --animate-stamp: stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
   --animate-shake: shake 0.4s ease-in-out;
   --animate-fade: fade 0.35s ease-out;
   --animate-slide: slide 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
+  @keyframes win {
+    35% { transform: scale(1.045) rotate(-0.6deg); }
+  }
+  @keyframes stamp {
+    from { transform: scale(2.2) rotate(-25deg); opacity: 0; }
+  }
   @keyframes shake {
     20%, 60% { transform: translateX(-6px); }
     40%, 80% { transform: translateX(6px); }
@@ -101,6 +119,10 @@
     to { transform: translateY(0); opacity: 1; }
   }
 }
+
+/* Registered, so that a change of level is a change of light, not a cut. */
+@property --flag { syntax: "<color>"; inherits: true; initial-value: #ffc93c; }
+@property --soft { syntax: "<color>"; inherits: true; initial-value: #fff6da; }
 
 :root,
 [data-l="0"] { --flag: #ffc93c; --soft: #fff6da; --deep: #8a5b00; }
@@ -139,8 +161,12 @@ body {
   h4 {
     line-height: 1.25;
     font-weight: 800;
-    letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-andika), var(--font-atma), var(--font-anek), sans-serif;
+    font-weight: 700;
   }
   button:not(:disabled),
   summary {
@@ -266,6 +292,269 @@ body {
   transform: rotateY(180deg);
 }
 
+/* ---------- The road (components/journey) ----------
+   --h: how high the picture is; --u: one unit of its drawing; --at: where the
+   rickshaw is; --anchor: where it stands on the page. */
+.journey {
+  --h: 210px;
+  --u: calc(var(--h) / 300);
+  --anchor: 62%;
+  --ride: 2.4s;
+  --ease-ride: cubic-bezier(0.25, 0.6, 0.2, 1);
+  position: relative;
+  height: var(--h);
+  overflow: hidden;
+  pointer-events: none;
+}
+@media (width >= 40rem) {
+  .journey {
+    --h: 270px;
+    --anchor: 72%;
+  }
+}
+.sky {
+  background: linear-gradient(var(--flag), var(--soft));
+  transition: --flag 1.4s, --soft 1.4s;
+}
+.journey-track {
+  position: absolute;
+  top: 0;
+  left: var(--anchor);
+  height: 100%;
+  transform: translateX(calc(var(--at) * var(--u) * -1));
+  transition: transform var(--ride) var(--ease-ride);
+  animation: arrive var(--ride) var(--ease-ride) backwards;
+}
+@keyframes arrive {
+  from { transform: translateX(calc((var(--at) - 620) * var(--u) * -1)); }
+}
+.journey-road {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  max-width: none;
+}
+.journey-rickshaw {
+  position: absolute;
+  bottom: calc(18 * var(--u));
+  left: var(--anchor);
+  width: calc(180 * var(--u));
+  height: calc(128 * var(--u));
+  margin-left: calc(-94 * var(--u));
+}
+.wheel,
+.rickshaw-body,
+.sway,
+.sway-top,
+.bob,
+.flag-wave,
+.leg {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rides .wheel {
+  animation: wheel var(--ride, 2.4s) var(--ease-ride, ease-out);
+}
+.rides .rickshaw-body {
+  animation: bump 0.3s ease-in-out 7 alternate;
+}
+.rides-back .wheel {
+  animation-direction: reverse;
+}
+@keyframes wheel {
+  from { transform: rotate(-1080deg); }
+}
+@keyframes bump {
+  to { transform: translateY(-1.6px); }
+}
+.journey-sun {
+  position: absolute;
+  top: 16%;
+  left: 84%;
+  width: calc(74 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  animation: sunrise 2.6s var(--ease-ride) backwards;
+}
+@keyframes sunrise {
+  from { transform: translateY(calc(150 * var(--u))); opacity: 0; }
+}
+.cloud {
+  position: absolute;
+  width: calc(110 * var(--u));
+  height: calc(24 * var(--u));
+  border-radius: 99px;
+  background: #fff;
+  opacity: 0.8;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.cloud::before {
+  content: "";
+  position: absolute;
+  left: 24%;
+  bottom: 30%;
+  width: 46%;
+  aspect-ratio: 1.35;
+  border-radius: 50%;
+  background: inherit;
+}
+.cloud-2 {
+  scale: 0.7;
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+@keyframes drift {
+  from { transform: translateX(-30px); }
+  to { transform: translateX(60px); }
+}
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway 4.5s ease-in-out infinite alternate;
+}
+.sway-top {
+  transform-origin: 50% 0;
+  animation: sway 3s ease-in-out infinite alternate;
+}
+@keyframes sway {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+.flag-wave {
+  transform-origin: 0 50%;
+  animation: flag-wave 1.6s ease-in-out infinite alternate;
+}
+@keyframes flag-wave {
+  from { transform: skewY(-4deg); }
+  to { transform: skewY(5deg) scaleX(0.94); }
+}
+.bob {
+  animation: bob 3s ease-in-out infinite alternate;
+}
+.bob.late {
+  animation-delay: -1.7s;
+}
+@keyframes bob {
+  from { transform: translateY(-2px) rotate(-0.6deg); }
+  to { transform: translateY(4px) rotate(0.6deg); }
+}
+.waves-drift {
+  animation: drift 9s ease-in-out infinite alternate;
+}
+.steam {
+  animation: steam 2.6s ease-out infinite;
+}
+@keyframes steam {
+  from { transform: translateY(5px); opacity: 0; }
+  40% { opacity: 0.9; }
+  to { transform: translateY(-9px); opacity: 0; }
+}
+.train {
+  animation: train 11s ease-in-out infinite alternate;
+}
+@keyframes train {
+  0%, 12% { transform: translateX(-120px); }
+  88%, 100% { transform: translateX(500px); }
+}
+
+/* The small pictures beside a page title. They play once, and again under the pointer. */
+.v-pop { transform-box: fill-box; transform-origin: center; animation: v-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.v-draw { animation: v-draw 1.5s 0.2s ease-in-out backwards; }
+.v-bar { transform-box: fill-box; transform-origin: center; animation: wave 0.7s ease-in-out 8 alternate; }
+.v-ring { animation: v-ring 1.1s ease-out 3 backwards; }
+.v-leaf { transform-box: fill-box; transform-origin: 0 50%; animation: v-leaf 1.3s 0.4s ease-in-out both; }
+.v-pen { animation: v-pen 1.5s 0.2s ease-in-out both; }
+.v-card { transform-box: fill-box; transform-origin: center; animation: v-card 0.9s 0.25s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
+.v-drop { animation: v-drop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.v-grow { transform-box: fill-box; transform-origin: 50% 100%; animation: v-grow 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; }
+@keyframes v-pop { from { transform: scale(0.2); opacity: 0; } }
+@keyframes v-draw { from { stroke-dashoffset: 100; } }
+@keyframes v-ring { from { opacity: 0; } 40% { opacity: 1; } }
+@keyframes v-leaf { from { transform: scaleX(1); } to { transform: scaleX(-1); opacity: 0; } }
+@keyframes v-pen { from { transform: translate(0, 0); } 50% { transform: translate(42px, 5px); } to { transform: translate(84px, 0); } }
+@keyframes v-card { from { transform: rotateY(-180deg) rotate(-14deg) translateX(-40px); } }
+@keyframes v-drop { from { transform: translateY(-46px) rotate(-7deg); opacity: 0; } }
+@keyframes v-grow { from { transform: scaleY(0); } }
+@keyframes nudge { 40% { transform: translateX(6px); } }
+
+/* ---------- Rickshaw art (public/ornament) ---------- */
+
+/* The painted plate: a frame of flowers and leaves around the first picture of a page. */
+.plate {
+  position: relative;
+  margin: 0.625rem;
+  border: 16px solid #232f8c;
+  border-image: url("/ornament/plate.svg") 32 round;
+  background-clip: padding-box;
+}
+@media (width >= 40rem) {
+  .plate {
+    margin: 1.125rem;
+    border-width: 26px;
+  }
+}
+/* The fringe of the hood, hanging from the upper edge. */
+.fringe {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26px;
+  background: url("/ornament/fringe.svg") repeat-x top center;
+  pointer-events: none;
+}
+/* A border of flowers, from side to side. */
+.flowers {
+  height: 18px;
+  background: url("/ornament/border.svg") repeat-x center / auto 100%;
+}
+.flower-opens {
+  animation: flower-opens 1s 0.15s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes flower-opens {
+  from { transform: scale(0.1) rotate(-140deg); }
+}
+/* The bud that opens next. */
+.bud {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: bud 1.4s ease-in-out 5 alternate;
+}
+@keyframes bud {
+  from { transform: rotate(-9deg); }
+  to { transform: rotate(9deg) scale(1.18); }
+}
+
+/* The rickshaw on a line of progress. */
+.progress-rickshaw {
+  transition: left 0.9s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* Parts of a list come in one after the other. */
+.stagger > * {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.stagger > :nth-child(2) { animation-delay: 0.05s; }
+.stagger > :nth-child(3) { animation-delay: 0.1s; }
+.stagger > :nth-child(4) { animation-delay: 0.15s; }
+.stagger > :nth-child(5) { animation-delay: 0.2s; }
+.stagger > :nth-child(6) { animation-delay: 0.25s; }
+.stagger > :nth-child(7) { animation-delay: 0.3s; }
+.stagger > :nth-child(n + 8) { animation-delay: 0.35s; }
+
+/* Further down the page: rises as it is scrolled into sight. Without support for it, it is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 200px;
+    }
+  }
+}
+@keyframes reveal {
+  from { transform: translateY(44px); opacity: 0.15; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -280,32 +569,67 @@ body {
 @layer components {
   /* A sheet of paper with a thin edge: only for things that belong together. */
   .card {
-    @apply rounded-2xl border-[1.5px] border-line bg-white p-5 sm:p-6;
+    @apply rounded-2xl border-[1.5px] border-line border-b-4 bg-white p-5 sm:p-6;
   }
 
   .btn-primary,
   .btn-ghost,
   .btn-good,
   .btn-bad {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 pt-2 pb-2.5 text-center leading-snug font-bold transition select-none disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 pt-2 pb-2.5 text-center leading-snug font-bold select-none disabled:cursor-not-allowed disabled:opacity-45;
   }
   .btn-primary {
-    @apply bg-ink text-white hover:bg-brand;
+    @apply bg-brand text-white;
+    --key: #1c2674;
   }
   .btn-ghost {
-    @apply bg-white text-ink inset-ring-[1.5px] inset-ring-ink hover:bg-soft;
+    @apply bg-white text-ink hover:bg-soft;
+    --ring: inset 0 0 0 1.5px var(--color-edge);
+    --key: var(--color-edge);
   }
   .btn-good {
-    @apply bg-good text-white hover:brightness-110;
+    @apply bg-good text-white;
+    --key: #0a5232;
   }
   .btn-bad {
-    @apply bg-bad text-white hover:brightness-110;
+    @apply bg-bad text-white;
+    --key: #8d1826;
   }
-  .btn-primary:active,
-  .btn-ghost:active,
-  .btn-good:active,
-  .btn-bad:active {
-    transform: translateY(1px);
+  /* A key: it stands on its lower edge, rises a little under the pointer, and goes down when pressed. */
+  .btn-primary,
+  .btn-ghost,
+  .btn-good,
+  .btn-bad,
+  .key {
+    border-bottom: 0 solid transparent;
+    box-shadow: var(--ring, 0 0 #0000), 0 3.5px 0 var(--key, var(--color-edge));
+    margin-bottom: 3.5px;
+    transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background-color 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .btn-primary.text-xl,
+  .btn-primary.text-lg {
+    box-shadow: var(--ring, 0 0 #0000), 0 5px 0 var(--key);
+  }
+  @media (hover: hover) {
+    .btn-primary:hover:not(:disabled),
+    .btn-ghost:hover:not(:disabled),
+    .btn-good:hover:not(:disabled),
+    .btn-bad:hover:not(:disabled),
+    .key:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: var(--ring, 0 0 #0000), 0 5.5px 0 var(--key, var(--color-edge));
+    }
+    .btn-primary:hover > svg:last-child {
+      animation: nudge 0.5s ease-out;
+    }
+  }
+  .btn-primary:active:not(:disabled),
+  .btn-ghost:active:not(:disabled),
+  .btn-good:active:not(:disabled),
+  .btn-bad:active:not(:disabled),
+  .key:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: var(--ring, 0 0 #0000), 0 0.5px 0 var(--key, var(--color-edge));
   }
 
   .chip {
@@ -343,14 +667,14 @@ body {
   }
 
   .field {
-    @apply w-full rounded-xl border-[1.5px] border-ink bg-white px-3.5 py-2.5 outline-none placeholder:text-muted/70 focus:border-brand focus:ring-3 focus:ring-brand/20;
+    @apply w-full rounded-xl border-2 border-edge bg-white px-3.5 py-2.5 outline-none placeholder:text-muted/70 focus:border-brand focus:ring-3 focus:ring-brand/20;
   }
 
   .table-plain {
     @apply w-full border-collapse text-left text-sm sm:text-base;
   }
   .table-plain th {
-    @apply border-b-[1.5px] border-ink px-3 py-2 align-bottom font-bold first:pl-0;
+    @apply border-b-2 border-flag px-3 py-2 align-bottom font-bold first:pl-0;
   }
   .table-plain td {
     @apply border-b-[1.5px] border-line px-3 py-2 align-top first:pl-0;
@@ -415,4 +739,22 @@ html:not([data-learner]) .for-learners {
 }
 @keyframes drawer {
   from { transform: translateX(-100%); }
+}
+
+/* On the first page the road is higher, and the rickshaw stands clear of the button. */
+.home-road {
+  --h: 250px;
+  --anchor: 66%;
+}
+@media (width >= 40rem) {
+  .home-road {
+    --h: 330px;
+    --anchor: 58%;
+  }
+}
+/* On the page of a chapter it is lower, so that the lesson stays near. */
+@media (width >= 40rem) {
+  .chapter-road {
+    --h: 225px;
+  }
 }

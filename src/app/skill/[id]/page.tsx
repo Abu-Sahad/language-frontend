@@ -64,7 +64,7 @@ export default async function SkillPage({ params }: PageProps<"/skill/[id]">) {
         ) : null}
       </PageHeader>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="-mt-3.5 space-y-8">
+        <div className="space-y-8">
           {skill.tools.length ? (
             <section aria-label="অনুশীলন">
               <LinkRows links={skill.tools} extra={extra} />
@@ -72,7 +72,7 @@ export default async function SkillPage({ params }: PageProps<"/skill/[id]">) {
           ) : null}
           {skill.lessons.length ? (
             <section aria-label="পাঠ">
-              {skill.tools.length ? <h2 className="border-b-[1.5px] border-ink pb-2 text-xl">সব পাঠ এক তালিকায়</h2> : null}
+              {skill.tools.length ? <h2 className="border-b-[1.5px] border-line pb-2 text-xl">সব পাঠ এক তালিকায়</h2> : null}
               <LinkRows links={skill.lessons} extra={extra} />
             </section>
           ) : null}

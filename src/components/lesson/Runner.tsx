@@ -9,6 +9,8 @@ import { sameSentence } from "@/lib/compare";
 import type { DoneKind, Exercise } from "@/lib/types";
 import { useStoredState } from "@/lib/useStoredState";
 import { Icon } from "../Icon";
+import { Flower } from "../Flower";
+import { MiniRickshaw } from "../journey/Rickshaw";
 import { useLearner } from "../LearnerProvider";
 import { AnswerLine, Options, QuestionLine, Sheet, Verdict } from "../Sheet";
 import { speak, SpeakButton, speakSequence } from "../SpeakButton";
@@ -153,26 +155,30 @@ export function Runner({
       </div>
       {intro && firstOpen === 0 && turned === null ? <p className="mt-1 text-muted">{intro}</p> : null}
 
-      <div className="mt-3 flex gap-[3px]" role="group" aria-label="প্রশ্নগুলো">
-        {items.map((_, i) => {
-          const x = answers[i];
-          return (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setTurned(i)}
-              aria-label={`প্রশ্ন ${bn(i + 1)}${x ? (x.ok ? ", ঠিক" : ", ভুল") : ""}`}
-              aria-current={i === at ? "step" : undefined}
-              className="group flex h-5 min-w-0 flex-1 items-center"
-            >
-              <span
-                className={`block w-full rounded-full border-[1.5px] transition-all ${i === at ? "h-3" : "h-2 group-hover:h-3"} ${
-                  x ? (x.ok ? "border-good bg-good" : "border-bad bg-bad") : i === at ? "border-ink bg-ink" : "border-ink bg-white"
-                }`}
-              />
-            </button>
-          );
-        })}
+      {/* The questions as a stretch of road: the rickshaw goes on with every answer. */}
+      <div className="relative mt-1.5 pt-10">
+        <span className="progress-rickshaw absolute top-0 z-10 w-14 -translate-x-1/2" style={{ left: `clamp(1.6rem, ${((answers.filter(Boolean).length + 0.5) / (items.length + 0.5)) * 100}%, calc(100% - 1.6rem))` }}>
+          <span key={answers.filter(Boolean).length} className="rides block [--ride:0.9s]">
+            <MiniRickshaw className="block w-full" />
+          </span>
+        </span>
+        <div className="flex gap-1" role="group" aria-label="প্রশ্নগুলো">
+          {items.map((_, i) => {
+            const x = answers[i];
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setTurned(i)}
+                aria-label={`প্রশ্ন ${bn(i + 1)}${x ? (x.ok ? ", ঠিক" : ", ভুল") : ""}`}
+                aria-current={i === at ? "step" : undefined}
+                className="group flex h-5 min-w-0 flex-1 items-start"
+              >
+                <span className={`block h-2.5 w-full rounded-full transition-colors duration-300 ${x ? (x.ok ? "bg-good" : "bg-bad") : i === at ? "bg-ink" : "bg-ink/15 group-hover:bg-ink/35"}`} />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {at >= 0 ? (
@@ -184,6 +190,7 @@ export function Runner({
           score={score}
           passMark={passMark}
           passed={passed}
+          flowers={kind === "chapter" && !!learnerId}
           xp={xp}
           onOpen={setTurned}
           onAgain={again}
@@ -380,7 +387,7 @@ function Order({ e, saved, onAnswer }: TaskProps<"order">) {
                   type="button"
                   disabled={used}
                   onClick={() => setBuilt([...built, i])}
-                  className={`rounded-lg border-[1.5px] px-3 pt-1 pb-1.5 text-lg font-bold transition ${used ? "border-dashed border-line text-transparent" : "border-ink bg-white hover:bg-flag"}`}
+                  className={`rounded-lg border-[1.5px] px-3 pt-1 pb-1.5 text-lg font-bold ${used ? "border-dashed border-line text-transparent" : "key border-edge bg-white"}`}
                 >
                   {t}
                 </button>
@@ -458,6 +465,7 @@ function Result({
   score,
   passMark,
   passed,
+  flowers,
   xp,
   note,
   after,
@@ -469,6 +477,8 @@ function Result({
   score: number;
   passMark?: number;
   passed: boolean;
+  /** A chapter passed: its flower opens in the learner's garland. */
+  flowers: boolean;
   xp: number | null;
   note: ReactNode;
   after: ReactNode;
@@ -478,14 +488,23 @@ function Result({
   const wrong = answers.flatMap((x, i) => (x && !x.ok ? [i] : []));
   return (
     <div className="mt-4 animate-rise space-y-4">
-      <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white px-4 pt-2 pb-4">
+      <div className="relative overflow-hidden rounded-xl border-[1.5px] border-edge bg-white px-4 pt-2 pb-4">
+        {passMark !== undefined && passed ? (
+          <span className="absolute top-3 right-4 z-10">
+            <Flower opens className="size-20">
+              <Icon name="check" className="size-9" />
+            </Flower>
+          </span>
+        ) : null}
         <p className="ruled -mx-4 px-4 text-4xl font-bold">
           {bn(score)}/{bn(items.length)}
         </p>
         <p className="mt-2.5 text-lg font-bold">
           {passMark !== undefined
             ? passed
-              ? "পাস করেছেন।"
+              ? flowers
+                ? "পাস করেছেন, আপনার মালায় এই অধ্যায়ের ফুল ফুটল।"
+                : "পাস করেছেন।"
               : `পাস করতে ${bn(passMark)}টা ঠিক লাগবে। ভুলগুলো দেখে আবার দিন।`
             : wrong.length === 0
               ? "সবগুলো ঠিক!"

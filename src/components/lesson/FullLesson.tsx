@@ -111,7 +111,7 @@ export function FullLesson({ d }: { d: DayDetail }) {
 
   return (
     <div ref={top} className="scroll-mt-[4.1rem]">
-      <div role="tablist" aria-label="এই পাঠের অংশ" className="no-scrollbar sticky top-[4.1rem] z-20 flex overflow-x-auto border-b-[1.5px] border-ink bg-white">
+      <div role="tablist" aria-label="এই পাঠের অংশ" className="no-scrollbar sticky top-[4.1rem] z-20 flex overflow-x-auto border-b-[1.5px] border-line bg-white">
         {all.map((p, i) => (
           <button
             key={p.id}
@@ -132,7 +132,7 @@ export function FullLesson({ d }: { d: DayDetail }) {
         {all[at].body}
       </div>
       {at < all.length - 1 ? (
-        <div className="flex justify-center border-t-[1.5px] border-ink bg-soft px-4 py-5">
+        <div className="flex justify-center border-t-[1.5px] border-line bg-soft px-4 py-5">
           <button
             type="button"
             className="btn-primary"
@@ -343,7 +343,7 @@ function reviewParts(d: DayDetail): Part[] {
 /** The pattern of a sentence, on the lines of the exercise book. */
 function Formula({ text }: { text: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white pt-1 pb-2">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white pt-1 pb-2">
       {text.split(/\s+·\s+/).map((line) => (
         <span key={line} className="ruled px-4 text-xl font-bold">
           {line}
@@ -386,7 +386,7 @@ function Say({ d }: { d: DayDetail }) {
   const withAi = (
     <section>
       <h2 className="text-xl sm:text-2xl">এবার কারও সাথে</h2>
-      <ul className="mt-3 border-t-[1.5px] border-ink">
+      <ul className="mt-3 border-t-[1.5px] border-line">
         <Live href={`/teacher?lesson=day-${d.day}`} icon="board" title="শিক্ষকের সাথে ক্লাস" done={classed}>
           ১৫ মিনিট। বাংলায় বুঝিয়ে দেবেন, মুখে মুখে অনুশীলন করাবেন, ভুল হলে তখনই ঠিক করে দেবেন।
         </Live>
@@ -406,7 +406,7 @@ function Say({ d }: { d: DayDetail }) {
               <p>{pron.tipBn}</p>
               <ul className="flex flex-wrap gap-2">
                 {pron.examples.map((e) => (
-                  <li key={e} className="flex items-center rounded-lg border-[1.5px] border-ink pl-3 font-bold">
+                  <li key={e} className="flex items-center rounded-lg border-[1.5px] border-edge pl-3 font-bold">
                     {e}
                     <SpeakButton text={e} slow />
                   </li>
@@ -429,7 +429,7 @@ function Say({ d }: { d: DayDetail }) {
 /** A talk with the AI, as a row to press. */
 function Live({ href, icon, title, done, children }: { href: string; icon: IconName; title: string; done: boolean; children: ReactNode }) {
   return (
-    <li className="border-b-[1.5px] border-ink">
+    <li className="border-b-[1.5px] border-line">
       <Link href={href} className="group flex items-start gap-3 py-3.5">
         <Icon name={icon} className="mt-0.5 size-7" />
         <span className="min-w-0 flex-1">
@@ -461,7 +461,7 @@ function End({ d, day, user }: { d: DayDetail; day: ReturnType<typeof useLog>; u
                   <input type="checkbox" checked={log.tasks[i]} onChange={() => day.tick([i], !log.tasks[i])} className="peer sr-only" />
                   <span
                     aria-hidden
-                    className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] outline-offset-2 outline-brand peer-focus-visible:outline-[2.5px] ${log.tasks[i] ? "border-good bg-good text-white" : "border-ink bg-white"}`}
+                    className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] outline-offset-2 outline-brand peer-focus-visible:outline-[2.5px] ${log.tasks[i] ? "border-good bg-good text-white" : "border-edge bg-white"}`}
                   >
                     {log.tasks[i] ? <Icon name="check" className="size-4" /> : null}
                   </span>
@@ -511,7 +511,7 @@ function End({ d, day, user }: { d: DayDetail; day: ReturnType<typeof useLog>; u
           {d.extras?.more.length ? (
             <section>
               <h2 className="text-xl sm:text-2xl">আরও করতে চাইলে</h2>
-              <ul className="mt-3 border-t-[1.5px] border-ink">
+              <ul className="mt-3 border-t-[1.5px] border-line">
                 {d.extras.more.map((m) => (
                   <Live
                     key={m.href}

@@ -25,7 +25,7 @@ export function WeekGoal({ week }: { week: WeekUnit }) {
               <input type="checkbox" className="peer sr-only" checked={!!ticks[i]} onChange={(e) => setTicks(week.canDo.map((_, j) => (j === i ? e.target.checked : !!ticks[j])))} />
               <span
                 aria-hidden
-                className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] outline-offset-2 outline-brand peer-focus-visible:outline-[2.5px] ${ticks[i] ? "border-good bg-good text-white" : "border-ink bg-white"}`}
+                className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-md border-[1.5px] outline-offset-2 outline-brand peer-focus-visible:outline-[2.5px] ${ticks[i] ? "border-good bg-good text-white" : "border-edge bg-white"}`}
               >
                 {ticks[i] ? <Icon name="check" className="size-4" /> : null}
               </span>

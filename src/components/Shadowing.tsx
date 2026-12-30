@@ -32,7 +32,7 @@ const GOOD = 80;
 type Result = { line: number; score: number; heard: string; a: SpeechAssessment | null; marks: { word: string; status: WordMark["status"] }[] };
 
 const tone = (score: number | undefined) =>
-  score === undefined ? "border-ink bg-white" : score >= GOOD ? "border-good bg-good" : score >= PASS ? "border-good bg-good-soft" : "border-ink bg-flag";
+  score === undefined ? "border-edge bg-white" : score >= GOOD ? "border-good bg-good" : score >= PASS ? "border-good bg-good-soft" : "border-ink bg-flag";
 
 export function Shadowing({
   lines,
@@ -218,7 +218,7 @@ export function Shadowing({
         </span>
       </div>
 
-      <div className="mt-2 overflow-hidden rounded-xl border-[1.5px] border-ink bg-white px-4 pt-3 pb-4">
+      <div className="mt-2 overflow-hidden rounded-xl border-[1.5px] border-edge bg-white px-4 pt-3 pb-4">
         <div className="flex items-center justify-between gap-2 text-sm font-bold text-muted">
           <span className="flex items-center gap-2">
             লাইন {bn(at + 1)}

@@ -79,7 +79,7 @@ export function ListenLesson({ item }: { item: ListeningItem }) {
         <>
           <Section i={0} title="লেখা না দেখে শুনুন">
             <p>প্রথমবার শুধু মূল কথাটা ধরুন: কারা কথা বলছে, কী নিয়ে। দ্বিতীয়বার প্রশ্নগুলো মাথায় রেখে শুনুন। যা বলা হলো তার লেখা আর বাংলা উত্তর দেওয়ার পরে দেখাবে।</p>
-            <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+            <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
               <div className="flex items-center gap-4 px-4 py-4 sm:px-5">
                 <button
                   type="button"
@@ -143,7 +143,7 @@ export function ListenLesson({ item }: { item: ListeningItem }) {
         <section aria-label="প্রশ্ন">
           <h2 className="text-xl sm:text-2xl">কী বুঝলেন?</h2>
           {result ? (
-            <div className="mt-3 animate-rise space-y-3 rounded-xl border-[1.5px] border-ink bg-white px-4 pt-3 pb-4">
+            <div className="mt-3 animate-rise space-y-3 rounded-xl border-[1.5px] border-edge bg-white px-4 pt-3 pb-4">
               <p className="text-3xl font-bold">
                 {bn(result.right)}/{bn(item.questions.length)} {result.xp ? <span className="flag align-middle">+{bn(result.xp)} XP</span> : null}
               </p>
@@ -180,7 +180,7 @@ export function ListenLesson({ item }: { item: ListeningItem }) {
                               : "border-line bg-white/60 text-muted"
                           : picked
                             ? "border-ink bg-ink text-white"
-                            : "border-ink bg-white hover:bg-flag";
+                            : "border-edge bg-white hover:bg-flag";
                         return (
                           <button
                             key={oi}

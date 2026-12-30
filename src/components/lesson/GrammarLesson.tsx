@@ -97,7 +97,7 @@ function short(t: GrammarTopic): Lesson {
 /** What Bangla speakers say wrong: the wrong line struck out, the right one under it, and why. */
 export function Mistakes({ list, columns = false }: { list: Lesson["mistakes"]; columns?: boolean }) {
   return (
-    <ul className={`border-t-[1.5px] ${columns ? "grid gap-x-10 border-ink md:grid-cols-2" : "border-line"}`}>
+    <ul className={`border-t-[1.5px] ${columns ? "grid gap-x-10 border-line md:grid-cols-2" : "border-line"}`}>
       {list.map((m) => (
         <li key={m.wrong} className="border-b-[1.5px] border-line py-3">
           <p className="flex items-start gap-2 text-lg leading-snug text-muted">
@@ -118,7 +118,7 @@ export function Mistakes({ list, columns = false }: { list: Lesson["mistakes"]; 
 /** Lines to fill in aloud or on paper: how each sentence starts, on the lines of the exercise book. */
 export function Starters({ lines }: { lines: string[] }) {
   return (
-    <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white pt-1 pb-2">
+    <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white pt-1 pb-2">
       {lines.map((s) => (
         <span key={s} className="ruled px-4 text-xl">
           {s}

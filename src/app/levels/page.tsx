@@ -25,17 +25,13 @@ export default async function LevelsPage() {
           </>
         }
       />
-      <div className="-mt-7">
-        <div className="-mt-[1.5px]">
-          <Contents
+      <Contents
             notes={{
               goals: Object.fromEntries(levels.map((l) => [l.id, l.goalBn])),
               chapters: Object.fromEntries(chapters.map((c) => [c.n, c.goalBn])),
             }}
-          />
-        </div>
-      </div>
-      <p className="border-t-[1.5px] border-ink pt-6">
+      />
+      <p className="pt-2">
         হাতে Essential Grammar in Use বা English Vocabulary in Use আছে? কোন Unit এখানে কোন পাঠে,{" "}
         <Link href="/books" className="link">
           মিলিয়ে দেখুন

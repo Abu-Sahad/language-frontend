@@ -67,9 +67,9 @@ export default async function GuidePage() {
           <h2 id="g-first" className="text-2xl">
             প্রথম দিন
           </h2>
-          <ol className="mt-3 border-t-[1.5px] border-ink">
+          <ol className="mt-3 border-t-[1.5px] border-line">
             {firstDay.map((s, i) => (
-              <li key={s.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-[1.5px] border-line py-3.5 last:border-ink">
+              <li key={s.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-[1.5px] border-line py-3.5 last:border-transparent">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-flag text-lg font-bold">{bn(i + 1)}</span>
                 <span className="min-w-60 flex-1">
                   <b className="block text-lg leading-snug">{s.title}</b>
@@ -88,7 +88,7 @@ export default async function GuidePage() {
           <h2 id="g-chapter" className="text-2xl">
             একটা অধ্যায়ের ভেতরে
           </h2>
-          <dl className="mt-3 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+          <dl className="mt-3 grid gap-x-10 border-t-[1.5px] border-line md:grid-cols-2">
             {inside.map(([t, d]) => (
               <div key={t} className="border-b-[1.5px] border-line py-3">
                 <dt className="font-bold">{t}</dt>
@@ -105,9 +105,9 @@ export default async function GuidePage() {
           <p className="mt-1">
             প্রথম পাতায় “আজকের কাজ” তৈরি থাকে। ক্রম ধরে করলে মোট প্রায় {bn(SESSION_MINUTES)} মিনিট।
           </p>
-          <ol className="mt-3 border-t-[1.5px] border-ink">
+          <ol className="mt-3 border-t-[1.5px] border-line">
             {DAILY_SESSION.map((s) => (
-              <li key={s.title} className="flex items-start gap-3.5 border-b-[1.5px] border-line py-3 last:border-ink">
+              <li key={s.title} className="flex items-start gap-3.5 border-b-[1.5px] border-line py-3 last:border-transparent">
                 <Icon name={s.icon} className="mt-0.5 size-6 text-deep" />
                 <span className="min-w-0 flex-1">
                   <Link href={s.href} className="font-bold hover:underline">
@@ -129,7 +129,7 @@ export default async function GuidePage() {
           <h2 id="g-time" className="text-2xl">
             হাতে কত সময়
           </h2>
-          <div className="mt-3 grid border-y-[1.5px] border-ink md:grid-cols-3 md:divide-x-[1.5px] md:divide-line">
+          <div className="mt-3 grid border-y-[1.5px] border-line md:grid-cols-3 md:divide-x-[1.5px] md:divide-line">
             {paces.map((p) => (
               <div key={p.title} className="py-4 max-md:border-b-[1.5px] max-md:border-line max-md:last:border-0 md:px-5 md:first:pl-0 md:last:pr-0">
                 <h3 className="text-lg">{p.title}</h3>
@@ -149,9 +149,9 @@ export default async function GuidePage() {
           <h2 id="g-which" className="text-2xl">
             কোন সমস্যায় কোথায় যাবেন
           </h2>
-          <ul className="mt-3 border-t-[1.5px] border-ink">
+          <ul className="mt-3 border-t-[1.5px] border-line">
             {which.map((w) => (
-              <li key={w.need} className="grid gap-x-6 gap-y-0.5 border-b-[1.5px] border-line py-2.5 last:border-ink sm:grid-cols-[1.2fr_1fr]">
+              <li key={w.need} className="grid gap-x-6 gap-y-0.5 border-b-[1.5px] border-line py-2.5 last:border-transparent sm:grid-cols-[1.2fr_1fr]">
                 <span>{w.need}</span>
                 <span className="flex flex-wrap gap-x-5">
                   {w.go.map(([href, label]) => (
@@ -169,7 +169,7 @@ export default async function GuidePage() {
           <h2 id="g-habits" className="text-2xl">
             চারটা অভ্যাস
           </h2>
-          <dl className="mt-3 grid gap-x-10 border-t-[1.5px] border-ink md:grid-cols-2">
+          <dl className="mt-3 grid gap-x-10 border-t-[1.5px] border-line md:grid-cols-2">
             {rules.map(([t, d]) => (
               <div key={t} className="border-b-[1.5px] border-line py-3">
                 <dt className="text-lg font-bold">{t}</dt>
@@ -191,7 +191,7 @@ export default async function GuidePage() {
           </ol>
         </section>
 
-        <details className="group border-y-[1.5px] border-ink">
+        <details className="group border-y-[1.5px] border-line">
           <summary className="flex list-none items-center justify-between gap-3 py-3.5 text-lg font-bold">
             সাইটের বাইরে বাড়তি যা শুনতে বা দেখতে পারেন
             <Icon name="down" className="transition group-open:rotate-180" />

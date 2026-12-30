@@ -86,7 +86,7 @@ export function WritePad({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+      <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
         <textarea
           value={text}
           onChange={(e) => {
@@ -101,7 +101,7 @@ export function WritePad({
           className="ruled block field-sizing-content w-full resize-none px-4 pt-0 text-[1.375rem] outline-none placeholder:text-muted/60"
           style={{ minHeight: `${rows * 1.6}em`, backgroundAttachment: "local" }}
         />
-        <div className="flex flex-wrap items-center gap-2 border-t-[1.5px] border-ink bg-soft px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 border-t-[1.5px] border-line bg-soft px-4 py-3">
           <button type="button" className="btn-primary" disabled={busy !== null || words < 3} onClick={() => void look()}>
             {busy === "check" ? "পড়ছি…" : "ভুল দেখিয়ে দিন"}
           </button>

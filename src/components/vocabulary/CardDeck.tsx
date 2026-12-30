@@ -61,7 +61,7 @@ export function CardDeck({ words, vocab, onClose }: { words: VocabWord[]; vocab:
     );
   }
 
-  const side = "flip-side flex w-full flex-col items-center justify-center overflow-y-auto rounded-2xl border-[1.5px] border-ink p-6 text-center";
+  const side = "flip-side flex w-full flex-col items-center justify-center overflow-y-auto rounded-2xl border-[1.5px] border-edge p-6 text-center";
   return (
     <div className="mx-auto max-w-xl" data-l={FLAG[word.level]}>
       <div className="flex items-center gap-4">

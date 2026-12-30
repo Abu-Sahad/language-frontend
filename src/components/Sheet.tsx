@@ -13,7 +13,7 @@ import { useLearner } from "./LearnerProvider";
 
 /** The sheet the question is written on. */
 export function Sheet({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`mt-2.5 overflow-hidden rounded-xl border-[1.5px] border-ink bg-white px-4 pt-2 pb-3.5 ${className}`}>{children}</div>;
+  return <div className={`mt-2.5 overflow-hidden rounded-xl border-[1.5px] border-edge bg-white px-4 pt-2 pb-3.5 ${className}`}>{children}</div>;
 }
 
 const BANGLA = /[\u0980-\u09FF]/;
@@ -62,12 +62,12 @@ export function Options({
 }) {
   const answered = picked !== null;
   return (
-    <div className={`mt-3 ${className}`}>
+    <div className={`stagger mt-3 ${className}`}>
       {options.map((o, i) => {
         const look = !answered
-          ? "border-ink bg-white hover:bg-flag"
+          ? "border-edge bg-white hover:bg-flag"
           : i === right
-            ? "border-good bg-good text-white"
+            ? "animate-win border-good bg-good text-white"
             : picked === i
               ? "animate-shake border-bad bg-white text-bad line-through decoration-2"
               : "border-line bg-white/60 text-muted";
@@ -78,7 +78,7 @@ export function Options({
             data-key={i + 1}
             disabled={answered}
             onClick={() => onPick(i)}
-            className={`flex items-center gap-3 rounded-xl border-[1.5px] px-4 pt-2 pb-2.5 text-left text-lg leading-snug font-bold transition-colors disabled:cursor-default ${look}`}
+            className={`flex items-center gap-3 rounded-xl border-[1.5px] px-4 pt-2 pb-2.5 text-left text-lg leading-snug font-bold disabled:cursor-default ${answered ? "" : "key"} ${look}`}
           >
             <span className="min-w-0 flex-1">
               {o}
@@ -100,7 +100,7 @@ export function Options({
 export function Verdict({ ok, children }: { ok: boolean; children?: ReactNode }) {
   return (
     <p className={`flex items-center gap-2 text-lg font-bold ${ok ? "text-good" : "text-bad"}`}>
-      <span className={`grid size-7 shrink-0 place-items-center rounded-full text-white ${ok ? "bg-good" : "bg-bad"}`}>
+      <span className={`animate-stamp grid size-7 shrink-0 place-items-center rounded-full text-white ${ok ? "bg-good" : "bg-bad"}`}>
         <Icon name={ok ? "check" : "close"} className="size-4" />
       </span>
       <span>{children ?? (ok ? "ঠিক হয়েছে" : "হয়নি")}</span>

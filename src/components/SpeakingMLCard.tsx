@@ -74,7 +74,7 @@ function Ready({ data }: { data: SpeakingML }) {
       {data.next?.plan.length ? (
         <div>
           <h3 className="text-lg">{data.next.level}-তে যেতে যা বাড়াতে হবে</h3>
-          <ul className="mt-2 grid border-y-[1.5px] border-ink sm:grid-cols-3 sm:divide-x-[1.5px] sm:divide-line">
+          <ul className="mt-2 grid border-y-[1.5px] border-line sm:grid-cols-3 sm:divide-x-[1.5px] sm:divide-line">
             {data.next.plan.map((p) => (
               <li key={p.id} className="py-3 max-sm:border-b-[1.5px] max-sm:border-line max-sm:last:border-0 sm:px-5 sm:first:pl-0">
                 <p>{p.bn}</p>
@@ -101,7 +101,7 @@ function Probs({ probs, current }: { probs: { level: CefrCode; p: number }[]; cu
   const pct = (p: number) => bn(Math.round(p * 100));
   return (
     <div className="mt-5" role="img" aria-label={`প্রতিটা লেভেলের সম্ভাবনা: ${probs.map((p) => `${p.level} ${pct(p.p)}%`).join(", ")}`}>
-      <div className="flex h-24 items-end gap-1.5 border-b-[1.5px] border-ink">
+      <div className="flex h-24 items-end gap-1.5 border-b-[1.5px] border-line">
         {probs.map((p) => (
           <div key={p.level} data-l={FLAG[p.level]} className="flex flex-1 flex-col items-center justify-end" title={`${p.level}: ${pct(p.p)}%`}>
             <span className="text-xs">{p.p >= 0.05 ? `${pct(p.p)}%` : ""}</span>
@@ -163,7 +163,7 @@ function Trajectory({ points }: { points: SpeakingML["trajectory"] }) {
 
 function Fold({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="group border-y-[1.5px] border-ink">
+    <details className="group border-y-[1.5px] border-line">
       <summary className="flex list-none items-center justify-between gap-3 py-3 font-bold">
         {title}
         <Icon name="down" className="transition group-open:rotate-180" />

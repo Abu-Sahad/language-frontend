@@ -3,24 +3,21 @@ import { bnNum as bn } from "@/lib/bn";
 import type { SessionStep } from "@/lib/session";
 import { Bar } from "./Bar";
 import { Icon } from "./Icon";
+import { Tile } from "./Tile";
 
-/** One step of the day as a line of a list: its number, or a tick once it's done. */
+/** One step of the day as a line of a list: its number, or a flower once it's done. */
 export function StepRow({ s, n, now, onGo }: { s: SessionStep; n: number; now: boolean; onGo?: () => void }) {
   return (
-    <li className="border-b-[1.5px] border-line last:border-ink">
+    <li className="border-b-[1.5px] border-line last:border-transparent">
       <Link
         href={s.href}
         onClick={onGo}
         aria-current={now ? "step" : undefined}
-        className={`flex items-center gap-3.5 py-3 transition-colors sm:-mx-3 sm:rounded-lg sm:px-3 ${now ? "bg-soft max-sm:-mx-4 max-sm:px-4" : "hover:bg-soft"}`}
+        className={`group flex items-center gap-3.5 py-3 transition-colors sm:-mx-3 sm:rounded-xl sm:px-3 ${now ? "bg-soft max-sm:-mx-4 max-sm:px-4" : "hover:bg-soft"}`}
       >
-        <span
-          className={`grid size-10 shrink-0 place-items-center rounded-lg border-[1.5px] text-lg leading-none font-bold ${
-            s.done ? "border-flag bg-flag" : now ? "border-ink bg-ink text-white" : "border-ink bg-white"
-          }`}
-        >
-          {s.done ? <Icon name="check" /> : bn(n)}
-        </span>
+        <Tile done={s.done} now={now}>
+          {bn(n)}
+        </Tile>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 leading-snug font-bold">
             {s.title}

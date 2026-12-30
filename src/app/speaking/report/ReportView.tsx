@@ -66,7 +66,6 @@ function Report({ userId, date }: { userId: string; date?: string }) {
     <article className="print-report">
       <PageHeader
         path="/speaking/report"
-        line={r.empty}
         parent={PARENT}
         title={longDate(r.date)}
         intro={r.isToday ? "আজ এ পর্যন্ত যা বলেছেন, তার হিসাব। আরও বললে আরও ভরবে।" : "এই দিনে যা বলেছেন তার হিসাব, আর পরের দিনে কী করবেন।"}
@@ -205,7 +204,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
             </ul>
           ) : null}
           {r.best.length ? (
-            <div className="mt-3 max-w-2xl overflow-hidden rounded-xl border-[1.5px] border-ink">
+            <div className="mt-3 max-w-2xl overflow-hidden rounded-xl border-[1.5px] border-edge">
               {r.best.map((b) => (
                 <p key={b} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-1.5 text-lg font-bold last:border-0">
                   {b}
@@ -219,9 +218,9 @@ function Full({ r, userId }: { r: Full; userId: string }) {
 
       <Part id="wrong-h" title="যেখানে ভুল হয়েছে">
         {r.mistakes.length ? (
-          <div className="mt-3 border-t-[1.5px] border-ink">
+          <div className="mt-3 border-t-[1.5px] border-line">
             {r.mistakes.map((c) => (
-              <div key={c.id} className="grid gap-x-10 gap-y-3 border-b-[1.5px] border-ink py-4 md:grid-cols-[1fr_1.4fr]">
+              <div key={c.id} className="grid gap-x-10 gap-y-3 border-b-[1.5px] border-line py-4 md:grid-cols-[1fr_1.4fr]">
                 <div>
                   <h3 className="text-lg">
                     {c.label} <span className="font-normal text-muted">{bn(c.count)} বার</span>
@@ -257,7 +256,7 @@ function Full({ r, userId }: { r: Full; userId: string }) {
         <Part id="flu-h" title="কতটা সাবলীল">
           {r.fluency.wpm != null || r.fluency.pausesPerMin != null ? (
             <>
-              <dl className="mt-2 border-t-[1.5px] border-ink">
+              <dl className="mt-2 border-t-[1.5px] border-line">
                 {[
                   ["গতি", `মিনিটে ${v(r.fluency.wpm)} শব্দ`],
                   ["থামা", `মিনিটে ${v(r.fluency.pausesPerMin)} বার`],
@@ -317,7 +316,7 @@ function Plan({ r }: { r: Full }) {
   return (
     <Part id="plan-h" title={`${longDate(p.forDate)}: যা করবেন`}>
       {p.focus.length ? (
-        <ol className="mt-3 border-t-[1.5px] border-ink">
+        <ol className="mt-3 border-t-[1.5px] border-line">
           {p.focus.map((f, i) => (
             <li key={f.id} className="grid gap-x-10 gap-y-3 border-b-[1.5px] border-line py-4 md:grid-cols-[1fr_1.4fr]">
               <div>
@@ -415,7 +414,7 @@ function AiPart({ r, userId }: { r: Full; userId: string }) {
             {list("পরের দিন যা করবেন", ai.tomorrowBn)}
           </div>
           {ai.practice.length ? (
-            <div className="overflow-hidden rounded-xl border-[1.5px] border-ink bg-white">
+            <div className="overflow-hidden rounded-xl border-[1.5px] border-edge bg-white">
               {ai.practice.map((p) => (
                 <div key={p.en} className="flex items-center justify-between gap-2 border-b-[1.5px] border-line px-4 py-2 last:border-0">
                   <p>

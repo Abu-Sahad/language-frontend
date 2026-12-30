@@ -50,7 +50,7 @@ function Tooltip({ x, width, children }: { x: number; width: number; children: R
   return (
     <div
       role="status"
-      className="pointer-events-none absolute top-1 z-10 w-40 rounded-lg border-[1.5px] border-ink bg-white px-2.5 py-1.5 text-xs"
+      className="pointer-events-none absolute top-1 z-10 w-40 rounded-lg border-[1.5px] border-edge bg-white px-2.5 py-1.5 text-xs"
       style={{ left }}
     >
       {children}

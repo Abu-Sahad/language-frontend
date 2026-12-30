@@ -53,7 +53,7 @@ export function SpeakingPlanCard({ userId, compact = true }: { userId: string; c
       </div>
 
       {plan.focus.length ? (
-        <ol className="mt-3 grid gap-x-8 border-t-[1.5px] border-ink md:grid-cols-3">
+        <ol className="mt-3 grid gap-x-8 border-t-[1.5px] border-line md:grid-cols-3">
           {plan.focus.map((f, i) => {
             const made = t?.cats?.[f.id] ?? 0;
             return (

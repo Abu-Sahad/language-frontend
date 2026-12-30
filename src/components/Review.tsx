@@ -212,7 +212,7 @@ export function Review({ user }: { user: User }) {
                 <li key={i} className="flex flex-1 flex-col items-center text-xs">
                   <b>{bn(n)}</b>
                   <span className={`w-full rounded-t ${i === 6 ? "bg-good" : i ? "bg-flag" : "bg-muted/35"}`} style={{ height: `${Math.max(3, (n / Math.max(1, ...deck.boxes)) * 84)}px` }} aria-hidden />
-                  <span className="w-full border-t-[1.5px] border-ink pt-1 text-center whitespace-nowrap">{BOX[i]}</span>
+                  <span className="w-full border-t-[1.5px] border-line pt-1 text-center whitespace-nowrap">{BOX[i]}</span>
                 </li>
               ))}
             </ol>
@@ -223,7 +223,7 @@ export function Review({ user }: { user: User }) {
             <h2 id="coming" className="text-lg">
               সামনের দিনগুলোতে
             </h2>
-            <ul className="mt-2 border-t-[1.5px] border-ink">
+            <ul className="mt-2 border-t-[1.5px] border-line">
               {deck.upcoming.map((u) => (
                 <li key={u.date} className="flex justify-between border-b-[1.5px] border-line py-1.5">
                   {new Date(`${u.date}T00:00:00`).toLocaleDateString("bn-BD", { weekday: "long", day: "numeric", month: "short" })}
@@ -259,7 +259,7 @@ function Memory({ memory }: { memory: MemorySummary }) {
       <h2 id="memory" className="text-lg">
         আপনার শব্দের স্মৃতি
       </h2>
-      <dl className="mt-2 border-t-[1.5px] border-ink">
+      <dl className="mt-2 border-t-[1.5px] border-line">
         {rows.map(([t, d]) => (
           <div key={t} className="flex items-baseline justify-between gap-3 border-b-[1.5px] border-line py-1.5">
             <dt>{t}</dt>

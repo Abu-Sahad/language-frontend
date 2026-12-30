@@ -4,6 +4,7 @@ import { linksOf, SKILLS, type AreaId, type SiteLink } from "@/lib/siteMap";
 import type { DoneKind, Overview } from "@/lib/types";
 import { DoneCount } from "./Done";
 import { Icon } from "./Icon";
+import { Vignette } from "./journey/Vignette";
 
 // The practice hubs: all six skills on one page, and a page for each.
 
@@ -30,11 +31,11 @@ export function hubExtra(o: Overview | null): Extra {
 /** The six skills one under the other, each with its own pages. */
 export function SkillIndex({ extra }: { extra: Extra }) {
   return (
-    <div className="border-b-[1.5px] border-ink">
+    <div className="gap-6 xl:columns-2">
       {SKILLS.map((s) => (
-        <section key={s.id} data-l={s.l} aria-labelledby={`skill-${s.id}`} className="grid border-t-[1.5px] border-ink lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <Link href={s.href} className="group flex items-start gap-3.5 bg-flag px-4 py-4 sm:px-5 lg:py-6">
-            <Icon name={s.icon} className="mt-0.5 size-7" />
+        <section key={s.id} data-l={s.l} aria-labelledby={`skill-${s.id}`} className="reveal mb-6 break-inside-avoid overflow-hidden rounded-3xl border-[1.5px] border-line">
+          <Link href={s.href} className="sky group flex items-center justify-between gap-3.5 px-5 py-4 sm:px-6">
+            <Vignette area={s.id} className="order-2 w-28 shrink-0 transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105 sm:w-36" />
             <span>
               <h2 id={`skill-${s.id}`} className="flex items-center gap-2 text-2xl">
                 {s.label}
@@ -43,7 +44,7 @@ export function SkillIndex({ extra }: { extra: Extra }) {
               <span className="mt-1 block text-sm leading-snug">{s.tagline}</span>
             </span>
           </Link>
-          <LinkRows links={linksOf(s)} extra={extra} className="px-4 sm:px-5" two />
+          <LinkRows links={linksOf(s)} extra={extra} className="px-5 py-1 sm:px-6" />
         </section>
       ))}
     </div>
@@ -51,9 +52,9 @@ export function SkillIndex({ extra }: { extra: Extra }) {
 }
 
 /** Pages as lines of a list: what each is for and how much is there. */
-export function LinkRows({ links, extra, className = "", two = false }: { links: SiteLink[]; extra: Extra; className?: string; two?: boolean }) {
+export function LinkRows({ links, extra, className = "" }: { links: SiteLink[]; extra: Extra; className?: string }) {
   return (
-    <ul className={`${two ? "grid content-start gap-x-8 xl:grid-cols-2" : ""} ${className}`}>
+    <ul className={`stagger ${className}`}>
       {links.map((l) => {
         const x = extra[l.href];
         return (
@@ -67,7 +68,7 @@ export function LinkRows({ links, extra, className = "", two = false }: { links:
                   {x?.done ? <DoneCount kind={x.done.kind} total={x.done.total} /> : null}
                 </span>
                 <span className="block text-sm leading-snug">{l.body}</span>
-                {l.when && !two ? <span className="block text-sm leading-snug text-muted">কখন: {l.when}</span> : null}
+                {l.when ? <span className="block text-sm leading-snug text-muted">কখন: {l.when}</span> : null}
               </span>
             </Link>
           </li>

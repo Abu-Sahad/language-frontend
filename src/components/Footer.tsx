@@ -5,7 +5,7 @@ import { Logo } from "./Logo";
 export function Footer() {
   const link = "text-muted underline-offset-4 hover:text-ink hover:underline";
   return (
-    <footer className="border-t-[1.5px] border-ink bg-white pb-20 text-sm lg:pb-0 print:hidden">
+    <footer className="border-t-[1.5px] border-line bg-white pb-20 text-sm lg:pb-0 print:hidden">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-9 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-10">
         <div>
           <Logo />

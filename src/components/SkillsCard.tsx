@@ -48,9 +48,9 @@ export function SkillsCard({ userId }: { userId: string }) {
         আয়ত্তে {bn(summary.strong)}, শিখছেন {bn(summary.learning)}, কাঁচা {bn(summary.weak)}, শুরু হয়নি {bn(summary.new)}
       </p>
       {recommend.length ? (
-        <ul className="mt-3 border-t-[1.5px] border-ink">
+        <ul className="mt-3 border-t-[1.5px] border-line">
           {recommend.map((r) => (
-            <li key={r.slug} className="border-b-[1.5px] border-line py-2.5 last:border-ink">
+            <li key={r.slug} className="border-b-[1.5px] border-line py-2.5 last:border-transparent">
               <div className="flex items-baseline justify-between gap-2">
                 <Link href={`/smart-practice?skill=${r.slug}`} className="leading-snug font-bold hover:underline">
                   {r.title}

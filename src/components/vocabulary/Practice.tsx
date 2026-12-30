@@ -76,9 +76,9 @@ export function Practice({ vocab, learnerId, onRevise }: { vocab: Vocab; learner
 
   return (
     <div className="max-w-3xl">
-      <ul className="border-t-[1.5px] border-ink">
+      <ul className="border-t-[1.5px] border-line">
         {choices.map((c) => (
-          <li key={c.from} className="border-b-[1.5px] border-line last:border-ink">
+          <li key={c.from} className="border-b-[1.5px] border-line last:border-transparent">
             <button type="button" disabled={c.off || !!busy} onClick={() => void start(c.from)} className="group flex w-full items-center gap-4 px-1 py-4 text-left transition-colors not-disabled:hover:bg-soft disabled:opacity-50">
               <Icon name={c.icon} className={`size-7 text-deep ${busy === c.from ? "animate-pulse" : ""}`} />
               <span className="min-w-0 flex-1 leading-snug">
@@ -344,7 +344,7 @@ function RoundEnd({ done, xp, check, unsaved, onSave, onAgain, onRevise, onClose
         </p>
       ) : null}
       {missed.length ? (
-        <ul className="mt-5 grid gap-x-8 border-t-[1.5px] border-ink sm:grid-cols-2">
+        <ul className="mt-5 grid gap-x-8 border-t-[1.5px] border-line sm:grid-cols-2">
           {missed.map(({ q }) => (
             <li key={q.en} className="flex items-center gap-1 border-b-[1.5px] border-line py-1.5">
               <SpeakButton text={q.say} />
