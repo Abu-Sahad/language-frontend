@@ -93,9 +93,17 @@ import type {
   WordStory,
 } from "./types";
 
+/** Where the backend is. Only this site's own server calls it there. */
 export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
 ).replace(/\/$/, "");
+
+/**
+ * The browser asks this site itself, which passes `/api/…` on to the backend
+ * (rewrites in next.config.ts). So it works from any address the site is opened
+ * at, a phone on the same Wi-Fi included.
+ */
+const BASE = typeof window === "undefined" ? API_URL : "";
 
 export class ApiError extends Error {
   constructor(
@@ -142,7 +150,7 @@ function request<T>(path: string, options: RequestInit & { again?: boolean } = {
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${BASE}${path}`, {
       cache: "no-store",
       ...init,
       headers: { "Content-Type": "application/json", ...init.headers },
@@ -153,12 +161,12 @@ async function send<T>(path: string, init: RequestInit): Promise<T> {
     if (!(e instanceof TypeError)) throw e;
     throw new ApiError(
       0,
-      "সার্ভারের সাথে যোগাযোগ হচ্ছে না। Backend চালু আছে কি না দেখুন।"
+      "সার্ভার পর্যন্ত পৌঁছানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।"
     );
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(res.status, body.error ?? `Request failed (${res.status})`);
+    throw new ApiError(res.status, body.error ?? "সার্ভার উত্তর দিতে পারেনি। একটু পরে আবার চেষ্টা করুন।");
   }
   return body as T;
 }
